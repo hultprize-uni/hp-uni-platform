@@ -138,3 +138,24 @@ Para las pruebas de navegador automatizadas con Playwright/Edge: `npm run test:a
 Capturas locales en `.auth-artifacts/` (ignoradas por Git).
 
 Para probar `ADMIN` y `JURADO` simultáneamente de forma manual, usar perfiles separados o navegadores distintos: ventanas incógnitas del mismo navegador pueden compartir sesión. No guardar credenciales en scripts versionados.
+
+## 8. Seguridad de datos (RLS y Storage)
+
+- Todas las tablas de `public` tienen Row Level Security activo. Una migración que crea una tabla debe incluir en el mismo PR sus políticas y sus grants.
+- Prisma se conecta con el rol propietario de la base, que omite RLS. Las políticas protegen la Data API (`anon` y `authenticated`); la autorización de la aplicación se aplica en el servidor con `requireRole`.
+- Las funciones auxiliares de las políticas residen en el esquema `private`, que no se expone en la Data API.
+
+| Rol | Acceso mediante la Data API |
+|---|---|
+| `anon` | Lectura de `timeline_events`, `partners` y `site_content` |
+| `POSTULANTE` | Datos propios, equipo propio y entregables del equipo sin campos de revisión |
+| `JURADO` | Rúbricas, equipos asignados y sus entregables, y evaluaciones propias no finalizadas |
+| `ADMIN` | Acceso completo |
+
+Buckets de Storage: `deliverables` (privado, PDF o DOCX de hasta 10 MB) y `partners` (público, imágenes de hasta 2 MB). Solo el servidor escribe en ellos.
+
+Para verificar las políticas contra una base de desarrollo (los datos de prueba se revierten):
+
+```bash
+psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f tests/rls/policies.test.sql
+```
