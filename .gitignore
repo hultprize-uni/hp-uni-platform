@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.auth-artifacts/
 
 # next.js
 /.next/
@@ -30,8 +31,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env
+# env files (solo .env.example se versiona)
+.env*
+!.env.example
+
+# configuración local de asistentes de IA (no versionar)
+.claude/
+.agents/
+skills-lock.json
 
 # vercel
 .vercel

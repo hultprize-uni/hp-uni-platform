@@ -1,8 +1,41 @@
-import type { Metadata } from 'next'
-import Link from 'next/link'
-import { SiteHeader } from '@/components/site-header'
-import { SiteFooter } from '@/components/site-footer'
-export const metadata: Metadata = { title: 'Inscripciones | Hult Prize at UNI' }
-export default function RegistrationPage() {
-  return <><SiteHeader /><a className="skip-link" href="#contenido">Saltar al contenido</a><main id="contenido" tabIndex={-1} className="mx-auto max-w-4xl px-5 pb-24 pt-36 sm:px-8"><h1 className="text-balance text-4xl font-bold tracking-tight text-white sm:text-5xl">Prepárate para participar.</h1><p className="mt-6 text-lg leading-relaxed text-white/70">El formulario oficial y las bases de inscripción se publicarán cuando la organización confirme la convocatoria.</p><p className="mt-4 leading-relaxed text-white/65">Puedes conocer los requisitos, revisar las etapas del programa y encontrar personas con quienes formar equipo.</p><div className="mt-8 flex flex-wrap gap-3"><Link className="inline-flex min-h-12 items-center rounded-md bg-brand-pink px-5 font-semibold text-brand-ink" href="/cronograma">Ver cronograma</Link><Link className="inline-flex min-h-12 items-center rounded-md border border-white/25 px-5 text-white" href="/#matchmaking">Encuentra tu equipo</Link><Link className="inline-flex min-h-12 items-center px-5 text-white/75 underline underline-offset-4" href="/#requisitos">Revisar requisitos</Link></div></main><SiteFooter /></>
+import type { Metadata } from "next";
+
+import { RegisterTeamForm } from "@/components/forms/register-team-form";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+
+export const metadata: Metadata = {
+  title: "Inscripción | Hult Prize at UNI",
+  description: "Inscríbete de forma individual o con tu equipo en Hult Prize at UNI.",
+};
+
+export default function RegistroPage() {
+  return (
+    <>
+      <SiteHeader />
+      <a className="skip-link" href="#contenido">
+        Saltar al contenido
+      </a>
+      <main
+        id="contenido"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pb-24 pt-32 sm:px-6"
+      >
+        <header className="flex flex-col gap-2">
+          <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+            Hult Prize at UNI
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            Inscripción y postulación
+          </h1>
+          <p className="text-muted-foreground">
+            Completa los datos de cada integrante. Validamos la información mientras escribes.
+          </p>
+        </header>
+
+        <RegisterTeamForm />
+      </main>
+      <SiteFooter />
+    </>
+  );
 }

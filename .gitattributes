@@ -1,0 +1,2 @@
+# Prisma calcula el checksum de cada migracion sobre su contenido; fijar LF evita diferencias entre equipos.
+prisma/migrations/**/*.sql text eol=lf
