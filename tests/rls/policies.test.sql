@@ -1,0 +1,136 @@
+-- Pruebas de las politicas RLS por rol.
+-- Todos los datos se crean dentro de una transaccion que termina en ROLLBACK.
+-- Un fallo interrumpe la ejecucion con el mensaje "FAILED: ...".
+--
+-- Ejecucion contra una base de desarrollo con las migraciones aplicadas:
+--   psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f tests/rls/policies.test.sql
+
+BEGIN;
+
+CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', uid, true);
+END $$;
+
+CREATE FUNCTION pg_temp.visible(table_name text) RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE total bigint;
+BEGIN
+  EXECUTE format('SELECT count(*) FROM public.%I', table_name) INTO total;
+  RETURN total;
+END $$;
+
+-- Verdadero si la sentencia es rechazada por permisos o no afecta ninguna fila.
+CREATE FUNCTION pg_temp.denied(statement text) RETURNS boolean LANGUAGE plpgsql AS $$
+DECLARE affected bigint;
+BEGIN
+  EXECUTE statement;
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected = 0 THEN RETURN true; END IF;
+  RAISE EXCEPTION 'FAILED: statement was allowed: %', statement;
+EXCEPTION WHEN insufficient_privilege THEN
+  RETURN true;
+END $$;
+
+CREATE FUNCTION pg_temp.check_that(condition boolean, label text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  IF condition IS NOT TRUE THEN RAISE EXCEPTION 'FAILED: %', label; END IF;
+  RETURN 'ok: ' || label;
+END $$;
+
+-- ------------------------------------------
+-- Datos de prueba
+--   1 postulante (equipo t1)   2 postulante sin equipo   3 jurado
+--   4 administrador            5 postulante (equipo t2)  6 segundo jurado
+-- ------------------------------------------
+INSERT INTO auth.users (id)
+SELECT ('00000000-0000-4000-8000-00000000000' || n)::uuid FROM generate_series(1, 6) AS n;
+
+INSERT INTO public.teams (id, name, "updatedAt") VALUES ('t1', 'Team 1', now()), ('t2', 'Team 2', now());
+
+INSERT INTO public.users (id, name, email, "role", "teamId", "isLeader", "updatedAt") VALUES
+  ('00000000-0000-4000-8000-000000000001', 'A', 'a@rls.test', 'POSTULANTE', 't1', true, now()),
+  ('00000000-0000-4000-8000-000000000002', 'B', 'b@rls.test', 'POSTULANTE', NULL, false, now()),
+  ('00000000-0000-4000-8000-000000000003', 'J', 'j@rls.test', 'JURADO', NULL, false, now()),
+  ('00000000-0000-4000-8000-000000000004', 'M', 'm@rls.test', 'ADMIN', NULL, false, now()),
+  ('00000000-0000-4000-8000-000000000005', 'C', 'c@rls.test', 'POSTULANTE', 't2', true, now()),
+  ('00000000-0000-4000-8000-000000000006', 'K', 'k@rls.test', 'JURADO', NULL, false, now());
+
+INSERT INTO public.deliverables (id, title, "fileType", "fileUrl", status, "teamId", "updatedAt") VALUES
+  ('d1', 'D1', 'PDF', 'u1', 'PENDIENTE', 't1', now()),
+  ('d2', 'D2', 'PDF', 'u2', 'PENDIENTE', 't2', now());
+INSERT INTO public.rubrics (id, title, "updatedAt") VALUES ('r1', 'R1', now());
+INSERT INTO public.rubric_criteria (id, "rubricId", name, "maxScore", "updatedAt") VALUES ('c1', 'r1', 'C1', 10, now());
+INSERT INTO public.evaluations (id, "judgeId", "teamId", "rubricId", "updatedAt") VALUES
+  ('e1', '00000000-0000-4000-8000-000000000003', 't1', 'r1', now()),
+  ('e2', '00000000-0000-4000-8000-000000000006', 't2', 'r1', now());
+INSERT INTO public.evaluation_scores (id, "evaluationId", "criterionId", score) VALUES
+  ('s1', 'e1', 'c1', 5), ('s2', 'e2', 'c1', 6);
+INSERT INTO public.timeline_events (id, title, description, date, "updatedAt") VALUES ('tl1', 'T', 'D', now(), now());
+INSERT INTO public.partners (id, name, "logoUrl", "updatedAt") VALUES ('p1', 'P', 'logo', now());
+
+SET LOCAL ROLE authenticated;
+
+-- Postulante con equipo
+SELECT pg_temp.act_as('00000000-0000-4000-8000-000000000001');
+SELECT pg_temp.check_that(pg_temp.visible('users') = 1, 'postulante sees own user only');
+SELECT pg_temp.check_that(pg_temp.visible('teams') = 1, 'postulante sees own team only');
+SELECT pg_temp.check_that(pg_temp.visible('deliverables') = 1, 'postulante sees own deliverables only');
+SELECT pg_temp.check_that(pg_temp.visible('rubric_criteria') = 0, 'postulante cannot read rubrics');
+SELECT pg_temp.check_that(pg_temp.visible('evaluations') = 0, 'postulante cannot read evaluations');
+SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.deliverables (id, title, "fileType", "fileUrl", "teamId", "updatedAt") VALUES ('dx', 'X', 'PDF', 'u', 't2', now())$q$), 'postulante cannot upload for another team');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.users SET "role" = 'ADMIN' WHERE id = '00000000-0000-4000-8000-000000000001'$q$), 'postulante cannot promote own role');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.users SET "teamId" = 't2' WHERE id = '00000000-0000-4000-8000-000000000001'$q$), 'postulante cannot change own team');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.users SET email = 'other@rls.test' WHERE id = '00000000-0000-4000-8000-000000000001'$q$), 'postulante cannot change own email');
+UPDATE public.users SET phone = '999999999' WHERE id = '00000000-0000-4000-8000-000000000001';
+SELECT pg_temp.check_that(
+  EXISTS (SELECT 1 FROM public.users WHERE phone = '999999999'),
+  'postulante can edit own contact data'
+);
+INSERT INTO public.deliverables (id, title, "fileType", "fileUrl", "teamId", "updatedAt") VALUES ('dy', 'Y', 'PDF', 'u', 't1', now());
+SELECT pg_temp.check_that(pg_temp.visible('deliverables') = 2, 'postulante can upload for own team');
+
+-- Postulante sin equipo
+SELECT pg_temp.act_as('00000000-0000-4000-8000-000000000002');
+SELECT pg_temp.check_that(pg_temp.visible('deliverables') = 0, 'postulante without team sees no deliverables');
+SELECT pg_temp.check_that(pg_temp.visible('teams') = 0, 'postulante without team sees no teams');
+SELECT pg_temp.check_that(pg_temp.visible('users') = 1, 'postulante without team sees own user only');
+
+-- Jurado
+SELECT pg_temp.act_as('00000000-0000-4000-8000-000000000003');
+SELECT pg_temp.check_that(pg_temp.visible('evaluations') = 1, 'judge sees own evaluations only');
+SELECT pg_temp.check_that(pg_temp.visible('evaluation_scores') = 1, 'judge sees own scores only');
+SELECT pg_temp.check_that(pg_temp.visible('rubric_criteria') = 1, 'judge reads rubrics');
+SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.evaluations (id, "judgeId", "teamId", "rubricId", "updatedAt") VALUES ('e4', '00000000-0000-4000-8000-000000000004', 't2', 'r1', now())$q$), 'judge cannot evaluate on behalf of another user');
+SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.evaluation_scores (id, "evaluationId", "criterionId", score) VALUES ('s3', 'e2', 'c1', 1)$q$), 'judge cannot score another judge evaluation');
+
+-- Administrador
+SELECT pg_temp.act_as('00000000-0000-4000-8000-000000000004');
+SELECT pg_temp.check_that(pg_temp.visible('users') = 6, 'admin sees every user');
+SELECT pg_temp.check_that(pg_temp.visible('evaluations') = 2, 'admin sees every evaluation');
+SELECT pg_temp.check_that(pg_temp.visible('deliverables') = 3, 'admin sees every deliverable');
+
+-- Otro equipo
+SELECT pg_temp.act_as('00000000-0000-4000-8000-000000000005');
+SELECT pg_temp.check_that(pg_temp.visible('deliverables') = 1, 'second team sees own deliverables only');
+
+-- Anonimo
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
+SELECT set_config('request.jwt.claim.sub', '', true);
+SET LOCAL ROLE anon;
+SELECT pg_temp.check_that(pg_temp.visible('timeline_events') = 1, 'anonymous reads timeline');
+SELECT pg_temp.check_that(pg_temp.visible('partners') = 1, 'anonymous reads partners');
+SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public.users'), 'anonymous cannot read users');
+SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public.deliverables'), 'anonymous cannot read deliverables');
+SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public._prisma_migrations'), 'anonymous cannot read migration history');
+RESET ROLE;
+
+-- El borrado de la cuenta de Auth elimina el usuario de la aplicacion
+DELETE FROM auth.users WHERE id = '00000000-0000-4000-8000-000000000002';
+SELECT pg_temp.check_that(
+  NOT EXISTS (SELECT 1 FROM public.users WHERE id = '00000000-0000-4000-8000-000000000002'),
+  'deleting the auth account removes the application user'
+);
+
+ROLLBACK;
