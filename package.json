@@ -7,15 +7,18 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "postinstall": "prisma generate",
     "typecheck": "tsc --noEmit",
     "test:auth": "node --test tests/auth.test.mjs",
     "test:auth:http": "node tests/auth-http.mjs",
     "test:auth:browser": "node tests/auth-browser.mjs",
+    "test:deliverables": "node --test tests/deliverables.test.mjs",
     "test:cms": "node --test tests/cms-evaluations.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^7.0.5",
+    "@prisma/client": "^5.22.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "class-variance-authority": "^0.7.1",
@@ -31,7 +34,6 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@prisma/client": "^5.22.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
