@@ -145,6 +145,18 @@ SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public.deliverables'), '
 SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public._prisma_migrations'), 'anonymous cannot read migration history');
 RESET ROLE;
 
+-- TRUNCATE no esta sujeto a RLS: los roles de la Data API no deben tenerlo.
+SELECT pg_temp.check_that(
+  NOT EXISTS (
+    SELECT 1
+    FROM pg_tables t, unnest(ARRAY['anon', 'authenticated']) AS r(role_name),
+         unnest(ARRAY['TRUNCATE', 'REFERENCES', 'TRIGGER']) AS p(privilege)
+    WHERE t.schemaname = 'public'
+      AND has_table_privilege(r.role_name, format('public.%I', t.tablename), p.privilege)
+  ),
+  'data api roles have no truncate, references or trigger privileges'
+);
+
 -- El borrado de la cuenta de Auth elimina el usuario de la aplicacion
 DELETE FROM auth.users WHERE id = '00000000-0000-4000-8000-000000000002';
 SELECT pg_temp.check_that(
