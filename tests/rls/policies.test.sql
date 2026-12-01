@@ -61,6 +61,10 @@ INSERT INTO public.deliverables (id, title, "fileType", "fileUrl", status, "team
   ('d2', 'D2', 'PDF', 'u2', 'PENDIENTE', 't2', now());
 INSERT INTO public.rubrics (id, title, "updatedAt") VALUES ('r1', 'R1', now());
 INSERT INTO public.rubric_criteria (id, "rubricId", name, "maxScore", "updatedAt") VALUES ('c1', 'r1', 'C1', 10, now());
+INSERT INTO public.judge_assignments (id, "judgeId", "teamId") VALUES
+  ('a1', '00000000-0000-4000-8000-000000000003', 't1'),
+  ('a2', '00000000-0000-4000-8000-000000000006', 't2');
+INSERT INTO public.site_content (key, value, "updatedAt") VALUES ('home', '{}'::jsonb, now());
 INSERT INTO public.evaluations (id, "judgeId", "teamId", "rubricId", "updatedAt") VALUES
   ('e1', '00000000-0000-4000-8000-000000000003', 't1', 'r1', now()),
   ('e2', '00000000-0000-4000-8000-000000000006', 't2', 'r1', now());
@@ -79,6 +83,9 @@ SELECT pg_temp.check_that(pg_temp.visible('deliverables') = 1, 'postulante sees 
 SELECT pg_temp.check_that(pg_temp.visible('rubric_criteria') = 0, 'postulante cannot read rubrics');
 SELECT pg_temp.check_that(pg_temp.visible('evaluations') = 0, 'postulante cannot read evaluations');
 SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.deliverables (id, title, "fileType", "fileUrl", "teamId", "updatedAt") VALUES ('dx', 'X', 'PDF', 'u', 't2', now())$q$), 'postulante cannot upload for another team');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.deliverables SET "reviewStatus" = 'VALIDO' WHERE id = 'd1'$q$), 'postulante cannot approve own deliverable');
+SELECT pg_temp.check_that(pg_temp.visible('judge_assignments') = 0, 'postulante cannot read judge assignments');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.site_content SET value = '{"x":1}' WHERE key = 'home'$q$), 'postulante cannot edit site content');
 SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.users SET "role" = 'ADMIN' WHERE id = '00000000-0000-4000-8000-000000000001'$q$), 'postulante cannot promote own role');
 SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.users SET "teamId" = 't2' WHERE id = '00000000-0000-4000-8000-000000000001'$q$), 'postulante cannot change own team');
 SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.users SET email = 'other@rls.test' WHERE id = '00000000-0000-4000-8000-000000000001'$q$), 'postulante cannot change own email');
@@ -101,6 +108,16 @@ SELECT pg_temp.act_as('00000000-0000-4000-8000-000000000003');
 SELECT pg_temp.check_that(pg_temp.visible('evaluations') = 1, 'judge sees own evaluations only');
 SELECT pg_temp.check_that(pg_temp.visible('evaluation_scores') = 1, 'judge sees own scores only');
 SELECT pg_temp.check_that(pg_temp.visible('rubric_criteria') = 1, 'judge reads rubrics');
+SELECT pg_temp.check_that(pg_temp.visible('teams') = 1, 'judge sees assigned teams only');
+SELECT pg_temp.check_that(pg_temp.visible('deliverables') = 2, 'judge sees deliverables of assigned teams only');
+SELECT pg_temp.check_that(pg_temp.visible('judge_assignments') = 1, 'judge sees own assignments only');
+SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.evaluations (id, "judgeId", "teamId", "rubricId", "updatedAt") VALUES ('e3', '00000000-0000-4000-8000-000000000003', 't2', 'r1', now())$q$), 'judge cannot evaluate an unassigned team');
+UPDATE public.evaluation_scores SET score = 7 WHERE id = 's1';
+SELECT pg_temp.check_that((SELECT score FROM public.evaluation_scores WHERE id = 's1') = 7, 'judge edits a draft score');
+UPDATE public.evaluations SET "isCompleted" = true WHERE id = 'e1';
+SELECT pg_temp.check_that((SELECT "isCompleted" FROM public.evaluations WHERE id = 'e1'), 'judge finalizes own evaluation');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.evaluation_scores SET score = 1 WHERE id = 's1'$q$), 'judge cannot change a finalized score');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.evaluations SET feedback = 'x' WHERE id = 'e1'$q$), 'judge cannot change a finalized evaluation');
 SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.evaluations (id, "judgeId", "teamId", "rubricId", "updatedAt") VALUES ('e4', '00000000-0000-4000-8000-000000000004', 't2', 'r1', now())$q$), 'judge cannot evaluate on behalf of another user');
 SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.evaluation_scores (id, "evaluationId", "criterionId", score) VALUES ('s3', 'e2', 'c1', 1)$q$), 'judge cannot score another judge evaluation');
 
@@ -121,6 +138,8 @@ SELECT set_config('request.jwt.claim.sub', '', true);
 SET LOCAL ROLE anon;
 SELECT pg_temp.check_that(pg_temp.visible('timeline_events') = 1, 'anonymous reads timeline');
 SELECT pg_temp.check_that(pg_temp.visible('partners') = 1, 'anonymous reads partners');
+SELECT pg_temp.check_that(pg_temp.visible('site_content') = 1, 'anonymous reads site content');
+SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public.judge_assignments'), 'anonymous cannot read judge assignments');
 SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public.users'), 'anonymous cannot read users');
 SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public.deliverables'), 'anonymous cannot read deliverables');
 SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public._prisma_migrations'), 'anonymous cannot read migration history');

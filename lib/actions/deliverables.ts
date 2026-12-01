@@ -191,7 +191,16 @@ async function saveRow(
   existingId: string | undefined,
   input: { teamId: string; title: string; fileType: string; fileUrl: string; now: Date },
 ) {
-  const data = { fileType: input.fileType, fileUrl: input.fileUrl, status: "SUBIDO" as const, uploadedAt: input.now };
+  const data = {
+    fileType: input.fileType,
+    fileUrl: input.fileUrl,
+    status: "SUBIDO" as const,
+    uploadedAt: input.now,
+    // Un archivo nuevo invalida la revisión anterior del administrador (RF-38).
+    reviewStatus: "SIN_REVISAR" as const,
+    reviewNotes: null,
+    reviewedAt: null,
+  };
   return existingId
     ? prisma.deliverable.update({ where: { id: existingId }, data })
     : prisma.deliverable.create({ data: { ...data, teamId: input.teamId, title: input.title } });
