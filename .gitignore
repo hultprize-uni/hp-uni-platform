@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.auth-artifacts/
 
 # next.js
 /.next/
@@ -31,11 +32,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (solo .env.example se versiona)
-.env
-.env.local
-.env*.local
-.env.development
-.env.production
+.env*
 !.env.example
 
 # configuración local de asistentes de IA (no versionar)
