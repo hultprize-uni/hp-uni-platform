@@ -140,6 +140,61 @@ model Partner {
 }
 
 // ==========================================
+// NOSOTROS: EQUIPO ORGANIZADOR Y GANADORES (RF-17, RF-18)
+// ==========================================
+
+enum OrganizerGroup {
+  CAMPUS // Direccion de campus
+  AREA // Direccion de area
+}
+
+model OrganizerProfile {
+  id          String         @id @default(uuid())
+  name        String
+  role        String // Cargo visible, por ejemplo "Director de TI"
+  group       OrganizerGroup
+  photoUrl    String?
+  linkedinUrl String?
+  order       Int            @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("organizer_profiles")
+}
+
+model PastWinner {
+  id          String  @id @default(uuid())
+  edition     Int // Anio de la edicion, por ejemplo 2026
+  place       Int // Puesto: 1, 2, 3
+  teamName    String
+  description String  @db.Text
+  photoUrl    String?
+  order       Int     @default(0)
+
+  members PastWinnerMember[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([edition, place])
+  @@map("past_winners")
+}
+
+model PastWinnerMember {
+  id          String     @id @default(uuid())
+  winnerId    String
+  winner      PastWinner @relation(fields: [winnerId], references: [id], onDelete: Cascade)
+  name        String
+  photoUrl    String?
+  linkedinUrl String?
+  order       Int        @default(0)
+
+  @@index([winnerId])
+  @@map("past_winner_members")
+}
+
+// ==========================================
 // EVALUATION & RUBRICS (JUDGES)
 // ==========================================
 
