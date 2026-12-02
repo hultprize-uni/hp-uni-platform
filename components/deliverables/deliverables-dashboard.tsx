@@ -6,10 +6,8 @@ import { AlertCircle, CheckCircle2, Users } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { DeliverableCard } from "./deliverable-card";
-import {
-  uploadDeliverableAction,
-  type DeliverableView,
-} from "@/lib/actions/deliverables";
+import { submitDeliverable } from "./submit-deliverable";
+import type { DeliverableView } from "@/lib/actions/deliverables";
 
 interface DeliverablesDashboardProps {
   initialDeliverables: DeliverableView[];
@@ -37,13 +35,8 @@ export function DeliverablesDashboard({
     setFeedback(null);
     setUploadingKey(key);
 
-    const formData = new FormData();
-    formData.append("key", key);
-    if (payload.file) formData.append("file", payload.file);
-    if (payload.videoUrl) formData.append("videoUrl", payload.videoUrl);
-
     try {
-      const res = await uploadDeliverableAction(formData);
+      const res = await submitDeliverable(key, payload);
 
       if (res.success && res.data) {
         const updated = res.data;
