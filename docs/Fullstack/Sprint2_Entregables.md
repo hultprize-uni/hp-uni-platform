@@ -18,16 +18,17 @@ Cuando esas ramas entren a `dev`, el diff del PR se reduce solo a los archivos d
 ## Archivos
 | Archivo | Qué hace |
 |---|---|
-| `lib/actions/deliverables.ts` | Server Actions `uploadDeliverableAction`, `getMyDeliverablesAction`, `getDeliverableStatusAction`. |
+| `lib/actions/deliverables.ts` | Server Actions `requestDeliverableUploadAction`, `confirmDeliverableUploadAction`, `saveDeliverableLinkAction`, `getMyDeliverablesAction`, `getDeliverableStatusAction`. |
 | `lib/deliverables/rules.ts` | Reglas puras: entregables configurados, validación de archivo y enlace, plazo, rutas de Storage. |
-| `lib/supabase/storage.ts` | Cliente de Storage solo servidor (subir, borrar, URL firmada). |
+| `lib/supabase/storage.ts` | Cliente de Storage solo servidor (URL firmada de subida, descarga para verificar, borrar, URL firmada de lectura). |
+| `components/deliverables/submit-deliverable.ts` | Flujo del navegador: solicita la subida, envía el archivo directo a Storage y confirma. |
 | `lib/actions/types.ts` | Contrato `ActionResult` compartido (pedido en Issue `#15`). |
 | `app/portal/layout.tsx` | Layout protegido para postulantes (`requireRole("POSTULANTE")`) con encabezado y navegación. |
 | `app/portal/entregables/page.tsx` | Server Component que precarga el estado del equipo y renderiza el portal. |
 | `components/deliverables/deliverables-dashboard.tsx` | Dashboard con barra de progreso, alertas de estado y manejo de acciones. |
 | `components/deliverables/deliverable-card.tsx` | Tarjeta con validación de archivos en cliente (máx 10 MB), drag & drop, enlaces y reemplazo. |
-| `tests/deliverables.test.mjs` | 8 pruebas de las reglas (`npm run test:deliverables`). |
-| `next.config.ts` | `serverActions.bodySizeLimit = "11mb"` (el límite por defecto es 1 MB). |
+| `tests/deliverables.test.mjs` | 10 pruebas de las reglas (`npm run test:deliverables`). |
+| `next.config.ts` | `serverActions.bodySizeLimit = "11mb"`; ya no interviene en la subida de archivos, que no pasa por el servidor. |
 
 ## Criterios de aceptación
 - [x] **Server Action de subida:** recibe `FormData` (`key` + `file` o `videoUrl`), sube al bucket y guarda la ruta en `Deliverable.fileUrl`.
@@ -48,11 +49,22 @@ Cuando esas ramas entren a `dev`, el diff del PR se reduce solo a los archivos d
 ## Pendientes para revisar con el líder
 - **Lista de entregables:** `DELIVERABLE_SLOTS` en `lib/deliverables/rules.ts` es una propuesta (Resumen ejecutivo, Pitch deck, Video pitch). Hay que confirmar los títulos y formatos reales.
 - **Esquema (Squad 1):** sugerir `@@unique([teamId, title])` en `Deliverable` para evitar duplicados si dos integrantes suben a la vez.
-- **Frontend:** vista completada en `/portal/entregables` consumiendo `getMyDeliverablesAction` y `uploadDeliverableAction` con badges de estado, vista previa vía URL firmada y formulario de carga/reemplazo interactivo.
+- **Frontend:** vista completada en `/portal/entregables` consumiendo `getMyDeliverablesAction` y el flujo de subida directa con badges de estado, vista previa vía URL firmada y formulario de carga/reemplazo interactivo.
 - Los estados "válido / observado" del admin corresponden al Sprint 3 (`RF-38`, Issue `#11`).
 
 ## Verificación
-- `npm run test:deliverables` → 8/8 pruebas.
+- `npm run test:deliverables` → 10/10 pruebas.
 - `npm run test:auth` → 27/27 (no se rompió nada de Auth).
 - `npm run typecheck` y `npm run build` → sin errores.
 - `npm run lint` → solo los 3 `any` heredados de `lib/actions/team-registration.ts` (Sprint 1). Su corrección es parte del Issue `#11` y ya está hecha en la rama del Sprint 3 (`feature/cms-evaluations`).
+
+## Subida directa a Storage
+Las funciones de Vercel rechazan cuerpos de más de 4,5 MB (error 413 `FUNCTION_PAYLOAD_TOO_LARGE`), por lo que los archivos de hasta 10 MB no pasan por una Server Action. El flujo para PDF y DOCX es el siguiente:
+
+1. `requestDeliverableUploadAction` valida el entregable, el plazo y los metadatos declarados (nombre, tamaño, tipo y primeros bytes), y devuelve una URL firmada de subida válida por 2 horas, atada a una ruta del propio equipo (`equipo/entregable/sello.ext`) y sin permiso de sobrescribir.
+2. El navegador envía el archivo directo a Supabase Storage con `uploadToSignedUrl`. El bucket `deliverables` aplica el límite de 10 MB y los tipos MIME permitidos.
+3. `confirmDeliverableUploadAction` verifica la ruta (equipo y entregable propios), descarga el objeto, repite la validación de tamaño, formato y firma real, y recién entonces registra o reemplaza el entregable. Un objeto inválido se elimina. El archivo reemplazado se borra después de guardar la nueva referencia.
+
+Los enlaces de video se guardan con `saveDeliverableLinkAction`, sin subida de archivo.
+
+Limitación conocida: si el navegador sube el archivo pero nunca confirma (cierre de la pestaña, pérdida de conexión), el objeto queda huérfano en el bucket. No afecta al entregable vigente. Se recomienda una tarea periódica que elimine objetos sin fila asociada.

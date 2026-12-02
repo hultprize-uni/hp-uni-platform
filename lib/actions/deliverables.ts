@@ -7,9 +7,10 @@ import { getCurrentTeamId } from "@/lib/auth/team";
 import type { ActionResult } from "@/lib/actions/types";
 import {
   DELIVERABLES_BUCKET,
+  createUploadTarget,
+  downloadObject,
   removeObject,
   signedUrl,
-  uploadObject,
 } from "@/lib/supabase/storage";
 import {
   buildStoragePath,
@@ -20,6 +21,9 @@ import {
   isStoragePath,
   isWithinDeadline,
   parseDeadline,
+  parseOwnUploadPath,
+  uploadConfirmSchema,
+  uploadRequestSchema,
   videoLinkSchema,
   type DeliverableFileType,
   type DeliverableSlotKey,
@@ -99,71 +103,112 @@ export async function getDeliverableStatusAction(key: string): Promise<ActionRes
     : { success: false, message: "Entregable no reconocido." };
 }
 
+export type UploadTarget = { bucket: string; path: string; token: string; contentType: string };
+
+const DEADLINE_CLOSED: ActionResult = {
+  success: false,
+  message: "El plazo de entrega terminó. Ya no se pueden subir ni reemplazar archivos.",
+};
+
+function acceptsFiles(slot: (typeof DELIVERABLE_SLOTS)[number]): boolean {
+  return slot.accepts.some((type) => type !== "LINK");
+}
+
+// Una vez guardada la nueva referencia se borra el archivo reemplazado (si era un objeto de Storage distinto).
+async function discardReplaced(existing: { fileUrl: string } | null, keep: string | null) {
+  if (existing && isStoragePath(existing.fileUrl) && existing.fileUrl !== keep)
+    await removeObject(DELIVERABLES_BUCKET, existing.fileUrl);
+}
+
 /**
- * RF-24, RF-25, RF-26, RNF-03: sube o reemplaza un entregable.
- * FormData esperado: `key` (slot) y `file` (PDF/DOCX) o `videoUrl` (enlace).
+ * RF-24, RF-25, RF-26, RNF-03: primer paso de la subida de un PDF o DOCX.
+ * Valida el archivo declarado y devuelve una URL firmada para subirlo directo a Storage desde el navegador
+ * (el archivo no pasa por el servidor, que en Vercel limita los cuerpos a 4,5 MB).
  */
-export async function uploadDeliverableAction(formData: FormData): Promise<ActionResult<DeliverableView>> {
+export async function requestDeliverableUploadAction(input: unknown): Promise<ActionResult<UploadTarget>> {
+  try {
+    const teamId = await getCurrentTeamId();
+    if (!teamId) return NO_TEAM as ActionResult<UploadTarget>;
+
+    const parsed = uploadRequestSchema.safeParse(input);
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message ?? "Solicitud de subida inválida.";
+      return { success: false, message };
+    }
+    const { key, fileName, fileSize, mimeType, head } = parsed.data;
+    const slot = findSlot(key)!;
+    if (!acceptsFiles(slot)) return { success: false, message: "Este entregable se registra con un enlace." };
+    if (!isWithinDeadline(new Date(), deadline())) return DEADLINE_CLOSED as ActionResult<UploadTarget>;
+
+    // La firma del archivo la declara el cliente: solo sirve para rechazar pronto. La verificación real
+    // se repite sobre el objeto almacenado al confirmar.
+    const check = checkFile({ name: fileName, size: fileSize, type: mimeType, head: Uint8Array.from(head) }, slot.accepts);
+    if (!check.ok) return { success: false, message: check.message, errors: { file: [check.message] } };
+
+    const path = buildStoragePath(teamId, slot.key, check.extension, new Date());
+    const target = await createUploadTarget(DELIVERABLES_BUCKET, path);
+    return {
+      success: true,
+      message: "Subida autorizada.",
+      data: { bucket: DELIVERABLES_BUCKET, path: target.path, token: target.token, contentType: check.contentType },
+    };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("[REQUEST_UPLOAD_ERROR]", error);
+    return { success: false, message: "No se pudo preparar la subida. Inténtalo nuevamente." };
+  }
+}
+
+/**
+ * Segundo paso de la subida: verifica el objeto ya almacenado (propietario, tamaño, formato y firma real)
+ * y recién entonces registra o reemplaza el entregable. Un objeto inválido se elimina.
+ */
+export async function confirmDeliverableUploadAction(input: unknown): Promise<ActionResult<DeliverableView>> {
   try {
     const teamId = await getCurrentTeamId();
     if (!teamId) return NO_TEAM as ActionResult<DeliverableView>;
 
-    const parsedKey = deliverableKeySchema.safeParse(formData.get("key"));
-    if (!parsedKey.success)
-      return { success: false, message: "Entregable no reconocido.", errors: { key: ["Entregable no reconocido."] } };
-    const slot = findSlot(parsedKey.data)!;
+    const parsed = uploadConfirmSchema.safeParse(input);
+    if (!parsed.success) return { success: false, message: "Confirmación de subida inválida." };
+    const { key, path } = parsed.data;
+    const slot = findSlot(key)!;
 
-    const now = new Date();
-    if (!isWithinDeadline(now, deadline()))
-      return { success: false, message: "El plazo de entrega terminó. Ya no se pueden subir ni reemplazar archivos." };
+    // La ruta debe pertenecer a este equipo y entregable: nunca se registra el objeto de otro equipo.
+    const extension = parseOwnUploadPath(path, teamId, key);
+    if (!extension || !acceptsFiles(slot)) return { success: false, message: "Archivo no reconocido." };
+    if (!isWithinDeadline(new Date(), deadline())) {
+      await removeObject(DELIVERABLES_BUCKET, path);
+      return DEADLINE_CLOSED as ActionResult<DeliverableView>;
+    }
 
     const existing = await prisma.deliverable.findFirst({
       where: { teamId, title: slot.title },
       orderBy: { updatedAt: "desc" },
     });
+    // Confirmación repetida del mismo objeto: no hay nada más que hacer.
+    if (existing?.fileUrl === path)
+      return { success: true, message: "Archivo subido correctamente.", data: await toView(slot, existing, true) };
 
-    // --- Enlace de video ---------------------------------------------------
-    const rawLink = formData.get("videoUrl");
-    if ((slot.accepts as readonly string[]).includes("LINK")) {
-      const link = videoLinkSchema.safeParse(typeof rawLink === "string" ? rawLink : "");
-      if (!link.success) {
-        const message = link.error.issues[0]?.message ?? "Enlace inválido.";
-        return { success: false, message, errors: { videoUrl: [message] } };
-      }
-      const saved = await saveRow(existing?.id, { teamId, title: slot.title, fileType: "LINK", fileUrl: link.data, now });
-      if (existing && isStoragePath(existing.fileUrl)) await removeObject(DELIVERABLES_BUCKET, existing.fileUrl);
-      return {
-        success: true,
-        message: existing ? "Enlace reemplazado correctamente." : "Enlace registrado correctamente.",
-        data: await toView(slot, saved, true),
-      };
+    const blob = await downloadObject(DELIVERABLES_BUCKET, path);
+    if (!blob) return { success: false, message: "No se encontró el archivo subido. Inténtalo nuevamente." };
+
+    const head = new Uint8Array(await blob.slice(0, 8).arrayBuffer());
+    const check = checkFile({ name: `archivo.${extension}`, size: blob.size, type: blob.type, head }, slot.accepts);
+    if (!check.ok) {
+      await removeObject(DELIVERABLES_BUCKET, path);
+      return { success: false, message: check.message, errors: { file: [check.message] } };
     }
 
-    // --- Archivo PDF / DOCX ------------------------------------------------
-    const file = formData.get("file");
-    if (!(file instanceof File))
-      return { success: false, message: "Selecciona un archivo.", errors: { file: ["Selecciona un archivo."] } };
-
-    const bytes = await file.arrayBuffer();
-    const check = checkFile(
-      { name: file.name, size: file.size, type: file.type, head: new Uint8Array(bytes.slice(0, 8)) },
-      slot.accepts,
-    );
-    if (!check.ok) return { success: false, message: check.message, errors: { file: [check.message] } };
-
-    const path = buildStoragePath(teamId, slot.key, check.extension, now);
-    await uploadObject(DELIVERABLES_BUCKET, path, bytes, check.contentType);
-
+    const now = new Date();
     let saved;
     try {
       saved = await saveRow(existing?.id, { teamId, title: slot.title, fileType: check.fileType, fileUrl: path, now });
     } catch (dbError) {
-      // Compensación: si la BD falla, no dejamos el archivo nuevo huérfano y el anterior sigue vigente.
+      // Compensación: si la BD falla, no se deja el objeto nuevo huérfano y el anterior sigue vigente.
       await removeObject(DELIVERABLES_BUCKET, path);
       throw dbError;
     }
-    // Solo después de guardar la nueva referencia se borra el archivo reemplazado.
-    if (existing && isStoragePath(existing.fileUrl)) await removeObject(DELIVERABLES_BUCKET, existing.fileUrl);
+    await discardReplaced(existing, path);
 
     return {
       success: true,
@@ -172,8 +217,46 @@ export async function uploadDeliverableAction(formData: FormData): Promise<Actio
     };
   } catch (error) {
     unstable_rethrow(error);
-    console.error("[UPLOAD_DELIVERABLE_ERROR]", error);
-    return { success: false, message: "No se pudo subir el entregable. Inténtalo nuevamente." };
+    console.error("[CONFIRM_UPLOAD_ERROR]", error);
+    return { success: false, message: "No se pudo registrar el entregable. Inténtalo nuevamente." };
+  }
+}
+
+/** RF-24, RF-25: registra o reemplaza el enlace de video (el cuerpo es mínimo, no requiere subida directa). */
+export async function saveDeliverableLinkAction(input: { key: string; videoUrl: string }): Promise<ActionResult<DeliverableView>> {
+  try {
+    const teamId = await getCurrentTeamId();
+    if (!teamId) return NO_TEAM as ActionResult<DeliverableView>;
+
+    const parsedKey = deliverableKeySchema.safeParse(input?.key);
+    if (!parsedKey.success)
+      return { success: false, message: "Entregable no reconocido.", errors: { key: ["Entregable no reconocido."] } };
+    const slot = findSlot(parsedKey.data)!;
+    if (!(slot.accepts as readonly string[]).includes("LINK"))
+      return { success: false, message: "Este entregable se sube como archivo." };
+    if (!isWithinDeadline(new Date(), deadline())) return DEADLINE_CLOSED as ActionResult<DeliverableView>;
+
+    const link = videoLinkSchema.safeParse(typeof input.videoUrl === "string" ? input.videoUrl : "");
+    if (!link.success) {
+      const message = link.error.issues[0]?.message ?? "Enlace inválido.";
+      return { success: false, message, errors: { videoUrl: [message] } };
+    }
+
+    const existing = await prisma.deliverable.findFirst({
+      where: { teamId, title: slot.title },
+      orderBy: { updatedAt: "desc" },
+    });
+    const saved = await saveRow(existing?.id, { teamId, title: slot.title, fileType: "LINK", fileUrl: link.data, now: new Date() });
+    await discardReplaced(existing, null);
+    return {
+      success: true,
+      message: existing ? "Enlace reemplazado correctamente." : "Enlace registrado correctamente.",
+      data: await toView(slot, saved, true),
+    };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("[SAVE_LINK_ERROR]", error);
+    return { success: false, message: "No se pudo registrar el enlace. Inténtalo nuevamente." };
   }
 }
 
