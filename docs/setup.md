@@ -159,3 +159,17 @@ Para verificar las políticas contra una base de desarrollo (los datos de prueba
 ```bash
 psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f tests/rls/policies.test.sql
 ```
+
+## 9. Datos de ejemplo (desarrollo)
+
+El script `prisma/seed.mjs` carga datos ficticios para probar los paneles: una rúbrica con tres criterios, el bloque del Home, cuatro hitos del cronograma, tres aliados, organizadores, ganadores de 2026 y tres equipos con integrantes y entregables. Los registros usan identificadores con prefijo `seed-` y el script es idempotente.
+
+```powershell
+$env:SEED_TARGET = "development"
+npm run db:seed
+```
+
+- El script se cancela si `SEED_TARGET` no es `development` o si `NODE_ENV` es `production`. No debe ejecutarse contra el proyecto de producción.
+- Para vincular cuentas de Supabase Auth existentes, definir `SEED_ADMIN_USER_ID` y `SEED_ADMIN_EMAIL` (administrador), y `SEED_JUDGE_USER_ID` y `SEED_JUDGE_EMAIL` (jurado). El UUID corresponde al identificador del usuario en Auth. El jurado queda asignado a los tres equipos de ejemplo.
+- Los integrantes ficticios no tienen cuenta en Auth y no pueden iniciar sesión.
+- Los archivos PDF de los entregables de ejemplo no existen en Storage; solo la fila de la base de datos.
