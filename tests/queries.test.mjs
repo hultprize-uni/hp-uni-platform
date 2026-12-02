@@ -18,7 +18,7 @@ const { DELIVERABLE_SLOTS } = await import("../lib/deliverables/rules.ts");
 const { HOME_CONTENT_KEY } = await import("../lib/cms/keys.ts");
 
 const tag = `qt${Date.now().toString(36)}`;
-const ids = { teams: [], users: [], rubrics: [], events: [], partners: [] };
+const ids = { teams: [], users: [], rubrics: [], events: [], partners: [], organizers: [], winners: [] };
 const f = {};
 
 async function makeUser(label, role, teamId = null, extra = {}) {
@@ -93,6 +93,8 @@ after(async () => {
     await prisma.rubric.deleteMany({ where: { id: { in: ids.rubrics } } });
     await prisma.timelineEvent.deleteMany({ where: { id: { in: ids.events } } });
     await prisma.partner.deleteMany({ where: { id: { in: ids.partners } } });
+    await prisma.organizerProfile.deleteMany({ where: { id: { in: ids.organizers } } });
+    await prisma.pastWinner.deleteMany({ where: { id: { in: ids.winners } } });
     await prisma.siteContent.deleteMany({ where: { key: HOME_CONTENT_KEY } });
   }
   await prisma.$disconnect();
@@ -252,6 +254,28 @@ test("público: cronograma y aliados respetan el orden del CMS", { skip }, async
   assert.equal(timeline[0].isBootcamp, true);
   const list = (await publicContent.listPartners()).filter((partner) => partner.name.startsWith(tag));
   assert.deepEqual(list.map((partner) => partner.name), [`${tag} X`, `${tag} Y`]);
+});
+
+test("público: organizadores con campus primero y ganadores por edición y puesto", { skip }, async () => {
+  const organizers = await prisma.$transaction([
+    prisma.organizerProfile.create({ data: { name: `${tag} area`, role: "Director de TI", group: "AREA", order: 1 } }),
+    prisma.organizerProfile.create({ data: { name: `${tag} campus`, role: "Director de campus", group: "CAMPUS", order: 5 } }),
+  ]);
+  ids.organizers.push(...organizers.map((organizer) => organizer.id));
+  const listed = (await publicContent.listOrganizers()).filter((organizer) => organizer.name.startsWith(tag));
+  assert.deepEqual(listed.map((organizer) => organizer.group), ["CAMPUS", "AREA"]);
+
+  const edition = 9000 + Math.floor(Math.random() * 900);
+  const second = await prisma.pastWinner.create({
+    data: { edition, place: 2, teamName: `${tag} segundo`, description: "d", members: { create: [{ name: "Beta", order: 2 }, { name: "Alfa", order: 1 }] } },
+  });
+  const first = await prisma.pastWinner.create({ data: { edition, place: 1, teamName: `${tag} primero`, description: "d" } });
+  ids.winners.push(first.id, second.id);
+  const winners = await publicContent.listPastWinners(edition);
+  assert.deepEqual(winners.map((winner) => winner.place), [1, 2]);
+  assert.deepEqual(winners[1].members.map((member) => member.name), ["Alfa", "Beta"]);
+  assert.deepEqual(await publicContent.listPastWinners(edition + 1000), []);
+  await assert.rejects(prisma.pastWinner.create({ data: { edition, place: 1, teamName: "duplicado", description: "d" } }));
 });
 
 test("público: bloque del Home nulo si falta o es inválido", { skip }, async () => {

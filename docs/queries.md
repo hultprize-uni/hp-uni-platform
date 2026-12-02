@@ -48,6 +48,10 @@ Este documento describe el contrato de las funciones de lectura que alimentan lo
 | `listTimelineEvents()` | RF-07 a RF-11 | Hitos en el orden definido en el CMS. |
 | `listPartners()` | RF-12 a RF-15 | Sponsors y aliados en el orden definido en el CMS. |
 | `getHomeContent()` | RF-01 a RF-06 | Bloque del Home validado con Zod, o `null`. |
+| `listOrganizers()` | RF-17 | Equipo organizador; dirección de campus primero. |
+| `listPastWinners(edition?)` | RF-18 | Ganadores por edición y puesto, con sus integrantes. |
+
+Los modelos `OrganizerProfile`, `PastWinner` y `PastWinnerMember` almacenan el equipo organizador y los ganadores. La lectura es pública y la escritura queda restringida al rol `ADMIN` mediante RLS. Las Server Actions de alta, edición y baja de estos registros están pendientes y se asignan al squad BACK.
 
 ## Pruebas
 
