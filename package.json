@@ -13,7 +13,8 @@
     "test:auth:http": "node tests/auth-http.mjs",
     "test:auth:browser": "node tests/auth-browser.mjs",
     "test:deliverables": "node --test tests/deliverables.test.mjs",
-    "test:cms": "node --test tests/cms-evaluations.test.mjs"
+    "test:cms": "node --test tests/cms-evaluations.test.mjs",
+    "test:queries": "node --conditions=react-server --test tests/queries.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
