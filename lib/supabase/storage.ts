@@ -16,9 +16,18 @@ function storageClient() {
   }).storage;
 }
 
-export async function uploadObject(bucket: string, path: string, body: ArrayBuffer, contentType: string) {
-  const { error } = await storageClient().from(bucket).upload(path, body, { contentType, upsert: false });
-  if (error) throw new Error("No se pudo subir el archivo a Storage.");
+// URL firmada de subida (válida 2 horas) para que el navegador envíe el archivo directo a Storage.
+// El token solo permite escribir esa ruta y no sobrescribe un objeto existente (upsert desactivado).
+export async function createUploadTarget(bucket: string, path: string): Promise<{ path: string; token: string }> {
+  const { data, error } = await storageClient().from(bucket).createSignedUploadUrl(path, { upsert: false });
+  if (error || !data) throw new Error("No se pudo preparar la subida a Storage.");
+  return { path: data.path, token: data.token };
+}
+
+// Descarga el objeto para verificarlo en el servidor; null si no existe.
+export async function downloadObject(bucket: string, path: string): Promise<Blob | null> {
+  const { data, error } = await storageClient().from(bucket).download(path);
+  return error || !data ? null : data;
 }
 
 // Borrado de mejor esfuerzo: un objeto huérfano no debe romper la operación del usuario.

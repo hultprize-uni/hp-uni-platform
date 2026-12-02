@@ -115,3 +115,33 @@ export function buildStoragePath(teamId: string, key: DeliverableSlotKey, extens
 export function isStoragePath(fileUrl: string): boolean {
   return !/^https?:\/\//i.test(fileUrl);
 }
+
+// ---------------------------------------------------------------- Subida directa a Storage
+// El navegador sube el archivo directo a Storage con una URL firmada, porque las funciones de Vercel
+// rechazan cuerpos de más de 4,5 MB. El servidor valida antes (solicitud) y después (confirmación).
+
+/** Solicitud de subida: metadatos del archivo y sus primeros bytes, solo para un rechazo temprano. */
+export const uploadRequestSchema = z.object({
+  key: deliverableKeySchema,
+  fileName: z.string().trim().min(1, "Selecciona un archivo.").max(255),
+  fileSize: z.number().int().positive("El archivo está vacío."),
+  mimeType: z.string().max(150).default(""),
+  head: z.array(z.number().int().min(0).max(255)).max(16),
+});
+
+/** Confirmación: la ruta devuelta en la solicitud, que luego se vuelve a verificar contra el equipo. */
+export const uploadConfirmSchema = z.object({
+  key: deliverableKeySchema,
+  path: z.string().min(1).max(300),
+});
+
+/**
+ * Extensión de una ruta de Storage del propio equipo y entregable (`equipo/entregable/sello.ext`),
+ * o null si la ruta pertenece a otro equipo, a otro entregable o no tiene el formato esperado.
+ */
+export function parseOwnUploadPath(path: string, teamId: string, key: DeliverableSlotKey): "pdf" | "docx" | null {
+  const parts = path.split("/");
+  if (parts.length !== 3 || parts[0] !== teamId || parts[1] !== key) return null;
+  const match = /^\d{10,16}\.(pdf|docx)$/.exec(parts[2]);
+  return match ? (match[1] as "pdf" | "docx") : null;
+}

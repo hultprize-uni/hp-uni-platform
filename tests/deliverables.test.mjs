@@ -8,6 +8,9 @@ import {
   isStoragePath,
   isWithinDeadline,
   parseDeadline,
+  parseOwnUploadPath,
+  uploadConfirmSchema,
+  uploadRequestSchema,
   videoLinkSchema,
 } from "../lib/deliverables/rules.ts";
 
@@ -68,4 +71,28 @@ test("rutas de Storage aisladas por equipo y sin sobrescritura", () => {
   assert.equal(buildStoragePath("team-1", "pitch-deck", "pdf", now), "team-1/pitch-deck/1700000000000.pdf");
   assert.equal(isStoragePath("team-1/pitch-deck/1.pdf"), true);
   assert.equal(isStoragePath("https://youtu.be/abc"), false);
+});
+
+test("la solicitud de subida valida metadatos y primeros bytes", () => {
+  const ok = uploadRequestSchema.safeParse({ key: "pitch-deck", fileName: "deck.pdf", fileSize: 6_000_000, mimeType: PDF_MIME, head: [0x25, 0x50, 0x44, 0x46, 0x2d] });
+  assert.equal(ok.success, true);
+  assert.equal(uploadRequestSchema.safeParse({ key: "otro", fileName: "a.pdf", fileSize: 1, head: [] }).success, false);
+  assert.equal(uploadRequestSchema.safeParse({ key: "pitch-deck", fileName: "a.pdf", fileSize: 0, head: [] }).success, false);
+  assert.equal(uploadRequestSchema.safeParse({ key: "pitch-deck", fileName: "a.pdf", fileSize: 1, head: [256] }).success, false);
+  assert.equal(uploadRequestSchema.safeParse({ key: "pitch-deck", fileName: "a.pdf", fileSize: 1, head: new Array(17).fill(0) }).success, false);
+  assert.equal(uploadConfirmSchema.safeParse({ key: "pitch-deck", path: "t/pitch-deck/1700000000000.pdf" }).success, true);
+  assert.equal(uploadConfirmSchema.safeParse({ key: "pitch-deck" }).success, false);
+});
+
+test("la confirmación solo acepta rutas del propio equipo y entregable", () => {
+  const own = "team-1/pitch-deck/1700000000000";
+  assert.equal(parseOwnUploadPath(`${own}.pdf`, "team-1", "pitch-deck"), "pdf");
+  assert.equal(parseOwnUploadPath(`${own}.docx`, "team-1", "pitch-deck"), "docx");
+  assert.equal(parseOwnUploadPath(`${own}.pdf`, "team-2", "pitch-deck"), null); // otro equipo
+  assert.equal(parseOwnUploadPath(`${own}.pdf`, "team-1", "resumen-ejecutivo"), null); // otro entregable
+  assert.equal(parseOwnUploadPath("team-1/pitch-deck/../team-2/1700000000000.pdf", "team-1", "pitch-deck"), null);
+  assert.equal(parseOwnUploadPath("team-1/pitch-deck/1700000000000.exe", "team-1", "pitch-deck"), null);
+  assert.equal(parseOwnUploadPath("team-1/pitch-deck/archivo.pdf", "team-1", "pitch-deck"), null);
+  assert.equal(parseOwnUploadPath("team-1/pitch-deck/1700000000000.pdf/extra", "team-1", "pitch-deck"), null);
+  assert.equal(parseOwnUploadPath("", "team-1", "pitch-deck"), null);
 });
