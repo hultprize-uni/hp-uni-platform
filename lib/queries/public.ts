@@ -48,6 +48,56 @@ export async function listPartners(): Promise<PartnerView[]> {
   });
 }
 
+export type OrganizerView = {
+  id: string;
+  name: string;
+  role: string;
+  group: "CAMPUS" | "AREA";
+  photoUrl: string | null;
+  linkedinUrl: string | null;
+  order: number;
+};
+
+export type PastWinnerView = {
+  id: string;
+  edition: number;
+  place: number;
+  teamName: string;
+  description: string;
+  photoUrl: string | null;
+  order: number;
+  members: { id: string; name: string; photoUrl: string | null; linkedinUrl: string | null; order: number }[];
+};
+
+/** RF-17: equipo organizador; primero la dirección de campus y luego las áreas, según el orden del CMS. */
+export async function listOrganizers(): Promise<OrganizerView[]> {
+  return prisma.organizerProfile.findMany({
+    orderBy: [{ group: "asc" }, { order: "asc" }, { name: "asc" }, { id: "asc" }],
+    select: { id: true, name: true, role: true, group: true, photoUrl: true, linkedinUrl: true, order: true },
+  });
+}
+
+/** RF-18: ganadores de ediciones pasadas, de la edición más reciente a la más antigua y por puesto. */
+export async function listPastWinners(edition?: number): Promise<PastWinnerView[]> {
+  return prisma.pastWinner.findMany({
+    where: edition === undefined ? {} : { edition },
+    orderBy: [{ edition: "desc" }, { place: "asc" }],
+    select: {
+      id: true,
+      edition: true,
+      place: true,
+      teamName: true,
+      description: true,
+      photoUrl: true,
+      order: true,
+      members: {
+        orderBy: [{ order: "asc" }, { name: "asc" }, { id: "asc" }],
+        select: { id: true, name: true, photoUrl: true, linkedinUrl: true, order: true },
+      },
+    },
+  });
+}
+
 /** RF-01 a RF-06: bloque editable del Home; null si no existe o no cumple el esquema vigente. */
 export async function getHomeContent(): Promise<HomeContent | null> {
   const row = await prisma.siteContent.findUnique({ where: { key: HOME_CONTENT_KEY }, select: { value: true } });
