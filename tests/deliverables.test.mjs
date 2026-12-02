@@ -13,6 +13,7 @@ import {
   uploadRequestSchema,
   videoLinkSchema,
 } from "../lib/deliverables/rules.ts";
+import { MAX_DELETIONS_PER_RUN, ORPHAN_GRACE_MS, findOrphans, isManagedPath } from "../lib/deliverables/orphans.ts";
 
 const PDF_HEAD = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
 const ZIP_HEAD = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0]);
@@ -95,4 +96,29 @@ test("la confirmación solo acepta rutas del propio equipo y entregable", () => 
   assert.equal(parseOwnUploadPath("team-1/pitch-deck/archivo.pdf", "team-1", "pitch-deck"), null);
   assert.equal(parseOwnUploadPath("team-1/pitch-deck/1700000000000.pdf/extra", "team-1", "pitch-deck"), null);
   assert.equal(parseOwnUploadPath("", "team-1", "pitch-deck"), null);
+});
+
+test("solo se gestionan rutas con el formato que genera la aplicación", () => {
+  assert.equal(isManagedPath("team-1/pitch-deck/1700000000000.pdf"), true);
+  assert.equal(isManagedPath("team-1/resumen-ejecutivo/1700000000000.docx"), true);
+  assert.equal(isManagedPath("manual/leeme.txt"), false);
+  assert.equal(isManagedPath("team-1/pitch-deck/archivo.pdf"), false);
+  assert.equal(isManagedPath("team-1/otro/nivel/1700000000000.pdf"), false);
+  assert.equal(isManagedPath("1700000000000.pdf"), false);
+});
+
+test("un objeto es huérfano si es propio, antiguo y no está referenciado", () => {
+  const now = new Date("2026-12-02T12:00:00Z");
+  const hoursAgo = (hours) => new Date(now.getTime() - hours * 3600 * 1000);
+  const objects = [
+    { name: "t/pitch-deck/1700000000001.pdf", createdAt: hoursAgo(5) }, // huérfano
+    { name: "t/pitch-deck/1700000000002.pdf", createdAt: hoursAgo(5) }, // referenciado
+    { name: "t/pitch-deck/1700000000003.pdf", createdAt: hoursAgo(1) }, // reciente: subida en curso
+    { name: "t/pitch-deck/1700000000004.pdf", createdAt: hoursAgo(ORPHAN_GRACE_MS / 3600000) }, // justo en el límite
+    { name: "manual/leeme.txt", createdAt: hoursAgo(50) }, // ajeno
+  ];
+  const referenced = new Set(["t/pitch-deck/1700000000002.pdf"]);
+  assert.deepEqual(findOrphans(objects, referenced, now), ["t/pitch-deck/1700000000001.pdf", "t/pitch-deck/1700000000004.pdf"]);
+  assert.deepEqual(findOrphans([], referenced, now), []);
+  assert.equal(MAX_DELETIONS_PER_RUN > 0, true);
 });
