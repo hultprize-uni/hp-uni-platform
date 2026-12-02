@@ -15,11 +15,13 @@ const jury = await import("../lib/queries/jury.ts");
 const admin = await import("../lib/queries/admin.ts");
 const publicContent = await import("../lib/queries/public.ts");
 const { DELIVERABLE_SLOTS } = await import("../lib/deliverables/rules.ts");
+const cleanup = await import("../lib/deliverables/cleanup.ts");
 const { HOME_CONTENT_KEY } = await import("../lib/cms/keys.ts");
 
 const tag = `qt${Date.now().toString(36)}`;
 const ids = { teams: [], users: [], rubrics: [], events: [], partners: [], organizers: [], winners: [] };
 const f = {};
+const storage = { createdSchema: false, createdTable: false, bucket: `${tag}-bucket` };
 
 async function makeUser(label, role, teamId = null, extra = {}) {
   const user = await prisma.user.create({
@@ -37,6 +39,19 @@ async function makeTeam(label) {
 
 before(async () => {
   if (skip) return;
+  // Esquema mínimo de Supabase Storage para probar la limpieza (la base local no lo incluye).
+  const hasSchema = (await prisma.$queryRaw`select to_regnamespace('storage')::text as s`)[0].s !== null;
+  const hasTable = hasSchema && (await prisma.$queryRaw`select to_regclass('storage.objects')::text as t`)[0].t !== null;
+  if (!hasSchema) {
+    await prisma.$executeRawUnsafe("CREATE SCHEMA storage");
+    storage.createdSchema = true;
+  }
+  if (!hasTable) {
+    await prisma.$executeRawUnsafe(
+      "CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text, name text, created_at timestamptz DEFAULT now())",
+    );
+    storage.createdTable = true;
+  }
   f.baseline = {
     teams: await prisma.team.count(),
     registrants: await prisma.user.count({ where: { role: "POSTULANTE" } }),
@@ -88,6 +103,9 @@ before(async () => {
 
 after(async () => {
   if (!skip) {
+    await prisma.$executeRawUnsafe("DELETE FROM storage.objects WHERE bucket_id = $1", storage.bucket);
+    if (storage.createdSchema) await prisma.$executeRawUnsafe("DROP SCHEMA storage CASCADE");
+    else if (storage.createdTable) await prisma.$executeRawUnsafe("DROP TABLE storage.objects");
     await prisma.team.deleteMany({ where: { id: { in: ids.teams } } });
     await prisma.user.deleteMany({ where: { id: { in: ids.users } } });
     await prisma.rubric.deleteMany({ where: { id: { in: ids.rubrics } } });
@@ -292,4 +310,56 @@ test("público: bloque del Home nulo si falta o es inválido", { skip }, async (
   };
   await prisma.siteContent.update({ where: { key: HOME_CONTENT_KEY }, data: { value: valid } });
   assert.deepEqual(await publicContent.getHomeContent(), valid);
+});
+
+// ------------------------------------------------------------ Entregables y limpieza
+test("entregables: un solo registro por equipo y título", { skip }, async () => {
+  await assert.rejects(
+    prisma.deliverable.create({ data: { teamId: f.alpha.id, title: DELIVERABLE_SLOTS[0].title, fileType: "PDF", fileUrl: "otro", status: "SUBIDO" } }),
+    (error) => error.code === "P2002",
+  );
+  const args = {
+    where: { teamId_title: { teamId: f.alpha.id, title: DELIVERABLE_SLOTS[1].title } },
+    update: { fileUrl: "x/y/1700000000999.pdf" },
+    create: { teamId: f.alpha.id, title: DELIVERABLE_SLOTS[1].title, fileType: "PDF", fileUrl: "x/y/1700000000998.pdf", status: "SUBIDO" },
+  };
+  const first = await prisma.deliverable.upsert(args);
+  const second = await prisma.deliverable.upsert(args);
+  assert.equal(second.id, first.id);
+  assert.equal(await prisma.deliverable.count({ where: { teamId: f.alpha.id, title: DELIVERABLE_SLOTS[1].title } }), 1);
+  await prisma.deliverable.delete({ where: { id: first.id } });
+});
+
+test("limpieza: elimina solo los huérfanos propios y antiguos", { skip }, async () => {
+  const team = await makeTeam("cleanup");
+  const path = (n) => `${team.id}/pitch-deck/17000000000${n}.pdf`;
+  const hoursAgo = (hours) => new Date(Date.now() - hours * 3600 * 1000);
+  const rows = [
+    [path(10), hoursAgo(5)], // referenciado por el entregable vigente
+    [path(11), hoursAgo(5)], // huérfano antiguo
+    [path(12), hoursAgo(1)], // huérfano reciente: dentro de la gracia
+    ["manual/leeme.txt", hoursAgo(50)], // ajeno al formato de la aplicación
+  ];
+  for (const [name, createdAt] of rows)
+    await prisma.$executeRawUnsafe("INSERT INTO storage.objects (bucket_id, name, created_at) VALUES ($1, $2, $3)", storage.bucket, name, createdAt);
+  await prisma.deliverable.create({ data: { teamId: team.id, title: DELIVERABLE_SLOTS[1].title, fileType: "PDF", fileUrl: path(10), status: "SUBIDO" } });
+
+  const removed = [];
+  const remove = async (paths) => {
+    removed.push(...paths);
+    return true;
+  };
+  const dry = await cleanup.cleanupOrphanedDeliverables({ bucket: storage.bucket, remove, dryRun: true });
+  assert.deepEqual({ orphans: dry.orphans, deleted: dry.deleted, dryRun: dry.dryRun }, { orphans: 1, deleted: 0, dryRun: true });
+  assert.deepEqual(removed, []);
+
+  const real = await cleanup.cleanupOrphanedDeliverables({ bucket: storage.bucket, remove });
+  assert.deepEqual({ orphans: real.orphans, deleted: real.deleted }, { orphans: 1, deleted: 1 });
+  assert.deepEqual(removed, [path(11)]);
+
+  const failing = await cleanup.cleanupOrphanedDeliverables({ bucket: storage.bucket, remove: async () => false });
+  assert.equal(failing.deleted, 0); // un lote rechazado por Storage no cuenta como eliminado
+
+  const stranded = await cleanup.countStrandedUploads({ bucket: storage.bucket, teamId: team.id, key: "pitch-deck", currentPath: path(10) });
+  assert.equal(stranded, 2); // el huérfano antiguo (aún en Storage) y el reciente
 });
