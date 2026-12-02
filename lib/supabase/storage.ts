@@ -37,6 +37,14 @@ export async function removeObject(bucket: string, path: string): Promise<boolea
   return !error;
 }
 
+// Borrado por lotes para la limpieza programada; devuelve false si Storage rechaza el lote.
+export async function removeObjects(bucket: string, paths: string[]): Promise<boolean> {
+  if (paths.length === 0) return true;
+  const { error } = await storageClient().from(bucket).remove(paths);
+  if (error) console.error("[STORAGE_REMOVE_BATCH_ERROR]", { bucket, count: paths.length });
+  return !error;
+}
+
 export async function signedUrl(bucket: string, path: string): Promise<string | null> {
   const { data, error } = await storageClient().from(bucket).createSignedUrl(path, SIGNED_URL_SECONDS);
   return error ? null : data.signedUrl;
