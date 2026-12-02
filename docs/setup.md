@@ -173,3 +173,11 @@ npm run db:seed
 - Para vincular cuentas de Supabase Auth existentes, definir `SEED_ADMIN_USER_ID` y `SEED_ADMIN_EMAIL` (administrador), y `SEED_JUDGE_USER_ID` y `SEED_JUDGE_EMAIL` (jurado). El UUID corresponde al identificador del usuario en Auth. El jurado queda asignado a los tres equipos de ejemplo.
 - Los integrantes ficticios no tienen cuenta en Auth y no pueden iniciar sesión.
 - Los archivos PDF de los entregables de ejemplo no existen en Storage; solo la fila de la base de datos.
+
+## 10. Limpieza programada de entregables
+
+La ruta `/api/cron/cleanup-deliverables` elimina los objetos huérfanos del bucket de entregables (ver `docs/Fullstack/Sprint2_Entregables.md`). Vercel la invoca una vez al día según `vercel.json`.
+
+- Definir `CRON_SECRET` en las variables de entorno de Vercel, con al menos 16 caracteres y sin saltos de línea. Sin esta variable la ruta responde 401 y no limpia nada.
+- Para comprobar el resultado sin borrar, invocar la ruta con `?dryRun=1` y el encabezado `Authorization: Bearer <CRON_SECRET>`.
+- La variable no se define en `.env` local, salvo para probar la ruta.

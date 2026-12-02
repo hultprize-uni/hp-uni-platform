@@ -4,6 +4,8 @@
 import { unstable_rethrow } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentTeamId } from "@/lib/auth/team";
+import { countStrandedUploads } from "@/lib/deliverables/cleanup";
+import { MAX_STRANDED_PER_SLOT } from "@/lib/deliverables/orphans";
 import type { ActionResult } from "@/lib/actions/types";
 import {
   DELIVERABLES_BUCKET,
@@ -140,6 +142,25 @@ export async function requestDeliverableUploadAction(input: unknown): Promise<Ac
     if (!acceptsFiles(slot)) return { success: false, message: "Este entregable se registra con un enlace." };
     if (!isWithinDeadline(new Date(), deadline())) return DEADLINE_CLOSED as ActionResult<UploadTarget>;
 
+    // Límite de objetos sin referenciar por equipo y entregable, para que nadie llene el bucket entre limpiezas.
+    // Si no se puede consultar Storage, la solicitud continúa: el límite es una protección, no un requisito.
+    try {
+      const current = await prisma.deliverable.findUnique({
+        where: { teamId_title: { teamId, title: slot.title } },
+        select: { fileUrl: true },
+      });
+      const stranded = await countStrandedUploads({
+        bucket: DELIVERABLES_BUCKET,
+        teamId,
+        key: slot.key,
+        currentPath: current?.fileUrl ?? null,
+      });
+      if (stranded >= MAX_STRANDED_PER_SLOT)
+        return { success: false, message: "Hay demasiadas subidas pendientes para este entregable. Inténtalo de nuevo más tarde." };
+    } catch (limitError) {
+      console.error("[STRANDED_UPLOADS_CHECK_ERROR]", limitError);
+    }
+
     // La firma del archivo la declara el cliente: solo sirve para rechazar pronto. La verificación real
     // se repite sobre el objeto almacenado al confirmar.
     const check = checkFile({ name: fileName, size: fileSize, type: mimeType, head: Uint8Array.from(head) }, slot.accepts);
@@ -181,9 +202,8 @@ export async function confirmDeliverableUploadAction(input: unknown): Promise<Ac
       return DEADLINE_CLOSED as ActionResult<DeliverableView>;
     }
 
-    const existing = await prisma.deliverable.findFirst({
-      where: { teamId, title: slot.title },
-      orderBy: { updatedAt: "desc" },
+    const existing = await prisma.deliverable.findUnique({
+      where: { teamId_title: { teamId, title: slot.title } },
     });
     // Confirmación repetida del mismo objeto: no hay nada más que hacer.
     if (existing?.fileUrl === path)
@@ -202,7 +222,7 @@ export async function confirmDeliverableUploadAction(input: unknown): Promise<Ac
     const now = new Date();
     let saved;
     try {
-      saved = await saveRow(existing?.id, { teamId, title: slot.title, fileType: check.fileType, fileUrl: path, now });
+      saved = await saveRow({ teamId, title: slot.title, fileType: check.fileType, fileUrl: path, now });
     } catch (dbError) {
       // Compensación: si la BD falla, no se deja el objeto nuevo huérfano y el anterior sigue vigente.
       await removeObject(DELIVERABLES_BUCKET, path);
@@ -242,11 +262,10 @@ export async function saveDeliverableLinkAction(input: { key: string; videoUrl: 
       return { success: false, message, errors: { videoUrl: [message] } };
     }
 
-    const existing = await prisma.deliverable.findFirst({
-      where: { teamId, title: slot.title },
-      orderBy: { updatedAt: "desc" },
+    const existing = await prisma.deliverable.findUnique({
+      where: { teamId_title: { teamId, title: slot.title } },
     });
-    const saved = await saveRow(existing?.id, { teamId, title: slot.title, fileType: "LINK", fileUrl: link.data, now: new Date() });
+    const saved = await saveRow({ teamId, title: slot.title, fileType: "LINK", fileUrl: link.data, now: new Date() });
     await discardReplaced(existing, null);
     return {
       success: true,
@@ -260,10 +279,9 @@ export async function saveDeliverableLinkAction(input: { key: string; videoUrl: 
   }
 }
 
-async function saveRow(
-  existingId: string | undefined,
-  input: { teamId: string; title: string; fileType: string; fileUrl: string; now: Date },
-) {
+// Un entregable por equipo y título (restricción única): dos cargas simultáneas actualizan la misma fila
+// en lugar de crear duplicados.
+async function saveRow(input: { teamId: string; title: string; fileType: string; fileUrl: string; now: Date }) {
   const data = {
     fileType: input.fileType,
     fileUrl: input.fileUrl,
@@ -274,8 +292,9 @@ async function saveRow(
     reviewNotes: null,
     reviewedAt: null,
   };
-  return existingId
-    ? prisma.deliverable.update({ where: { id: existingId }, data })
-    : prisma.deliverable.create({ data: { ...data, teamId: input.teamId, title: input.title } });
+  return prisma.deliverable.upsert({
+    where: { teamId_title: { teamId: input.teamId, title: input.title } },
+    update: data,
+    create: { ...data, teamId: input.teamId, title: input.title },
+  });
 }
-

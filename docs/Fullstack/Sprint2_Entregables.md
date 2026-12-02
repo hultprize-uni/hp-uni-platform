@@ -67,4 +67,12 @@ Las funciones de Vercel rechazan cuerpos de más de 4,5 MB (error 413 `FUNCTION_
 
 Los enlaces de video se guardan con `saveDeliverableLinkAction`, sin subida de archivo.
 
-Limitación conocida: si el navegador sube el archivo pero nunca confirma (cierre de la pestaña, pérdida de conexión), el objeto queda huérfano en el bucket. No afecta al entregable vigente. Se recomienda una tarea periódica que elimine objetos sin fila asociada.
+### Objetos huérfanos y duplicados
+Un objeto queda huérfano cuando el navegador sube el archivo y no confirma, cuando falla el borrado del archivo reemplazado o cuando se elimina un equipo (la base borra sus entregables en cascada, pero no sus objetos). Para evitar huérfanos y duplicados:
+
+- **Restricción única `(teamId, title)`** en `deliverables`: la confirmación y el registro de enlaces usan `upsert`, de modo que dos cargas simultáneas actualizan la misma fila.
+- **Limpieza diaria:** la ruta `/api/cron/cleanup-deliverables` (programada en `vercel.json`) compara el bucket con la tabla `deliverables` y elimina, mediante la API de Storage, los objetos con más de 3 horas de antigüedad que ningún entregable referencia. Solo considera rutas con el formato que genera la aplicación (`equipo/entregable/sello.ext`), elimina como máximo 200 objetos por ejecución y es idempotente. Con `?dryRun=1` solo cuenta los huérfanos.
+- **Autenticación de la ruta:** exige `Authorization: Bearer <CRON_SECRET>` (Vercel lo envía cuando existe la variable `CRON_SECRET`, de al menos 16 caracteres). Sin secreto configurado rechaza toda solicitud.
+- **Límite por entregable:** una solicitud de subida se rechaza si el equipo ya acumula 10 objetos sin referenciar en ese entregable. Si no se puede consultar Storage, la solicitud continúa.
+
+En el plan Hobby de Vercel, las tareas programadas se ejecutan como máximo una vez al día y sin hora exacta (dentro de la hora indicada). El formato `crons` de `vercel.json` es el vigente hoy; Vercel lo considera heredado y documenta una migración a `schedules`.
