@@ -3,7 +3,7 @@
 // Issue #8 — Carga y gestión de entregables (RF-24, RF-25, RF-26, RNF-03).
 import { unstable_rethrow } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requireRole } from "@/lib/auth/session";
+import { getCurrentTeamId } from "@/lib/auth/team";
 import type { ActionResult } from "@/lib/actions/types";
 import {
   DELIVERABLES_BUCKET,
@@ -42,16 +42,6 @@ const NO_TEAM: ActionResult = {
   message: "Tu cuenta aún no está vinculada a un equipo. Completa primero tu inscripción.",
 };
 
-// El equipo se obtiene SIEMPRE de la sesión verificada; nunca de un teamId enviado por el cliente.
-async function currentTeamId(): Promise<string | null> {
-  const session = await requireRole("POSTULANTE");
-  const user = await prisma.user.findUnique({
-    where: { id: session.authUserId },
-    select: { teamId: true },
-  });
-  return user?.teamId ?? null;
-}
-
 function deadline(): Date | null {
   return parseDeadline(process.env.DELIVERABLES_DEADLINE);
 }
@@ -78,7 +68,7 @@ async function toView(
 /** RF-26: estado de todos los entregables del equipo de la sesión. */
 export async function getMyDeliverablesAction(): Promise<ActionResult<DeliverableView[]>> {
   try {
-    const teamId = await currentTeamId();
+    const teamId = await getCurrentTeamId();
     if (!teamId) return NO_TEAM as ActionResult<DeliverableView[]>;
 
     const rows = await prisma.deliverable.findMany({
@@ -115,7 +105,7 @@ export async function getDeliverableStatusAction(key: string): Promise<ActionRes
  */
 export async function uploadDeliverableAction(formData: FormData): Promise<ActionResult<DeliverableView>> {
   try {
-    const teamId = await currentTeamId();
+    const teamId = await getCurrentTeamId();
     if (!teamId) return NO_TEAM as ActionResult<DeliverableView>;
 
     const parsedKey = deliverableKeySchema.safeParse(formData.get("key"));

@@ -72,6 +72,9 @@ INSERT INTO public.evaluation_scores (id, "evaluationId", "criterionId", score) 
   ('s1', 'e1', 'c1', 5), ('s2', 'e2', 'c1', 6);
 INSERT INTO public.timeline_events (id, title, description, date, "updatedAt") VALUES ('tl1', 'T', 'D', now(), now());
 INSERT INTO public.partners (id, name, "logoUrl", "updatedAt") VALUES ('p1', 'P', 'logo', now());
+INSERT INTO public.organizer_profiles (id, name, role, "group", "updatedAt") VALUES ('o1', 'O', 'Director', 'CAMPUS', now());
+INSERT INTO public.past_winners (id, edition, place, "teamName", description, "updatedAt") VALUES ('w1', 2026, 1, 'W', 'D', now());
+INSERT INTO public.past_winner_members (id, "winnerId", name) VALUES ('wm1', 'w1', 'M');
 
 SET LOCAL ROLE authenticated;
 
@@ -86,6 +89,10 @@ SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.deliverables (id,
 SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.deliverables SET "reviewStatus" = 'VALIDO' WHERE id = 'd1'$q$), 'postulante cannot approve own deliverable');
 SELECT pg_temp.check_that(pg_temp.visible('judge_assignments') = 0, 'postulante cannot read judge assignments');
 SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.site_content SET value = '{"x":1}' WHERE key = 'home'$q$), 'postulante cannot edit site content');
+SELECT pg_temp.check_that(pg_temp.visible('organizer_profiles') = 1, 'postulante reads organizers');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.organizer_profiles SET name = 'X' WHERE id = 'o1'$q$), 'postulante cannot edit organizers');
+SELECT pg_temp.check_that(pg_temp.denied($q$DELETE FROM public.past_winners WHERE id = 'w1'$q$), 'postulante cannot delete winners');
+SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.past_winner_members (id, "winnerId", name) VALUES ('wmx', 'w1', 'X')$q$), 'postulante cannot add winner members');
 SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.users SET "role" = 'ADMIN' WHERE id = '00000000-0000-4000-8000-000000000001'$q$), 'postulante cannot promote own role');
 SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.users SET "teamId" = 't2' WHERE id = '00000000-0000-4000-8000-000000000001'$q$), 'postulante cannot change own team');
 SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.users SET email = 'other@rls.test' WHERE id = '00000000-0000-4000-8000-000000000001'$q$), 'postulante cannot change own email');
@@ -126,6 +133,17 @@ SELECT pg_temp.act_as('00000000-0000-4000-8000-000000000004');
 SELECT pg_temp.check_that(pg_temp.visible('users') = 6, 'admin sees every user');
 SELECT pg_temp.check_that(pg_temp.visible('evaluations') = 2, 'admin sees every evaluation');
 SELECT pg_temp.check_that(pg_temp.visible('deliverables') = 3, 'admin sees every deliverable');
+INSERT INTO public.organizer_profiles (id, name, role, "group", "updatedAt") VALUES ('o2', 'O2', 'Director de TI', 'AREA', now());
+UPDATE public.past_winners SET "teamName" = 'W2' WHERE id = 'w1';
+INSERT INTO public.past_winner_members (id, "winnerId", name) VALUES ('wm2', 'w1', 'M2');
+SELECT pg_temp.check_that(
+  pg_temp.visible('organizer_profiles') = 2
+  AND (SELECT "teamName" FROM public.past_winners WHERE id = 'w1') = 'W2'
+  AND pg_temp.visible('past_winner_members') = 2,
+  'admin manages organizers and winners'
+);
+DELETE FROM public.past_winners WHERE id = 'w1';
+SELECT pg_temp.check_that(pg_temp.visible('past_winner_members') = 0, 'deleting a winner removes its members');
 
 -- Otro equipo
 SELECT pg_temp.act_as('00000000-0000-4000-8000-000000000005');
@@ -139,6 +157,9 @@ SET LOCAL ROLE anon;
 SELECT pg_temp.check_that(pg_temp.visible('timeline_events') = 1, 'anonymous reads timeline');
 SELECT pg_temp.check_that(pg_temp.visible('partners') = 1, 'anonymous reads partners');
 SELECT pg_temp.check_that(pg_temp.visible('site_content') = 1, 'anonymous reads site content');
+SELECT pg_temp.check_that(pg_temp.visible('organizer_profiles') = 2, 'anonymous reads organizers');
+SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.organizer_profiles (id, name, role, "group", "updatedAt") VALUES ('o9', 'X', 'X', 'AREA', now())$q$), 'anonymous cannot write organizers');
+SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.past_winners (id, edition, place, "teamName", description, "updatedAt") VALUES ('w9', 2025, 1, 'X', 'X', now())$q$), 'anonymous cannot write winners');
 SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public.judge_assignments'), 'anonymous cannot read judge assignments');
 SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public.users'), 'anonymous cannot read users');
 SELECT pg_temp.check_that(pg_temp.denied('SELECT * FROM public.deliverables'), 'anonymous cannot read deliverables');
