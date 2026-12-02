@@ -9,7 +9,12 @@ const spaceGrotesk = localFont({
   display: 'swap',
 })
 
+// URL pública del sitio. Next.js la usa para formar las URL absolutas de las imágenes de vista previa
+// (Open Graph y Twitter); sin ella tomaría el dominio de Vercel del despliegue.
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.hultprizeuni.org'
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Hult Prize at UNI 2027 — Emprendimiento de impacto',
   description:
     'Transforma tus ideas en startups de impacto global desde la Universidad Nacional de Ingeniería. Participa en Hult Prize at UNI 2027.',
@@ -24,6 +29,9 @@ export const metadata: Metadata = {
     title: 'Hult Prize at UNI 2027',
     description: 'Transforma tus ideas en startups de impacto global desde la UNI.',
     type: 'website',
+    url: '/',
+    siteName: 'Hult Prize at UNI',
+    locale: 'es_PE',
   },
   icons: {
     icon: [
