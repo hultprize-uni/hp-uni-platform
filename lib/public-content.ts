@@ -1,11 +1,13 @@
 /** Publish only identities and links validated by the organization. */
-export type TeamProfile = { id: string; group: 'campus' | 'area'; role: string; name: string | null; photo: string | null; linkedin: string | null }
-// Proposed 2 + 4 layout. Names and final number await confirmation.
+export type TeamProfile = { id: string; group: 'campus' | 'area'; role: string; name: string; photo: string; linkedin: string | null }
+// Directors, co-directors and the campus director. The 'campus' profile is featured above the rest; array order is display order.
 export const TEAM_PROFILES: TeamProfile[] = [
-  { id: 'diego-pinedo', group: 'area', role: 'Director de TI', name: 'Diego Pinedo', photo: '/equipo/diego-pinedo.png', linkedin: 'https://www.linkedin.com/in/diego-alonso-pinedo-aponte-998ab1351/' },
-  { id: 'campus-1', group: 'campus', role: 'Dirección de campus', name: null, photo: null, linkedin: null },
-  { id: 'campus-2', group: 'campus', role: 'Dirección de campus', name: null, photo: null, linkedin: null },
-  ...Array.from({ length: 4 }, (_, i): TeamProfile => ({ id: `area-${i + 1}`, group: 'area', role: 'Dirección de área', name: null, photo: null, linkedin: null })),
+  { id: 'renato-gutierrez', group: 'campus', role: 'Campus Director', name: 'Renato Gutiérrez', photo: '/equipo/renato-gutierrez.webp', linkedin: 'https://www.linkedin.com/in/renato-gutierrez/' },
+  { id: 'sheyla-jaramillo', group: 'area', role: 'Directora de Marketing', name: 'Sheyla Jaramillo', photo: '/equipo/sheyla-jaramillo.webp', linkedin: 'https://www.linkedin.com/in/sheyla-jaramillo-castro-15163932a/' },
+  { id: 'diego-lopez', group: 'area', role: 'Director de Partnership', name: 'Diego López', photo: '/equipo/diego-lopez.webp', linkedin: 'https://www.linkedin.com/in/diegolopezmoreno/' },
+  { id: 'diego-pinedo', group: 'area', role: 'Director de TI', name: 'Diego Pinedo', photo: '/equipo/diego-pinedo.webp', linkedin: 'https://www.linkedin.com/in/diego-alonso-pinedo-aponte-998ab1351/' },
+  { id: 'thais-rojas', group: 'area', role: 'Co-directora de Logística y Finanzas', name: 'Thaís Rojas', photo: '/equipo/thais-rojas.webp', linkedin: 'https://www.linkedin.com/in/tha%C3%ADs-rojas-17d29c20/' },
+  { id: 'russbeltran-warthon', group: 'area', role: 'Co-director de Logística y Finanzas', name: 'Russbeltran Warthon', photo: '/equipo/russbeltran-warthon.webp', linkedin: 'https://www.linkedin.com/in/russbeltran-humberto-warthon-paliza-4195a2389/' },
 ]
 export type Partner = { id: string; kind: 'community' | 'sponsor'; name: string; logo: string; url?: string }
 // logo must point to an approved local /public asset.
