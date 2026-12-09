@@ -2,6 +2,7 @@ import { z } from "zod";
 
 // Código de alumno UNI: 8 dígitos (año + correlativo) y una letra. Ej.: 20231234A
 export const UNI_CODE_PATTERN = /^\d{8}[A-Za-z]$/;
+export const PROJECT_DESCRIPTION_MAX = 1000;
 const UNI_EMAIL_DOMAINS = ["@uni.pe", "@uni.edu.pe"];
 
 export function isUniMember(member: { email: string; universityCode?: string }): boolean {
@@ -45,6 +46,13 @@ export const teamRegistrationSchema = z
       .trim()
       .min(3, "El nombre del equipo debe tener al menos 3 caracteres")
       .max(80, "El nombre del equipo es demasiado largo")
+      .optional()
+      .or(z.literal("")),
+    // Opcional y solo para equipos (NEC-03).
+    projectDescription: z
+      .string()
+      .trim()
+      .max(PROJECT_DESCRIPTION_MAX, `La descripción admite hasta ${PROJECT_DESCRIPTION_MAX} caracteres`)
       .optional()
       .or(z.literal("")),
     registrationType: z.enum(["INDIVIDUAL", "TEAM"], {
