@@ -8,6 +8,7 @@ import { formatDateTime } from "@/components/admin/format";
 import { ReviewActions } from "@/components/admin/review-actions";
 import { TeamMembersList } from "@/components/admin/team-members-list";
 import { TeamStatusBadge } from "@/components/admin/team-status-badge";
+import motion from "@/components/admin/motion.module.css";
 
 export const metadata: Metadata = { title: "Detalle de la postulación" };
 
@@ -29,7 +30,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ tea
   ];
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
+    <main className={`${motion.enter} mx-auto w-full max-w-4xl px-5 pb-20 pt-8 sm:px-8 sm:pt-10`}>
       <nav aria-label="Ruta de navegación">
         <ol className="flex items-center gap-1.5 text-sm text-white/55">
           <li>
