@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache'
 import { redirect, unstable_rethrow } from 'next/navigation'
 import { Prisma } from '@prisma/client'
-import { BOOTCAMP_SESSIONS } from '@/lib/competition-program'
 import { requireRole } from '@/lib/auth/session'
 import { bootcampDetailsSchema } from '@/lib/cms/bootcamp'
 import { BOOTCAMP_CONTENT_KEY } from '@/lib/cms/keys'
@@ -13,14 +12,16 @@ export async function updateBootcampAction(_: string, formData: FormData): Promi
   await requireRole('ADMIN')
 
   const version = formData.get('version')
-  const parsed = bootcampDetailsSchema.safeParse({
-    lumaUrl: formData.get('lumaUrl'),
-    speakers: BOOTCAMP_SESSIONS.map((_, index) => formData.get(`speaker-${index}`)),
-    dates: BOOTCAMP_SESSIONS.map((_, index) => formData.get(`date-${index}`)),
-    topics: BOOTCAMP_SESSIONS.map((_, index) => formData.get(`topic-${index}`)),
-  })
+  let sessions: unknown
+  const raw = formData.get('sessions')
+  try {
+    if (typeof raw === 'string' && raw.length <= 60000) sessions = JSON.parse(raw)
+  } catch {
+    return 'No se pudo leer la lista de sesiones.'
+  }
+  const parsed = bootcampDetailsSchema.safeParse({ lumaUrl: formData.get('lumaUrl'), sessions })
   if (!parsed.success || typeof version !== 'string' || (version && Number.isNaN(Date.parse(version)))) {
-    return 'Revisa las fechas, los temas, el enlace de Luma y los nombres de los ponentes.'
+    return 'Revisa las fechas, los campos de las sesiones y el enlace de Luma.'
   }
 
   const conflict = 'Otra persona actualizó el Bootcamp. Recarga la página antes de guardar.'

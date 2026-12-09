@@ -1,8 +1,9 @@
 import "server-only";
 import { prisma } from "../prisma.ts";
-import { BOOTCAMP_CONTENT_KEY, HERO_IMAGES_KEY, HOME_CONTENT_KEY } from "../cms/keys.ts";
+import { BOOTCAMP_CONTENT_KEY, HERO_IMAGES_KEY, HOME_CONTENT_KEY, LANDING_EDITORIAL_KEY } from "../cms/keys.ts";
+import { DEFAULT_LANDING_EDITORIAL, landingEditorialSchema } from "../cms/landing-editorial.ts";
 import { defaultHeroImages, heroImagesSchema } from "../cms/hero-images.ts";
-import { bootcampDetailsSchema, emptyBootcampDetails } from "../cms/bootcamp.ts";
+import { storedBootcampDetailsSchema, emptyBootcampDetails } from "../cms/bootcamp.ts";
 import { BOOTCAMP_SESSIONS } from "../competition-program.ts";
 import { homeContentSchema, type HomeContent } from "../validations/cms-schema.ts";
 
@@ -139,7 +140,7 @@ export async function getBootcampDetails() {
     where: { key: BOOTCAMP_CONTENT_KEY },
     select: { value: true, updatedAt: true },
   });
-  const parsed = bootcampDetailsSchema.safeParse(row?.value);
+  const parsed = storedBootcampDetailsSchema.safeParse(row?.value);
   return {
     details: parsed.success ? parsed.data : emptyBootcampDetails,
     version: row?.updatedAt.toISOString() ?? '',
@@ -153,4 +154,13 @@ export async function getHeroImages() {
   });
   const parsed = heroImagesSchema.safeParse(row?.value);
   return { images: parsed.success ? parsed.data : defaultHeroImages, version: row?.updatedAt.toISOString() ?? '' };
+}
+
+export async function getLandingEditorial() {
+  const row = await prisma.siteContent.findUnique({
+    where: { key: LANDING_EDITORIAL_KEY },
+    select: { value: true, updatedAt: true },
+  });
+  const parsed = landingEditorialSchema.safeParse(row?.value);
+  return { content: parsed.success ? parsed.data : DEFAULT_LANDING_EDITORIAL, version: row?.updatedAt.toISOString() ?? '' };
 }

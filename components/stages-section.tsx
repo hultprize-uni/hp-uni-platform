@@ -29,7 +29,7 @@ export function StagesSection({ events, detailed = false }: {
   }
 
   return (
-    <section id="cronograma" className="bg-brand-navy/25 py-12 sm:py-16">
+    <section id={detailed ? 'hitos-programa' : 'cronograma'} className="scroll-mt-20 bg-brand-navy/25 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <SectionHeading title={detailed ? 'Hitos del programa' : 'Tu camino a la final.'} />
         {events.length > 0 ? (

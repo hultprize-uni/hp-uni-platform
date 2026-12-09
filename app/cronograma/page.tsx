@@ -33,7 +33,7 @@ export default async function SchedulePage() {
           <h2 id="bootcamp-heading" className="mt-2 text-2xl font-semibold text-white sm:text-3xl">Bootcamp de emprendimiento</h2>
           <ol className="mt-5 grid gap-x-8 sm:grid-cols-2">
             {program.sessions.map(session => (
-              <li key={session.label} className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-3 border-t border-white/15 py-3 text-sm">
+              <li key={session.id} className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-3 border-t border-white/15 py-3 text-sm">
                 <time dateTime={session.date} className="font-semibold text-brand-cyan">{formatProgramDate(session.date)}</time>
                 <span className="text-white/85">{session.title}</span>
               </li>

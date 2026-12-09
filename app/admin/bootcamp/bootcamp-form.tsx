@@ -2,61 +2,105 @@
 
 import { useActionState, useState } from 'react'
 import { updateBootcampAction } from '@/lib/actions/admin/bootcamp'
-import type { BootcampDetails } from '@/lib/cms/bootcamp'
-import { BOOTCAMP_SESSIONS } from '@/lib/competition-program'
+import { BOOTCAMP_MODULES, MAX_BOOTCAMP_SESSIONS, type BootcampDetails, type BootcampSession } from '@/lib/cms/bootcamp'
 
-export function BootcampForm({ details, version }: {
-  details: BootcampDetails
-  version: string
-}) {
+const input = 'w-full border border-white/25 bg-brand-ink px-3 py-2 text-white'
+const control = 'min-h-11 border border-white/25 px-3 text-sm text-white hover:bg-white/10 disabled:opacity-45'
+const saveButton = 'min-h-11 bg-brand-pink px-5 font-semibold text-brand-ink disabled:opacity-60'
+
+export function BootcampForm({ details, version }: { details: BootcampDetails; version: string }) {
   const [error, save, pending] = useActionState(updateBootcampAction, '')
-  const [lumaUrl, setLumaUrl] = useState(details.lumaUrl)
-  const [speakers, setSpeakers] = useState(details.speakers)
-  const [dates, setDates] = useState(details.dates)
-  const [topics, setTopics] = useState(details.topics)
-  const inputClass = 'w-full border border-white/25 bg-brand-ink px-3 py-2 text-white placeholder:text-white/50'
+  const [sessions, setSessions] = useState(details.sessions)
+
+  function update(id: string, patch: Partial<BootcampSession>) {
+    setSessions(current => current.map(session => session.id === id ? { ...session, ...patch } : session))
+  }
+
+  function add(module: BootcampSession['module']) {
+    const session = { id: crypto.randomUUID(), module, date: '', title: '', description: '', speakers: '' }
+    setSessions(current => [...current, session])
+  }
+
+  function move(id: string, neighbor: string) {
+    setSessions(current => {
+      const from = current.findIndex(session => session.id === id)
+      const to = current.findIndex(session => session.id === neighbor)
+      const next = [...current]
+      next[from] = current[to]
+      next[to] = current[from]
+      return next
+    })
+  }
 
   return (
-    <form action={save} className="mt-8 space-y-7">
+    <form action={save} className="mt-8">
       <input type="hidden" name="version" value={version} />
-      <div>
-        <label htmlFor="luma-url" className="mb-2 block font-semibold text-white">Enlace de inscripción en Luma</label>
-        <input id="luma-url" name="lumaUrl" type="url" maxLength={500} placeholder="https://luma.com/…" className={inputClass} value={lumaUrl} onChange={event => setLumaUrl(event.target.value)} />
-      </div>
-      <div className="grid gap-5 sm:grid-cols-2">
-        {BOOTCAMP_SESSIONS.map((session, index) => (
-          <fieldset key={session.label} className="space-y-2">
-            <legend className="mb-2 text-sm font-semibold text-white">{session.label}</legend>
-            <label htmlFor={`date-${index}`} className="block text-sm">Fecha</label>
-            <input id={`date-${index}`} name={`date-${index}`} type="date" required className={inputClass} value={dates[index]} onChange={event => {
-              const date = event.target.value
-              setDates(values => values.map((value, position) => position === index ? date : value))
-            }} />
-            <label htmlFor={`topic-${index}`} className="block text-sm">Tema</label>
-            <input id={`topic-${index}`} name={`topic-${index}`} required maxLength={160} className={inputClass} value={topics[index]} onChange={event => {
-              const topic = event.target.value
-              setTopics(values => values.map((value, position) => position === index ? topic : value))
-            }} />
-            <label htmlFor={`speaker-${index}`} className="block text-sm">Ponentes</label>
-            <input
-              id={`speaker-${index}`}
-              name={`speaker-${index}`}
-              maxLength={200}
-              placeholder="Ponentes por confirmar"
-              className={inputClass}
-              value={speakers[index]}
-              onChange={event => {
-                const value = event.target.value
-                setSpeakers(names => names.map((name, position) => position === index ? value : name))
-              }}
-            />
-          </fieldset>
-        ))}
-      </div>
-      {error && <p role="alert" className="text-sm text-brand-pink-3">{error}</p>}
-      <button type="submit" disabled={pending} className="min-h-11 bg-brand-pink px-5 font-semibold text-brand-ink disabled:opacity-60">
-        {pending ? 'Guardando…' : 'Guardar Bootcamp'}
-      </button>
+      <input type="hidden" name="sessions" value={JSON.stringify(sessions)} />
+      <fieldset disabled={pending} className="space-y-8">
+        <label className="grid gap-2 text-sm">
+          Enlace de inscripción en Luma
+          <input name="lumaUrl" type="url" maxLength={500} placeholder="https://luma.com/…" className={input} defaultValue={details.lumaUrl} />
+        </label>
+        {BOOTCAMP_MODULES.map(module => {
+          const items = sessions.filter(session => session.module === module.id)
+          return (
+            <section key={module.id} className="space-y-4 border-t border-white/20 pt-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-semibold text-white">{module.title}</h2>
+                <button type="button" className={control} disabled={sessions.length >= MAX_BOOTCAMP_SESSIONS}
+                  onClick={() => add(module.id)} aria-label={'Añadir sesión en ' + module.title}>
+                  Añadir sesión
+                </button>
+              </div>
+              {!items.length && <p className="text-sm text-white/65">Aún no hay sesiones en este bloque.</p>}
+              <ol className="space-y-4">
+                {items.map((session, index) => (
+                  <li key={session.id} className="grid gap-3 border border-white/15 p-4 sm:grid-cols-2">
+                    <label className="grid gap-2 text-sm sm:col-span-2">
+                      Tema
+                      <input className={input} required maxLength={160} value={session.title}
+                        onChange={event => update(session.id, { title: event.target.value })} />
+                    </label>
+                    <label className="grid gap-2 text-sm">
+                      Fecha
+                      <input className={input} type="date" required value={session.date}
+                        onChange={event => update(session.id, { date: event.target.value })} />
+                    </label>
+                    <label className="grid gap-2 text-sm">
+                      Ponentes
+                      <input className={input} maxLength={200} value={session.speakers} placeholder="Por confirmar"
+                        onChange={event => update(session.id, { speakers: event.target.value })} />
+                    </label>
+                    <label className="grid gap-2 text-sm sm:col-span-2">
+                      Descripción
+                      <textarea className={input} maxLength={1000} rows={3} value={session.description}
+                        onChange={event => update(session.id, { description: event.target.value })} />
+                    </label>
+                    <label className="grid gap-2 text-sm">
+                      Bloque
+                      <select className={input} value={session.module}
+                        onChange={event => update(session.id, { module: event.target.value as BootcampSession['module'] })}>
+                        {BOOTCAMP_MODULES.map(option => <option key={option.id} value={option.id}>{option.title}</option>)}
+                      </select>
+                    </label>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <button type="button" className={control} disabled={index === 0}
+                        aria-label={'Subir ' + (session.title || 'sesión')} onClick={() => move(session.id, items[index - 1].id)}>Subir</button>
+                      <button type="button" className={control} disabled={index === items.length - 1}
+                        aria-label={'Bajar ' + (session.title || 'sesión')} onClick={() => move(session.id, items[index + 1].id)}>Bajar</button>
+                      <button type="button" className={control}
+                        aria-label={'Quitar ' + (session.title || 'sesión')}
+                        onClick={() => setSessions(current => current.filter(item => item.id !== session.id))}>Quitar</button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )
+        })}
+        {error && <p role="alert" className="text-sm text-brand-pink-3">{error}</p>}
+        <button type="submit" className={saveButton}>{pending ? 'Guardando…' : 'Guardar Bootcamp'}</button>
+      </fieldset>
     </form>
   )
 }

@@ -12,7 +12,7 @@ import { getBootcampDetails, getHomeContent } from '@/lib/queries/public'
 
 export const metadata: Metadata = {
   title: 'Bootcamp de emprendimiento 2027 | Hult Prize at UNI',
-  description: 'Fechas, temas, ponentes e inscripción a los ocho webinars del Bootcamp Hult Prize at UNI.',
+  description: 'Fechas, temas, ponentes e inscripción al Bootcamp Hult Prize at UNI.',
 }
 
 const bootcampBlocks = [
@@ -20,8 +20,6 @@ const bootcampBlocks = [
     id: 'detecta',
     title: 'Detecta el problema',
     description: 'Observa el problema de cerca antes de decidir qué resolver.',
-    start: 0,
-    end: 3,
     image: '/fotos/ediciones/utpl-2017-proyecto.webp',
     alt: 'Un equipo universitario presenta su propuesta en Hult Prize UTPL',
     photoId: '39175630372',
@@ -31,8 +29,6 @@ const bootcampBlocks = [
     id: 'valida',
     title: 'Valida tu solución',
     description: 'Pon a prueba tu idea y decide cómo llevarla a la práctica.',
-    start: 3,
-    end: 6,
     image: '/fotos/ediciones/utpl-2019-estudiantes.webp',
     alt: 'Cuatro estudiantes participan en Hult Prize UTPL',
     photoId: '49242614428',
@@ -42,8 +38,6 @@ const bootcampBlocks = [
     id: 'pitch',
     title: 'Prepara tu pitch',
     description: 'Explica el impacto de tu proyecto y ensaya cómo presentarlo.',
-    start: 6,
-    end: 8,
     image: '/fotos/ediciones/utpl-2017-pitch.webp',
     alt: 'Un participante presenta su idea junto al banner de Hult Prize UTPL',
     photoId: '39175626722',
@@ -96,7 +90,7 @@ export default async function BootcampPage() {
                 Bootcamp de emprendimiento
               </h1>
               <p className="mt-5 max-w-md leading-relaxed text-white/85">
-                Ocho webinars para identificar un problema, validar tu solución y preparar la presentación de tu proyecto.
+                Sesiones para identificar un problema, validar tu solución y preparar la presentación de tu proyecto.
               </p>
               <div className="mt-6">
                 {details.lumaUrl ? (
@@ -116,11 +110,11 @@ export default async function BootcampPage() {
             <PhotoCredit photoId="49243082981" year={2019} />
           </figcaption>
         </figure>
-        <BootcampAgenda blocks={bootcampBlocks.map(({ start, end, photoId, year, ...block }) => ({
+        <BootcampAgenda blocks={bootcampBlocks.map(({ photoId, year, ...block }) => ({
           ...block,
           credit: <PhotoCredit photoId={photoId} year={year} />,
-          sessions: program.sessions.slice(start, end),
-        }))} />
+          sessions: program.sessions.filter(session => session.module === block.id),
+        })).filter(block => block.sessions.length > 0)} />
       </main>
       <SiteFooter registrationHref={registrationHref} heading={home?.footerHeading} registrationLabel={home?.footerCtaLabel} />
     </>

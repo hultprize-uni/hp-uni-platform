@@ -8,8 +8,8 @@ export const CMS_SECTIONS = [
   },
   {
     href: "/admin/inicio",
-    label: "Fotos del inicio",
-    description: "Edita las fotos del carrusel y el fondo de la portada.",
+    label: "Contenido y fotos de la landing",
+    description: "Edita el carrusel, las escenas, la galería, el recorrido global y el contenido de Nosotros.",
   },
   {
     href: "/admin/cronograma",
@@ -19,7 +19,7 @@ export const CMS_SECTIONS = [
   {
     href: "/admin/bootcamp",
     label: "Bootcamp",
-    description: "Actualiza las fechas, los temas, los ponentes y el enlace de Luma.",
+    description: "Gestiona las sesiones, los ponentes y el enlace de Luma.",
   },
   {
     href: "/admin/aliados",
