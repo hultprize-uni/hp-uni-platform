@@ -24,7 +24,7 @@ export const isVisitorId = (value: unknown): value is string => typeof value ===
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|monitor|uptime|curl|wget|python-requests|facebookexternalhit/i;
 export const isBot = (userAgent: string | null): boolean => !userAgent || BOT.test(userAgent);
 
-const PRIVATE_PREFIXES = ["/admin", "/jurado", "/portal", "/login", "/logout", "/api"];
+const PRIVATE_PREFIXES = ["/admin", "/jurado", "/portal", "/login", "/logout", "/auth", "/api"];
 
 /** Solo se cuentan las páginas públicas; los paneles y el login quedan fuera de las métricas. */
 export function isTrackablePath(path: unknown): path is string {

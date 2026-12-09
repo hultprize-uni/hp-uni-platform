@@ -4,12 +4,20 @@ import Image from "next/image";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { LoginBackdrop } from "./login-backdrop";
 import { LoginForm } from "./login-form";
+import { GoogleButton } from "./google-button";
+import type { GoogleError } from "@/lib/auth/google";
 import styles from "./login.module.css";
 
-type Props = { unauthorized: boolean; isApplicant: boolean; signedIn: boolean };
+type Props = {
+  unauthorized: boolean;
+  isApplicant: boolean;
+  signedIn: boolean;
+  googleEnabled: boolean;
+  googleError: GoogleError | null;
+};
 
 /** Pantalla de acceso: presentacional, sin acceso a la sesión. */
-export function LoginScreen({ unauthorized, isApplicant, signedIn }: Props) {
+export function LoginScreen({ unauthorized, isApplicant, signedIn, googleEnabled, googleError }: Props) {
   return (
     <main className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-brand-ink text-white">
       <LoginBackdrop />
@@ -59,6 +67,11 @@ export function LoginScreen({ unauthorized, isApplicant, signedIn }: Props) {
           <div className="mt-6">
             <LoginForm />
           </div>
+          {googleEnabled && (
+            <div className="mt-5">
+              <GoogleButton initialError={googleError} />
+            </div>
+          )}
           {signedIn && (
             <div className="mt-5 border-t border-white/10 pt-5">
               <LogoutButton variant="outline" className="min-h-10 w-full rounded-none border-white/20 bg-transparent text-white hover:bg-white/5" />
