@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { BrandLogo } from "@/components/brand-logo";
+import Image from "next/image";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { LoginBackdrop } from "./login-backdrop";
 import { LoginForm } from "./login-form";
-import { LoginShowcase } from "./login-showcase";
 import styles from "./login.module.css";
 
 type Props = { unauthorized: boolean; isApplicant: boolean; signedIn: boolean };
@@ -16,7 +15,14 @@ export function LoginScreen({ unauthorized, isApplicant, signedIn }: Props) {
       <LoginBackdrop />
       <header className="relative mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
         <Link href="/" aria-label="Hult Prize at UNI, ir al inicio">
-          <BrandLogo />
+          <Image
+            src="/logos/ef-hult-uni-degradado.png"
+            alt="Hult Prize at UNI 2027"
+            width={381}
+            height={258}
+            priority
+            className="h-16 w-auto object-contain sm:h-20"
+          />
         </Link>
         <Link
           href="/"
@@ -27,12 +33,11 @@ export function LoginScreen({ unauthorized, isApplicant, signedIn }: Props) {
         </Link>
       </header>
 
-      <div className="relative mx-auto grid w-full max-w-7xl flex-1 items-center gap-12 px-5 pb-12 pt-2 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
-        <LoginShowcase />
-        <div className={`${styles.card} mx-auto w-full max-w-md rounded-xl border border-white/15 bg-[#201d2e]/90 p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] sm:p-8 lg:ml-auto lg:mr-0`}>
-          <h1 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl">Iniciar sesión</h1>
+      <div className="relative flex flex-1 items-center justify-center px-5 pb-12 pt-2 sm:px-8">
+        <div className={`${styles.card} w-full max-w-md rounded-xl border border-white/15 bg-[#201d2e]/95 p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] sm:p-8`}>
+          <h1 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl">Panel administrativo</h1>
           <p className="mt-2 text-sm leading-6 text-white/65">
-            Acceso para la administración y el jurado. Ingresa con tu correo o tu código UNI.
+            Acceso exclusivo para la organización y el jurado. Ingresa con tu correo o tu código UNI.
           </p>
           {unauthorized && (
             <p role="alert" className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-red-200">
