@@ -88,7 +88,7 @@ const { chromium } = await import(process.env.AUTH_PLAYWRIGHT_MODULE
     }
     for (const route of ['/admin', '/jurado']) {
       await page.goto(base + route);
-      assert.equal(new URL(page.url()).pathname, '/login');
+      assert.equal(new URL(page.url()).pathname, `/login${route}`);
     }
     assert.deepEqual(pageErrors, []);
     assert.equal(sensitiveConsoleOutput, false);

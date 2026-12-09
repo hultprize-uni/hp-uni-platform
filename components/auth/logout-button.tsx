@@ -18,7 +18,7 @@ export function LogoutButton({ variant = "default", className }: Props = {}) {
       setPending(true);
       setError("");
       try {
-        // Al cerrar bien, la acción redirige a /login y la pantalla de transición se desmonta con la página.
+        // Al cerrar bien, la acción redirige a la pantalla de acceso y la pantalla de transición se desmonta con la página.
         const result = await signOut();
         if (result?.error) {
           setError(result.error);

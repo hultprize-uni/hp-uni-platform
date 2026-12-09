@@ -22,16 +22,27 @@ export function requiredPanelRole(pathname: string): Role | null {
   return null;
 }
 
+const LOGIN_PATHS: Record<Role, string> = {
+  ADMIN: "/login/admin",
+  JURADO: "/login/jurado",
+  POSTULANTE: "/login",
+};
+
+/** Pantalla de acceso que corresponde a quien intenta entrar a la sección de un rol. */
+export const loginPathFor = (role: Role): string => LOGIN_PATHS[role];
+
+export const isLoginPath = (pathname: string): boolean => Object.values(LOGIN_PATHS).includes(pathname);
+
 export function accessRedirect(
   pathname: string,
   identity: { role: Role | null } | null,
 ): string | null {
   const required = requiredPanelRole(pathname);
   if (required) {
-    if (!identity) return "/login";
+    if (!identity) return loginPathFor(required);
     if (identity.role === required) return null;
-    return panelForRole(identity.role) ?? "/login?error=unauthorized";
+    return panelForRole(identity.role) ?? `${loginPathFor(required)}?error=unauthorized`;
   }
-  if (pathname === "/login" && identity) return panelForRole(identity.role);
+  if (isLoginPath(pathname) && identity) return panelForRole(identity.role);
   return null;
 }

@@ -5,10 +5,11 @@ import { validateLogin, loginErrorMessage } from "../lib/auth/validation.ts";
 import { registerJury, validateNewJury, DuplicateJuryError } from "../lib/auth/jury-registration.ts";
 
 for (const path of ["/admin", "/admin/", "/admin/nested", "/jurado", "/jurado/", "/jurado/nested", "/portal", "/portal/entregables"]) {
-  test(`anonymous is denied at ${path}`, () => assert.equal(accessRedirect(path, null), "/login"));
+  const login = path.startsWith("/admin") ? "/login/admin" : path.startsWith("/jurado") ? "/login/jurado" : "/login";
+  test(`anonymous is denied at ${path}`, () => assert.equal(accessRedirect(path, null), login));
   test(`missing/unknown role is denied at ${path}`, () => {
-    assert.equal(accessRedirect(path, { role: null }), "/login?error=unauthorized");
-    assert.equal(accessRedirect(path, { role: parseRole("admin") }), "/login?error=unauthorized");
+    assert.equal(accessRedirect(path, { role: null }), `${login}?error=unauthorized`);
+    assert.equal(accessRedirect(path, { role: parseRole("admin") }), `${login}?error=unauthorized`);
   });
 }
 
@@ -27,6 +28,12 @@ test("login never redirects to itself; each signed-in role goes to its own panel
   assert.equal(accessRedirect("/login", { role: "POSTULANTE" }), "/portal");
   assert.equal(accessRedirect("/login", { role: "ADMIN" }), "/admin");
   assert.equal(accessRedirect("/login", { role: "JURADO" }), "/jurado");
+  for (const login of ["/login/admin", "/login/jurado"]) {
+    assert.equal(accessRedirect(login, null), null);
+    assert.equal(accessRedirect(login, { role: null }), null);
+    assert.equal(accessRedirect(login, { role: "ADMIN" }), "/admin");
+    assert.equal(accessRedirect(login, { role: "POSTULANTE" }), "/portal");
+  }
   assert.equal(accessRedirect("/admin", { role: "POSTULANTE" }), "/portal");
   assert.equal(accessRedirect("/portal/entregables", { role: "POSTULANTE" }), null);
   assert.equal(accessRedirect("/portal", { role: "ADMIN" }), "/admin");

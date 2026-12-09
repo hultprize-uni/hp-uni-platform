@@ -12,10 +12,11 @@ for (const path of ["/admin", "/jurado", "/admin/nested", "/jurado/nested", "/ad
   if (path.endsWith("/") && response.status === 308)
     response = await fetch(new URL(response.headers.get("location"), base), { redirect: "manual" });
   assert.equal(response.status, 307, path);
-  assert.equal(new URL(response.headers.get("location"), base).pathname, "/login", path);
+  const expected = path.startsWith("/admin") ? "/login/admin" : "/login/jurado";
+  assert.equal(new URL(response.headers.get("location"), base).pathname, expected, path);
   assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", path);
   assert.match(response.headers.get("cache-control"), /no-store/, path);
-  console.log(`PASS anonymous ${path}: redirect to /login; noindex header; no-store`);
+  console.log(`PASS anonymous ${path}: redirect to ${expected}; noindex header; no-store`);
 }
 const login = await fetch(base + "/login");
 const html = await login.text();
@@ -38,5 +39,5 @@ const fakeSession = { access_token: fakeToken, refresh_token: "invalid-refresh-t
 const cookie = `sb-${project}-auth-token=base64-${encode(fakeSession)}`;
 const invalid = await fetch(base + "/admin", { redirect: "manual", headers: { Cookie: cookie } });
 assert.equal(invalid.status, 307);
-assert.equal(new URL(invalid.headers.get("location"), base).pathname, "/login");
+assert.equal(new URL(invalid.headers.get("location"), base).pathname, "/login/admin");
 console.log("PASS forged ADMIN session cookie with invalid JWT signature cannot access /admin");
