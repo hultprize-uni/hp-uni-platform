@@ -1,4 +1,4 @@
-// Shader del fondo del acceso: degradado de la paleta que fluye y una rejilla, ambos deformados por la estela del cursor.
+// Shader del fondo del acceso: fondo casi negro con destellos azules y morados de la paleta; la estela del cursor lo deforma con sutileza.
 
 /** Cantidad de puntos de la estela del cursor; debe coincidir con TRAIL en el fragment shader. */
 export const TRAIL_POINTS = 24;
@@ -15,7 +15,6 @@ precision highp float;
 #define TRAIL 24
 uniform vec2 u_res;
 uniform float u_time;
-uniform float u_cell;
 uniform vec3 u_trail[TRAIL];
 
 float hash(vec2 p) {
@@ -46,36 +45,41 @@ void main() {
   float aspect = u_res.x / u_res.y;
   vec2 uv = vec2(frag.x * aspect, frag.y);
 
-  // Deformación: cada punto de la estela empuja y gira el espacio a su alrededor.
+  // Deformación sutil: cada punto de la estela desplaza y gira levemente el espacio a su alrededor.
   vec2 warp = vec2(0.0);
   for (int i = 0; i < TRAIL; i++) {
     vec2 d = uv - u_trail[i].xy;
-    float g = u_trail[i].z * exp(-dot(d, d) / 0.05);
-    warp += d * g * 0.16 + vec2(-d.y, d.x) * g * 0.26;
+    float g = u_trail[i].z * exp(-dot(d, d) / 0.11);
+    warp += d * g * 0.05 + vec2(-d.y, d.x) * g * 0.08;
   }
   vec2 q = uv - warp;
 
-  float t = u_time * 0.045;
-  vec2 flow = vec2(fbm(q * 1.3 + t), fbm(q * 1.3 - t + 5.2));
-  float n = fbm(q * 1.1 + flow * 1.5 + t);
+  float t = u_time * 0.035;
+  vec2 flow = vec2(fbm(q * 0.9 + t), fbm(q * 0.9 - t + 5.2));
+  float blue = fbm(q * 0.85 + flow * 1.3 + vec2(0.0, t));
+  float violet = fbm(q * 0.8 + flow * 1.1 + vec2(7.3, 2.1) - t);
 
-  vec3 ink = vec3(0.098);
-  vec3 navy = vec3(0.161, 0.145, 0.388);
-  vec3 plum = vec3(0.29, 0.114, 0.32);
-  vec3 pink = vec3(0.918, 0.282, 0.6);
-  vec3 cyan = vec3(0.071, 0.694, 0.906);
+  vec3 base = vec3(0.043, 0.043, 0.055);
+  vec3 navy = vec3(0.17, 0.2, 0.62);
+  vec3 cyan = vec3(0.07, 0.69, 0.91);
+  vec3 purple = vec3(0.54, 0.157, 0.6);
 
-  vec3 col = mix(ink, navy, smoothstep(0.25, 0.55, n));
-  col = mix(col, plum, smoothstep(0.5, 0.75, n));
-  col = mix(col, pink * 0.62, smoothstep(0.7, 0.92, n) * 0.55);
-  col = mix(col, cyan * 0.6, smoothstep(0.3, 0.12, n) * 0.35);
+  // Focos de color anclados a las esquinas, modulados por el ruido para que respiren.
+  vec2 blueAt = vec2(aspect * 0.88, 0.14);
+  vec2 violetAt = vec2(aspect * 0.1, 0.86);
+  float blueGlow = exp(-dot(q - blueAt, q - blueAt) / 0.22) * (0.45 + blue);
+  float violetGlow = exp(-dot(q - violetAt, q - violetAt) / 0.2) * (0.4 + violet);
 
-  // Rejilla en el mismo espacio deformado, para que la deformación se aprecie.
-  vec2 gq = q * u_res.y / u_cell;
-  vec2 g = abs(fract(gq) - 0.5);
-  float line = smoothstep(0.46, 0.5, max(g.x, g.y));
-  float mask = smoothstep(0.95, 0.25, length(frag - vec2(0.5, 0.45)));
-  col += line * 0.075 * mask;
+  vec3 col = base;
+  col += navy * blueGlow * 0.75;
+  col += cyan * blueGlow * 0.07;
+  col += purple * violetGlow * 0.4;
+  col += navy * smoothstep(0.55, 0.8, blue) * 0.85;
+  col += cyan * smoothstep(0.68, 0.9, blue) * 0.16;
+  col += purple * smoothstep(0.62, 0.88, violet) * 0.45;
+
+  // Viñeta: los bordes se mantienen negros y el centro queda libre para la tarjeta.
+  col *= mix(1.0, 0.55, smoothstep(0.35, 1.05, length(frag - 0.5)));
 
   gl_FragColor = vec4(col, 1.0);
 }

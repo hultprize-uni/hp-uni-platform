@@ -7,9 +7,9 @@ import styles from "./login.module.css";
 /** Cuánto sigue la posición suavizada al cursor en cada fotograma (menor es más lento). */
 const FOLLOW = 0.2;
 /** Conversión de velocidad del cursor a fuerza de deformación. */
-const SPEED_GAIN = 22;
+const SPEED_GAIN = 16;
 /** Fracción de fuerza que conserva cada punto de la estela por fotograma. */
-const DECAY = 0.955;
+const DECAY = 0.965;
 
 function compile(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
   const shader = gl.createShader(type);
@@ -22,7 +22,7 @@ function compile(gl: WebGLRenderingContext, type: number, source: string): WebGL
 }
 
 /**
- * Fondo del acceso: degradado de la paleta que fluye lentamente y una rejilla que el cursor deforma al moverse.
+ * Fondo del acceso: negro con destellos azules y morados que fluyen lentamente y que el cursor deforma con sutileza.
  * Se dibuja con WebGL; si no está disponible o el sistema pide movimiento reducido, queda el respaldo CSS.
  */
 export function LoginBackdrop() {
@@ -56,12 +56,10 @@ export function LoginBackdrop() {
 
     const uRes = gl.getUniformLocation(program, "u_res");
     const uTime = gl.getUniformLocation(program, "u_time");
-    const uCell = gl.getUniformLocation(program, "u_cell");
     const uTrail = gl.getUniformLocation(program, "u_trail");
 
-    let dpr = 1;
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas!.width = Math.max(1, Math.round(canvas!.clientWidth * dpr));
       canvas!.height = Math.max(1, Math.round(canvas!.clientHeight * dpr));
       gl!.viewport(0, 0, canvas!.width, canvas!.height);
@@ -113,7 +111,6 @@ export function LoginBackdrop() {
 
       gl!.uniform2f(uRes, canvas!.width, canvas!.height);
       gl!.uniform1f(uTime, (now - start) / 1000);
-      gl!.uniform1f(uCell, 48 * dpr);
       gl!.uniform3fv(uTrail, trail);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
 
@@ -139,7 +136,6 @@ export function LoginBackdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       <div className={`${styles.base} absolute inset-0`} />
-      <div className={`${styles.grid} absolute inset-0`} />
       <canvas
         ref={canvasRef}
         className={`${styles.canvas} ${ready ? styles.canvasReady : ""} absolute inset-0 h-full w-full`}
