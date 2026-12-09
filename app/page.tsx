@@ -58,7 +58,7 @@ export default async function Page() {
       <a href="#contenido" className="skip-link">Saltar al contenido</a>
       <main id="contenido" tabIndex={-1}>
         <HeroSection content={home} registrationHref={registrationHref} slides={images.slice(0, -1)} background={images[images.length - 1].src} />
-        <WelcomeSection registrationHref={registrationHref} />
+        <WelcomeSection />
         <AboutSection description={home?.aboutText} />
         <GallerySection />
         <WinnersSection winners={winners} />
