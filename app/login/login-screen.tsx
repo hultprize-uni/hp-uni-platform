@@ -38,7 +38,7 @@ export function LoginScreen({ unauthorized, isApplicant, signedIn }: Props) {
           <div className="flex flex-col items-center text-center">
             <span
               aria-hidden="true"
-              className="flex size-14 items-center justify-center rounded-2xl border border-brand-pink/30 bg-brand-pink/15 text-brand-pink-3 shadow-[0_8px_24px_-8px_rgba(234,72,153,0.55)]"
+              className="flex size-14 items-center justify-center rounded-2xl border border-brand-pink/30 bg-brand-pink/15 text-brand-pink-3"
             >
               <ShieldCheck className="size-7" />
             </span>
