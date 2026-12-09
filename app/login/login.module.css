@@ -83,3 +83,21 @@
 @media (prefers-reduced-motion: reduce) {
   .base, .orbPink, .orbCyan, .orbPurple, .card { animation: none; }
 }
+
+/* Reacción al cursor: las variables --mx, --my (porcentaje) y --px, --py (de -1 a 1) las actualiza LoginBackdrop. */
+.spot {
+  background:
+    radial-gradient(circle 360px at var(--mx, 50%) var(--my, 40%), rgb(234 72 153 / 0.3), transparent 70%),
+    radial-gradient(circle 620px at var(--mx, 50%) var(--my, 40%), rgb(18 177 231 / 0.14), transparent 75%);
+  mix-blend-mode: screen;
+}
+
+.parallax {
+  transform: translate3d(calc(var(--px, 0) * -34px), calc(var(--py, 0) * -34px), 0);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot { display: none; }
+  .parallax { transform: none; }
+}
