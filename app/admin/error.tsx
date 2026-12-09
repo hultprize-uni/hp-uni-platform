@@ -14,7 +14,7 @@ export default function AdminError({ reset }: { error: Error & { digest?: string
       <Button
         type="button"
         onClick={reset}
-        className="mt-6 min-h-11 bg-brand-pink px-6 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2"
+        className="mt-6 min-h-11 rounded-none bg-brand-pink px-6 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2"
       >
         Reintentar
       </Button>

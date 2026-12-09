@@ -8,7 +8,7 @@ import { validateLoginIdentifier, type FieldErrors } from "@/lib/auth/validation
 import { signIn } from "./actions";
 
 const inputClassName =
-  "h-12 w-full rounded-lg border border-white/15 bg-white/[0.04] px-3.5 text-base text-white outline-none transition-colors placeholder:text-white/40 hover:border-white/25 focus-visible:border-brand-pink focus-visible:ring-3 focus-visible:ring-brand-pink/30 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
+  "h-12 w-full border border-white/15 bg-white/[0.04] px-3.5 text-base text-white outline-none transition-colors placeholder:text-white/40 hover:border-white/25 focus-visible:border-brand-pink focus-visible:bg-white/[0.07] focus-visible:outline-none! disabled:opacity-50 aria-invalid:border-destructive";
 
 export function LoginForm() {
   const router = useRouter();
@@ -58,7 +58,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <div className="space-y-1.5">
+      <div className="space-y-2.5">
         <label htmlFor="email" className="text-sm font-medium text-white/85">
           Correo o código UNI
         </label>
@@ -89,7 +89,7 @@ export function LoginForm() {
         )}
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2.5">
         <label htmlFor="password" className="text-sm font-medium text-white/85">
           Contraseña
         </label>
@@ -115,7 +115,7 @@ export function LoginForm() {
             onClick={() => setShowPassword((value) => !value)}
             aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
             aria-pressed={showPassword}
-            className="absolute right-1 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-white/55 transition-colors hover:text-white"
+            className="absolute right-1 top-1/2 flex size-10 focus-visible:outline-offset-[-2px]! -translate-y-1/2 items-center justify-center text-white/55 transition-colors hover:text-white"
           >
             {showPassword ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}
           </button>
@@ -129,7 +129,7 @@ export function LoginForm() {
 
       <div aria-live="polite">
         {formError && (
-          <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-red-200">
+          <p role="alert" className=" border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-red-200">
             {formError}
           </p>
         )}
@@ -139,7 +139,7 @@ export function LoginForm() {
         type="submit"
         size="lg"
         disabled={isSubmitting}
-        className="min-h-12 w-full bg-brand-pink text-base font-semibold text-brand-ink hover:bg-brand-pink-2"
+        className="min-h-12 w-full rounded-none bg-brand-pink text-base font-semibold text-brand-ink hover:bg-brand-pink-2"
       >
         {isSubmitting && <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />}
         {isSubmitting ? "Ingresando..." : "Ingresar"}

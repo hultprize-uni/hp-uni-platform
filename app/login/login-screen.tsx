@@ -26,7 +26,7 @@ export function LoginScreen({ unauthorized, isApplicant, signedIn }: Props) {
         </Link>
         <Link
           href="/"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 text-sm text-white/65 transition-colors hover:text-white"
+          className="inline-flex min-h-10 items-center gap-1.5 px-2 text-sm text-white/65 transition-colors hover:text-white"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           Volver al sitio
@@ -34,11 +34,11 @@ export function LoginScreen({ unauthorized, isApplicant, signedIn }: Props) {
       </header>
 
       <div className="relative flex flex-1 items-center justify-center px-5 pb-12 pt-2 sm:px-8">
-        <div className={`${styles.card} w-full max-w-md rounded-xl border border-white/15 bg-[#201d2e]/95 p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] sm:p-8`}>
+        <div className={`${styles.card} w-full max-w-md border border-white/15 bg-[#201d2e]/95 p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] sm:p-8`}>
           <div className="flex flex-col items-center text-center">
             <span
               aria-hidden="true"
-              className="flex size-14 items-center justify-center rounded-2xl border border-brand-pink/30 bg-brand-pink/15 text-brand-pink-3"
+              className="flex size-14 items-center justify-center border border-brand-pink/30 bg-brand-pink/15 text-brand-pink-3"
             >
               <ShieldCheck className="size-7" />
             </span>
@@ -47,12 +47,12 @@ export function LoginScreen({ unauthorized, isApplicant, signedIn }: Props) {
             <p className="mt-0.5 text-sm leading-6 text-white/65">Ingresa con tu correo o tu código UNI.</p>
           </div>
           {unauthorized && (
-            <p role="alert" className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-red-200">
+            <p role="alert" className="mt-5 border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-red-200">
               Tu cuenta no tiene permiso para acceder al panel administrativo.
             </p>
           )}
           {isApplicant && (
-            <p className="mt-5 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2.5 text-sm text-white/70">
+            <p className="mt-5 border border-white/15 bg-white/[0.04] px-3 py-2.5 text-sm text-white/70">
               Tu cuenta de postulante no tiene acceso al panel administrativo.
             </p>
           )}
@@ -61,7 +61,7 @@ export function LoginScreen({ unauthorized, isApplicant, signedIn }: Props) {
           </div>
           {signedIn && (
             <div className="mt-5 border-t border-white/10 pt-5">
-              <LogoutButton variant="outline" className="min-h-10 w-full border-white/20 bg-transparent text-white hover:bg-white/5" />
+              <LogoutButton variant="outline" className="min-h-10 w-full rounded-none border-white/20 bg-transparent text-white hover:bg-white/5" />
             </div>
           )}
         </div>

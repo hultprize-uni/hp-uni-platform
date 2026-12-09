@@ -14,7 +14,7 @@ export function EnrollmentsPagination({ page, pageCount, pageSize, total, q, sta
       {page > 1 ? (
         <Link
           href={enrollmentsHref({ q, estado: status, page: page - 1 })}
-          className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-white/15 px-4 text-sm hover:bg-white/5"
+          className="inline-flex min-h-10 items-center gap-1 border border-white/15 px-4 text-sm hover:bg-white/5"
         >
           <ChevronLeft aria-hidden="true" className="size-4" />
           Anterior
@@ -28,7 +28,7 @@ export function EnrollmentsPagination({ page, pageCount, pageSize, total, q, sta
       {page < pageCount ? (
         <Link
           href={enrollmentsHref({ q, estado: status, page: page + 1 })}
-          className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-white/15 px-4 text-sm hover:bg-white/5"
+          className="inline-flex min-h-10 items-center gap-1 border border-white/15 px-4 text-sm hover:bg-white/5"
         >
           Siguiente
           <ChevronRight aria-hidden="true" className="size-4" />

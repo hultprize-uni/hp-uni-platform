@@ -9,9 +9,9 @@ const STYLES: Record<TeamStatusValue, string> = {
 export function TeamStatusBadge({ status }: { status: TeamStatusValue }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.7rem] font-medium ${STYLES[status]}`}
+      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[0.7rem] font-medium ${STYLES[status]}`}
     >
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      <span aria-hidden="true" className="size-1.5 bg-current" />
       {TEAM_STATUS_LABELS[status]}
     </span>
   );

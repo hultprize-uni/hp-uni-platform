@@ -92,7 +92,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ tea
         <ol className="mt-4 space-y-3">
           {history.map((entry) => (
             <li key={entry.label} className="flex items-baseline gap-3 text-sm">
-              <span aria-hidden="true" className="size-1.5 shrink-0 translate-y-[-1px] rounded-full bg-brand-pink" />
+              <span aria-hidden="true" className="size-1.5 shrink-0 translate-y-[-1px] bg-brand-pink" />
               <span className="text-white/85">{entry.label}</span>
               <span className="text-white/50">{formatDateTime(entry.at)}</span>
             </li>

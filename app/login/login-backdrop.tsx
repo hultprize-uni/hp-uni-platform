@@ -5,11 +5,11 @@ import { FRAGMENT_SHADER, TRAIL_POINTS, VERTEX_SHADER } from "./fluid-shader";
 import styles from "./login.module.css";
 
 /** Cuánto sigue la posición suavizada al cursor en cada fotograma (menor es más lento). */
-const FOLLOW = 0.2;
+const FOLLOW = 0.06;
 /** Conversión de velocidad del cursor a fuerza de deformación. */
 const SPEED_GAIN = 16;
 /** Fracción de fuerza que conserva cada punto de la estela por fotograma. */
-const DECAY = 0.965;
+const DECAY = 0.985;
 
 function compile(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
   const shader = gl.createShader(type);
@@ -72,6 +72,7 @@ export function LoginBackdrop() {
     const smooth = { x: 0.5, y: 0.5 };
     const trail = new Float32Array(TRAIL_POINTS * 3);
     let head = 0;
+    let tick = 0;
 
     function onPointerMove(event: PointerEvent) {
       const width = canvas!.clientWidth || 1;
@@ -102,7 +103,8 @@ export function LoginBackdrop() {
 
       for (let i = 0; i < TRAIL_POINTS; i++) trail[i * 3 + 2] *= DECAY;
       const strength = Math.min(speed * SPEED_GAIN, 1);
-      if (strength > 0.01) {
+      // Un punto cada dos fotogramas alarga la estela y hace que la deformación se disipe con calma.
+      if (strength > 0.01 && tick++ % 2 === 0) {
         trail[head * 3] = smooth.x;
         trail[head * 3 + 1] = smooth.y;
         trail[head * 3 + 2] = strength;
