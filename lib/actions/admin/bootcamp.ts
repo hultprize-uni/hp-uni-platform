@@ -17,9 +17,10 @@ export async function updateBootcampAction(_: string, formData: FormData): Promi
     lumaUrl: formData.get('lumaUrl'),
     speakers: BOOTCAMP_SESSIONS.map((_, index) => formData.get(`speaker-${index}`)),
     dates: BOOTCAMP_SESSIONS.map((_, index) => formData.get(`date-${index}`)),
+    topics: BOOTCAMP_SESSIONS.map((_, index) => formData.get(`topic-${index}`)),
   })
   if (!parsed.success || typeof version !== 'string' || (version && Number.isNaN(Date.parse(version)))) {
-    return 'Revisa las fechas, el enlace de Luma y los nombres de los ponentes.'
+    return 'Revisa las fechas, los temas, el enlace de Luma y los nombres de los ponentes.'
   }
 
   const conflict = 'Otra persona actualizó el Bootcamp. Recarga la página antes de guardar.'

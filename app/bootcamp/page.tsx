@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import { connection } from 'next/server'
 import { ArrowUpRight } from 'lucide-react'
+import { BootcampAgenda } from '@/components/bootcamp-agenda'
 import { ProgramNavigation } from '@/components/program-navigation'
-import { ProgramRows } from '@/components/program-rows'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { getBootcampProgram } from '@/lib/cms/bootcamp'
@@ -116,32 +116,11 @@ export default async function BootcampPage() {
             <PhotoCredit photoId="49243082981" year={2019} />
           </figcaption>
         </figure>
-        <section aria-labelledby="webinars-heading" className="mt-12 sm:mt-16">
-          <h2 id="webinars-heading" className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Programa de webinars</h2>
-          {bootcampBlocks.map(block => (
-            <section key={block.id} aria-labelledby={`bootcamp-${block.id}`} className="mt-7 grid gap-6 border-t border-brand-pink/55 pt-6 sm:mt-10 sm:pt-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-10">
-              <div>
-                <figure>
-                  <div className="relative aspect-[16/9] overflow-hidden bg-brand-ink">
-                    <Image src={block.image} alt={block.alt} fill sizes="(max-width: 1023px) 95vw, 42vw" className="object-cover" />
-                  </div>
-                  <figcaption className="mt-2">
-                    <PhotoCredit photoId={block.photoId} year={block.year} />
-                  </figcaption>
-                </figure>
-              </div>
-              <div className="min-w-0">
-                <h3 id={`bootcamp-${block.id}`} className="text-2xl font-semibold tracking-tight text-brand-cyan sm:text-3xl">{block.title}</h3>
-                <p className="mb-5 mt-2 text-sm leading-relaxed text-white/75">{block.description}</p>
-                <ProgramRows
-                  items={program.sessions.slice(block.start, block.end)}
-                  speakers={details.speakers.slice(block.start, block.end)}
-                  headingLevel={4}
-                />
-              </div>
-            </section>
-          ))}
-        </section>
+        <BootcampAgenda blocks={bootcampBlocks.map(({ start, end, photoId, year, ...block }) => ({
+          ...block,
+          credit: <PhotoCredit photoId={photoId} year={year} />,
+          sessions: program.sessions.slice(start, end),
+        }))} />
       </main>
       <SiteFooter registrationHref={registrationHref} />
     </>

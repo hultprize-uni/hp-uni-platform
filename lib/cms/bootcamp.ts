@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { BOOTCAMP_SESSIONS } from '../competition-program.ts'
 
+const defaultTopics = BOOTCAMP_SESSIONS.map(session => session.title)
+
 export const bootcampDetailsSchema = z.object({
   lumaUrl: z.string().trim().max(500).refine(value => {
     if (!value) return true
@@ -11,18 +13,24 @@ export const bootcampDetailsSchema = z.object({
   }),
   speakers: z.array(z.string().trim().max(200)).length(BOOTCAMP_SESSIONS.length),
   dates: z.array(z.iso.date()).length(BOOTCAMP_SESSIONS.length).default(BOOTCAMP_SESSIONS.map(session => session.date)),
+  topics: z.array(z.string().trim().min(1).max(160)).length(BOOTCAMP_SESSIONS.length).default(defaultTopics),
 })
 
-export const emptyBootcampDetails = {
+export type BootcampDetails = z.infer<typeof bootcampDetailsSchema>
+
+export const emptyBootcampDetails: BootcampDetails = {
   lumaUrl: '',
   speakers: BOOTCAMP_SESSIONS.map(() => ''),
   dates: BOOTCAMP_SESSIONS.map(session => session.date),
+  topics: defaultTopics,
 }
 
-export function getBootcampProgram(details: typeof emptyBootcampDetails) {
+export function getBootcampProgram(details: BootcampDetails) {
   const sessions = BOOTCAMP_SESSIONS.map((session, index) => ({
     ...session,
     date: details.dates[index],
+    title: details.topics[index],
+    speakers: details.speakers[index],
   }))
   const dates = details.dates.toSorted()
   const start = dates[0]

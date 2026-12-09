@@ -2,16 +2,18 @@
 
 import { useActionState, useState } from 'react'
 import { updateBootcampAction } from '@/lib/actions/admin/bootcamp'
+import type { BootcampDetails } from '@/lib/cms/bootcamp'
 import { BOOTCAMP_SESSIONS } from '@/lib/competition-program'
 
 export function BootcampForm({ details, version }: {
-  details: { lumaUrl: string; speakers: string[]; dates: string[] }
+  details: BootcampDetails
   version: string
 }) {
   const [error, save, pending] = useActionState(updateBootcampAction, '')
   const [lumaUrl, setLumaUrl] = useState(details.lumaUrl)
   const [speakers, setSpeakers] = useState(details.speakers)
   const [dates, setDates] = useState(details.dates)
+  const [topics, setTopics] = useState(details.topics)
   const inputClass = 'w-full border border-white/25 bg-brand-ink px-3 py-2 text-white placeholder:text-white/50'
 
   return (
@@ -24,11 +26,16 @@ export function BootcampForm({ details, version }: {
       <div className="grid gap-5 sm:grid-cols-2">
         {BOOTCAMP_SESSIONS.map((session, index) => (
           <fieldset key={session.label} className="space-y-2">
-            <legend className="mb-2 text-sm font-semibold text-white">{session.title}</legend>
+            <legend className="mb-2 text-sm font-semibold text-white">{session.label}</legend>
             <label htmlFor={`date-${index}`} className="block text-sm">Fecha</label>
             <input id={`date-${index}`} name={`date-${index}`} type="date" required className={inputClass} value={dates[index]} onChange={event => {
               const date = event.target.value
               setDates(values => values.map((value, position) => position === index ? date : value))
+            }} />
+            <label htmlFor={`topic-${index}`} className="block text-sm">Tema</label>
+            <input id={`topic-${index}`} name={`topic-${index}`} required maxLength={160} className={inputClass} value={topics[index]} onChange={event => {
+              const topic = event.target.value
+              setTopics(values => values.map((value, position) => position === index ? topic : value))
             }} />
             <label htmlFor={`speaker-${index}`} className="block text-sm">Ponentes</label>
             <input
