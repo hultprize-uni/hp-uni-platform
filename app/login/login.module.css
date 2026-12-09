@@ -1,45 +1,8 @@
-/* Movimiento del acceso: degradado que se desplaza y orbes de color. Respeta prefers-reduced-motion. */
+/* Fondo del acceso. El degradado y la rejilla CSS son el respaldo cuando WebGL no está disponible o el movimiento está reducido. */
 .base {
   background: linear-gradient(135deg, #191919 0%, #292563 38%, #4a1d52 62%, #191919 100%);
   background-size: 240% 240%;
   animation: shift 24s ease-in-out infinite alternate;
-}
-
-.orbPink,
-.orbCyan,
-.orbPurple {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(120px);
-  pointer-events: none;
-  will-change: transform;
-}
-
-.orbPink {
-  left: -8rem;
-  top: -6rem;
-  height: 26rem;
-  width: 26rem;
-  background: rgb(234 72 153 / 0.3);
-  animation: float-a 22s ease-in-out infinite alternate;
-}
-
-.orbPurple {
-  left: 38%;
-  top: 45%;
-  height: 20rem;
-  width: 20rem;
-  background: rgb(138 40 153 / 0.28);
-  animation: float-c 30s ease-in-out infinite alternate;
-}
-
-.orbCyan {
-  right: -6rem;
-  bottom: -8rem;
-  height: 24rem;
-  width: 24rem;
-  background: rgb(18 177 231 / 0.22);
-  animation: float-b 26s ease-in-out infinite alternate;
 }
 
 .grid {
@@ -51,6 +14,15 @@
   opacity: 0.1;
 }
 
+.canvas {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.canvasReady {
+  opacity: 1;
+}
+
 .card {
   animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -60,44 +32,12 @@
   to { background-position: 100% 80%; }
 }
 
-@keyframes float-a {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(8rem, 5rem, 0); }
-}
-
-@keyframes float-b {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-7rem, -4rem, 0); }
-}
-
-@keyframes float-c {
-  from { transform: translate3d(-6rem, -3rem, 0) scale(1); }
-  to { transform: translate3d(6rem, 4rem, 0) scale(1.25); }
-}
-
 @keyframes rise {
   from { opacity: 0; transform: translate3d(0, 14px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .base, .orbPink, .orbCyan, .orbPurple, .card { animation: none; }
-}
-
-/* Reacción al cursor: las variables --mx, --my (porcentaje) y --px, --py (de -1 a 1) las actualiza LoginBackdrop. */
-.spot {
-  background:
-    radial-gradient(circle 360px at var(--mx, 50%) var(--my, 40%), rgb(234 72 153 / 0.3), transparent 70%),
-    radial-gradient(circle 620px at var(--mx, 50%) var(--my, 40%), rgb(18 177 231 / 0.14), transparent 75%);
-  mix-blend-mode: screen;
-}
-
-.parallax {
-  transform: translate3d(calc(var(--px, 0) * -34px), calc(var(--py, 0) * -34px), 0);
-  will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spot { display: none; }
-  .parallax { transform: none; }
+  .base, .card { animation: none; }
+  .canvas { display: none; }
 }
