@@ -3,9 +3,9 @@
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { gradeDeliverableAction } from "@/lib/actions/admin/deliverable-grade";
 import { GRADE_MAX } from "@/lib/deliverables/rules";
+import { BUTTON } from "./ui";
 
 type Props = { teamId: string; teamName: string; slotKey: string; initial: number | null };
 
@@ -57,29 +57,30 @@ export function GradeForm({ teamId, teamName, slotKey, initial }: Props) {
           }}
           inputMode="decimal"
           autoComplete="off"
-          placeholder="0 – 20"
+          placeholder="—"
           aria-invalid={feedback && !feedback.ok ? true : undefined}
           aria-describedby={feedback ? `${id}-feedback` : undefined}
-          className="h-10 w-20 border border-white/15 bg-white/[0.04] px-3 text-base tabular-nums text-white outline-none transition-colors placeholder:text-white/35 hover:border-white/25 focus-visible:border-brand-pink focus-visible:bg-white/[0.07] focus-visible:outline-none! aria-invalid:border-destructive"
+          className="h-10 w-16 rounded border border-white/15 bg-black/30 px-2 text-center text-base font-semibold tabular-nums text-white outline-none transition-colors placeholder:text-white/45 hover:border-white/30 focus-visible:border-brand-pink focus-visible:outline-none! aria-invalid:border-destructive"
         />
-        <span aria-hidden="true" className="text-sm text-white/45">
+        <span aria-hidden="true" className="whitespace-nowrap text-sm text-white/55">
           / {GRADE_MAX}
         </span>
-        <Button
-          type="submit"
-          disabled={!dirty || pending}
-          className="min-h-10 rounded-none bg-brand-pink px-3 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2"
-        >
-          {pending && <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />}
-          {pending ? "Guardando..." : "Guardar"}
-        </Button>
+        {dirty || pending ? (
+          <button type="submit" disabled={pending} className={`${BUTTON.primary} px-3`}>
+            {pending && <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
+            {pending ? "Guardando..." : "Guardar nota"}
+          </button>
+        ) : (
+          saved !== "" && (
+            <span className="inline-flex items-center gap-1 text-sm text-(--hp-success)">
+              <Check aria-hidden="true" className="size-4" />
+              Guardada
+            </span>
+          )
+        )}
       </div>
-      <p
-        id={`${id}-feedback`}
-        role="status"
-        className={`mt-1.5 flex min-h-5 items-center gap-1.5 text-xs ${feedback?.ok ? "text-brand-cyan" : "text-red-300"}`}
-      >
-        {feedback?.ok && <Check aria-hidden="true" className="size-3.5" />}
+      {/* El resultado se anuncia siempre; a la vista solo se muestran los errores, porque el éxito ya se ve en la fila. */}
+      <p id={`${id}-feedback`} role="status" className={feedback && !feedback.ok ? "mt-1.5 text-xs text-[#ff9aa0]" : "sr-only"}>
         {feedback?.message}
       </p>
     </form>

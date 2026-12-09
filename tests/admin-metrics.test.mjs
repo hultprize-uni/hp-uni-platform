@@ -9,6 +9,8 @@ import {
   isVisitorId,
   limaDay,
   niceMax,
+  percentChange,
+  weekdayAverages,
 } from "../lib/analytics/visits.ts";
 
 test("el día se calcula en hora de Lima, no en UTC", () => {
@@ -70,4 +72,24 @@ test("el identificador del visitante debe ser un UUID", () => {
   assert.equal(isVisitorId("3b241101-e2bb-4255-8caf-4136c566a962"), true);
   assert.equal(isVisitorId("no-es-uuid"), false);
   assert.equal(isVisitorId(undefined), false);
+});
+
+test("el promedio por día de la semana empieza el lunes y divide entre las semanas observadas", () => {
+  // 2026-12-07 es lunes.
+  const days = [
+    { day: "2026-12-07", count: 10 },
+    { day: "2026-12-13", count: 4 },
+    { day: "2026-12-14", count: 21 },
+  ];
+  const result = weekdayAverages(days);
+  assert.deepEqual(result.map((row) => row.label), ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]);
+  assert.equal(result[0].average, 16);
+  assert.equal(result[6].average, 4);
+  assert.equal(result[1].average, 0);
+});
+
+test("la variación porcentual no existe sin una base de comparación", () => {
+  assert.equal(percentChange(118, 100), 18);
+  assert.equal(percentChange(50, 100), -50);
+  assert.equal(percentChange(5, 0), null);
 });

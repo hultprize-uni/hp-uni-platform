@@ -38,6 +38,13 @@ export const DELIVERABLE_SLOTS = [
   accepts: readonly DeliverableFileType[];
 }[];
 
+/** Nombre corto de cada entregable en el panel; `title` es el valor que se guarda en la base de datos. */
+export const SLOT_SHORT_TITLES: Record<(typeof DELIVERABLE_SLOTS)[number]["key"], string> = {
+  problematizacion: "Problematización",
+  entrevistas: "Entrevistas",
+  "pitch-deck": "Pitch deck",
+};
+
 /** Nota mínima y máxima de la directiva para cada entregable. */
 export const GRADE_MIN = 0;
 export const GRADE_MAX = 20;

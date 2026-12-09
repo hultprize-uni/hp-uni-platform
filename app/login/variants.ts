@@ -21,7 +21,6 @@ type Variant = {
 };
 
 const PARTICIPANT_LINK = { href: "/login", label: "Soy participante" };
-const JURY_LINK = { href: "/login/jurado", label: "Soy jurado" };
 const ADMIN_LINK = { href: "/login/admin", label: "Soy de la directiva" };
 
 export const LOGIN_VARIANTS: Record<LoginVariant, Variant> = {
@@ -40,18 +39,18 @@ export const LOGIN_VARIANTS: Record<LoginVariant, Variant> = {
     otherAccess: [],
   },
   admin: {
-    title: "Panel administrativo",
-    description: "Acceso exclusivo para la directiva. Ingresa con tu correo o tu código UNI.",
+    title: "Panel de directiva",
+    description: "Ingresa con tu código de alumno y la clave que te entregó la directiva.",
     icon: ShieldCheck,
-    identifierLabel: "Correo o código UNI",
-    identifierPlaceholder: "nombre@uni.pe o 20231234A",
+    identifierLabel: "Código de alumno o correo",
+    identifierPlaceholder: "20231234A",
     transitionMessage: "Entrando al panel...",
     badgeClass: "border-brand-pink/30 bg-brand-pink/15 text-brand-pink-3",
     buttonClass: "bg-brand-pink text-brand-ink hover:bg-brand-pink-2",
     inputFocusClass: "focus-visible:border-brand-pink",
     linkClass: "text-brand-pink-3",
     google: true,
-    otherAccess: [PARTICIPANT_LINK, JURY_LINK],
+    otherAccess: [],
   },
   jurado: {
     title: "Panel del jurado",

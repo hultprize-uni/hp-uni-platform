@@ -45,6 +45,8 @@ export type SubmissionRow = {
   teamId: string;
   teamName: string;
   members: TeamMemberView[];
+  /** Entregables que el equipo ya presentó, de un total de DELIVERABLE_SLOTS.length. */
+  progress: number;
   /** null cuando el equipo aún no entrega. */
   submission: {
     fileType: string;
@@ -87,13 +89,13 @@ export async function getSubmissions(slot: DeliverableSlot, search: string): Pro
       id: true,
       name: true,
       members: { orderBy: memberOrder, select: memberSelect },
-      deliverables: { where: { title: slot.title }, take: 1 },
+      deliverables: { where: { title: { in: SLOT_TITLES } } },
     },
   });
 
   const rows = await Promise.all(
     teams.map(async (team): Promise<SubmissionRow> => {
-      const row = team.deliverables[0];
+      const row = team.deliverables.find((item) => item.title === slot.title);
       let href: string | null = null;
       if (row) {
         try {
@@ -107,6 +109,7 @@ export async function getSubmissions(slot: DeliverableSlot, search: string): Pro
         teamId: team.id,
         teamName: team.name,
         members: team.members,
+        progress: team.deliverables.length,
         submission: row
           ? {
               fileType: row.fileType,
@@ -129,12 +132,18 @@ export type ScoringView = Scoring & { slots: { key: string; title: string }[]; t
 export async function getScoring(): Promise<ScoringView> {
   const teams = await prisma.team.findMany({
     where: { status: "ACEPTADA" },
-    select: { id: true, name: true, deliverables: { where: { title: { in: SLOT_TITLES } }, select: { title: true, grade: true } } },
+    select: {
+      id: true,
+      name: true,
+      deliverables: { where: { title: { in: SLOT_TITLES } }, select: { title: true, grade: true, uploadedAt: true } },
+    },
   });
   const keys = DELIVERABLE_SLOTS.map((slot) => slot.key);
+  const lastTitle = DELIVERABLE_SLOTS[DELIVERABLE_SLOTS.length - 1].title;
   const inputs = teams.map((team) => ({
     id: team.id,
     name: team.name,
+    submittedAt: team.deliverables.find((row) => row.title === lastTitle)?.uploadedAt?.toISOString() ?? null,
     grades: Object.fromEntries(
       DELIVERABLE_SLOTS.map((slot) => [slot.key, team.deliverables.find((row) => row.title === slot.title)?.grade ?? null]),
     ),

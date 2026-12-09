@@ -1,18 +1,23 @@
 // Cálculo del scoring general y de los clasificados a la final (ADM-05). Lógica pura, sin acceso a datos.
 
+/** Equipos que pasan a semifinal. */
 export const FINALISTS = 24;
+/** Equipos que llegan a la gran final. */
+export const GRAND_FINALISTS = 9;
 
 export type ScoringTeamInput = {
   id: string;
   name: string;
   /** Nota por clave de entregable; null mientras no está calificado o no se entregó. */
   grades: Record<string, number | null>;
+  /** Momento en que se subió el último entregable; desempata a igual promedio y nota. */
+  submittedAt?: string | null;
 };
 
 export type ScoringRow = ScoringTeamInput & {
   /** Promedio de las notas; solo existe cuando todos los entregables están calificados. */
   average: number | null;
-  /** Posición con empates compartidos (1, 2, 2, 4...); null mientras el equipo no tiene todas las notas. */
+  /** Posición; solo se comparte cuando el desempate no distingue a los equipos. Null si faltan notas. */
   rank: number | null;
   qualified: boolean;
   /** El equipo está en la nota de corte y comparte posición con otros equipos fuera del cupo. */
@@ -50,29 +55,35 @@ export function computeScoring(
   finalists: number = FINALISTS,
 ): Scoring {
   const withAverage = teams.map((team) => ({ team, average: averageGrade(team.grades, keys) }));
+  // Regla de desempate: nota del último entregable y, si persiste, quién lo subió antes.
+  const lastKey = keys[keys.length - 1];
+  const uploaded = (team: ScoringTeamInput) => (team.submittedAt ? Date.parse(team.submittedAt) : Number.MAX_SAFE_INTEGER);
+  const standing = (a: { team: ScoringTeamInput; average: number }, b: { team: ScoringTeamInput; average: number }) =>
+    b.average - a.average ||
+    (b.team.grades[lastKey] ?? 0) - (a.team.grades[lastKey] ?? 0) ||
+    uploaded(a.team) - uploaded(b.team);
+
   const complete = withAverage
     .filter((item): item is { team: ScoringTeamInput; average: number } => item.average !== null)
-    .sort((a, b) => b.average - a.average || a.team.name.localeCompare(b.team.name, "es"));
+    .sort((a, b) => standing(a, b) || a.team.name.localeCompare(b.team.name, "es"));
   const incomplete = withAverage
     .filter((item) => item.average === null)
     .sort((a, b) => a.team.name.localeCompare(b.team.name, "es"));
 
-  // Posición de competencia: los equipos con el mismo promedio comparten posición.
-  const rankOf = (average: number) => 1 + complete.filter((item) => item.average > average).length;
-  const cutoffAverage = complete.length >= finalists ? complete[finalists - 1].average : null;
-  const tieAtCutoff =
-    cutoffAverage !== null && complete.filter((item) => item.average === cutoffAverage).length > 1 &&
-    complete.filter((item) => item.average >= cutoffAverage).length > finalists;
+  // Posición de competencia: solo la comparten los equipos que el desempate no distingue.
+  const rankOf = (target: (typeof complete)[number]) => 1 + complete.filter((item) => standing(item, target) < 0).length;
+  const cutoff = complete.length >= finalists ? complete[finalists - 1] : null;
+  const tieAtCutoff = cutoff !== null && complete.length > finalists && standing(cutoff, complete[finalists]) === 0;
 
   const rows: ScoringRow[] = [
-    ...complete.map(({ team, average }) => {
-      const rank = rankOf(average);
+    ...complete.map((item) => {
+      const rank = rankOf(item);
       return {
-        ...team,
-        average,
+        ...item.team,
+        average: item.average,
         rank,
         qualified: rank <= finalists,
-        tiedAtCutoff: tieAtCutoff && average === cutoffAverage,
+        tiedAtCutoff: tieAtCutoff && cutoff !== null && standing(item, cutoff) === 0,
       };
     }),
     ...incomplete.map(({ team }) => ({ ...team, average: null, rank: null, qualified: false, tiedAtCutoff: false })),
