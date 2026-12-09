@@ -15,7 +15,7 @@ export function EnrollmentsStats({ stats }: { stats: EnrollmentStats }) {
       <dl className="contents">
         {metrics.map((metric) => (
           <div
-            className="flex items-center justify-between gap-2 px-4 py-4 first:pl-0 sm:px-5 sm:py-5 sm:first:pl-0"
+            className="flex items-center justify-between gap-2 px-4 py-4 odd:pl-0 sm:px-5 sm:py-5 sm:first:pl-0 sm:odd:pl-5"
             key={metric.label}
           >
             <dt className="text-xs leading-5 text-white/55 sm:text-sm">{metric.label}</dt>
