@@ -3,6 +3,8 @@ import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SectionHeading } from '@/components/section-heading'
+import { SustainableGoalsExplorer } from '@/components/sustainable-goals-explorer'
+import type { PastWinnerView } from '@/lib/queries/public'
 
 const REQUIREMENTS = [
   {
@@ -15,16 +17,12 @@ const REQUIREMENTS = [
     title: 'Mínimo 1 estudiante UNI',
     body: 'Al menos una persona matriculada en la UNI.',
   },
-  {
-    // Póster web oficial en español, sin emblema de la ONU.
-    photo: '/fotos/objetivos-desarrollo-sostenible.webp', alt: 'Iconos de los 17 Objetivos de Desarrollo Sostenible en español',
-    showFullImage: true,
-    title: 'Alineado con los ODS',
-    body: 'Una propuesta que aporte a los Objetivos de Desarrollo Sostenible.',
-  },
 ]
 
-export function RequirementsSection({ registrationHref }: { registrationHref: string | null }) {
+export function RequirementsSection({ registrationHref, projectExample }: {
+  registrationHref: string | null
+  projectExample?: Pick<PastWinnerView, 'teamName' | 'description'>
+}) {
   return (
     <section id="requisitos" className="bg-brand-navy/25 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-8">
@@ -34,25 +32,36 @@ export function RequirementsSection({ registrationHref }: { registrationHref: st
           description="Revisa las bases oficiales antes de postular."
         />
 
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {REQUIREMENTS.map((req) => (
-            <div
-              key={req.title}
-              className="interactive-card flex flex-col items-center text-center rounded-lg border border-white/10 bg-white/[0.03] p-7"
-            >
-              <div className="flex w-full justify-center">
-                <div className={`photo-reveal relative aspect-[4/3] w-full max-w-sm overflow-hidden rounded-md ${req.showFullImage ? 'bg-white' : ''}`}>
-                  <Image src={req.photo} alt={req.alt} fill sizes="(max-width: 767px) 85vw, 360px" data-ods={req.showFullImage || undefined} className={req.showFullImage ? 'object-contain' : 'object-cover'} />
+        <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            {REQUIREMENTS.map((req) => (
+              <li key={req.title} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden border border-white/10 bg-white/[0.03] sm:grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <div className="relative min-h-32 overflow-hidden bg-brand-ink sm:aspect-video lg:aspect-auto">
+                  <Image src={req.photo} alt={req.alt} fill sizes="(max-width: 639px) 40vw, (max-width: 1023px) 47vw, 240px" className="object-cover" />
                 </div>
+                <div className="flex min-w-0 flex-col justify-center p-4 sm:p-5">
+                  <h3 className="text-lg font-semibold leading-tight text-white">{req.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-white/75">{req.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <section id="ods" aria-labelledby="ods-title" className="bg-linear-to-br from-[#18303d] via-[#1d232c] to-[#251c28] border border-white/15 p-5 sm:p-7">
+            <h3 id="ods-title" className="text-balance text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              ¿Qué problema te gustaría resolver?
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-white/80">Tu propuesta debe contribuir a los Objetivos de Desarrollo Sostenible.</p>
+            <SustainableGoalsExplorer />
+            {projectExample && (
+              <div className="mt-5 border-l-2 border-brand-pink pl-4">
+                <p className="text-sm leading-relaxed text-white/85">
+                  <Link href="/#ganadores" className="mr-1 font-bold text-brand-pink-3 underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4">{projectExample.teamName}</Link>{' '}
+                  {projectExample.description}
+                </p>
               </div>
-              <h3 className="mt-5 text-lg font-semibold text-white">
-                {req.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-white/65">
-                {req.body}
-              </p>
-            </div>
-          ))}
+            )}
+          </section>
         </div>
 
         {registrationHref && <div className="mt-8 flex flex-col items-center gap-5 text-center rounded-lg border border-brand-pink/30 bg-brand-pink/10 p-7">

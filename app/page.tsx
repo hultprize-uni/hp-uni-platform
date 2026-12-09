@@ -63,7 +63,10 @@ export default async function Page() {
         <GallerySection />
         <WinnersSection winners={winners} />
         <StagesSection events={[bootcamp, ...finalStages, ...events]} />
-        <RequirementsSection registrationHref={registrationHref} />
+        <RequirementsSection
+          registrationHref={registrationHref}
+          projectExample={winners.find(winner => winner.teamName.trim().toLowerCase() === 'neoprint')}
+        />
         <MatchmakingSection />
         <TeamSection />
         <FaqSection />
