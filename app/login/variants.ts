@@ -16,8 +16,6 @@ type Variant = {
   buttonClass: string;
   inputFocusClass: string;
   linkClass: string;
-  /** Foto lateral en pantallas anchas. */
-  photo?: { src: string; caption: string };
   google: boolean;
   otherAccess: { href: string; label: string }[];
 };
@@ -34,13 +32,12 @@ export const LOGIN_VARIANTS: Record<LoginVariant, Variant> = {
     identifierLabel: "Correo electrónico",
     identifierPlaceholder: "nombre@correo.com",
     transitionMessage: "Entrando a tu portal...",
-    badgeClass: "border-brand-cyan/30 bg-brand-cyan/15 text-brand-cyan",
-    buttonClass: "bg-brand-cyan text-brand-ink hover:bg-brand-cyan/85",
-    inputFocusClass: "focus-visible:border-brand-cyan",
-    linkClass: "text-brand-cyan",
-    photo: { src: "/fotos/DSC05426.webp", caption: "Tu idea. Tu equipo. Tu impacto." },
+    badgeClass: "border-brand-pink/30 bg-brand-pink/15 text-brand-pink-3",
+    buttonClass: "bg-brand-pink text-brand-ink hover:bg-brand-pink-2",
+    inputFocusClass: "focus-visible:border-brand-pink",
+    linkClass: "text-brand-pink-3",
     google: false,
-    otherAccess: [JURY_LINK, ADMIN_LINK],
+    otherAccess: [],
   },
   admin: {
     title: "Panel administrativo",

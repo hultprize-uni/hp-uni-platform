@@ -6,6 +6,7 @@ import type { GoogleError } from "@/lib/auth/google";
 import { LoginBackdrop } from "./login-backdrop";
 import { LoginForm } from "./login-form";
 import { GoogleButton } from "./google-button";
+import { ParticipantScreen } from "./participant-screen";
 import { LOGIN_VARIANTS, type LoginVariant } from "./variants";
 import styles from "./login.module.css";
 
@@ -19,6 +20,7 @@ type Props = {
 
 /** Pantalla de acceso: presentacional, sin acceso a la sesión. */
 export function LoginScreen({ variant, unauthorized, signedIn, googleEnabled, googleError }: Props) {
+  if (variant === "participante") return <ParticipantScreen unauthorized={unauthorized} signedIn={signedIn} />;
   const view = LOGIN_VARIANTS[variant];
   const Icon = view.icon;
   return (
@@ -45,19 +47,7 @@ export function LoginScreen({ variant, unauthorized, signedIn, googleEnabled, go
       </header>
 
       <div className="relative flex flex-1 items-center justify-center px-5 pb-12 pt-2 sm:px-8">
-        <div
-          className={`${styles.card} w-full border border-white/15 bg-[#201d2e]/95 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] ${
-            view.photo ? "max-w-md md:grid md:max-w-4xl md:grid-cols-2" : "max-w-md"
-          }`}
-        >
-          {view.photo && (
-            <div className="relative hidden md:block">
-              <Image src={view.photo.src} alt="" fill sizes="(min-width: 768px) 28rem, 1px" className="object-cover" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-8 pb-8 pt-24">
-                <p className="text-balance text-2xl font-bold leading-snug">{view.photo.caption}</p>
-              </div>
-            </div>
-          )}
+        <div className={`${styles.card} w-full max-w-md border border-white/15 bg-[#201d2e]/95 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]`}>
           <div className="p-6 sm:p-8">
             <div className="flex flex-col items-center text-center">
               <span aria-hidden="true" className={`flex size-14 items-center justify-center border ${view.badgeClass}`}>
@@ -84,14 +74,6 @@ export function LoginScreen({ variant, unauthorized, signedIn, googleEnabled, go
               <div className="mt-5">
                 <GoogleButton initialError={googleError} />
               </div>
-            )}
-            {variant === "participante" && (
-              <p className="mt-5 text-center text-sm text-white/65">
-                ¿Aún no te inscribes?{" "}
-                <Link href="/registro" className={`font-semibold underline underline-offset-4 hover:text-white ${view.linkClass}`}>
-                  Inscribe a tu equipo
-                </Link>
-              </p>
             )}
             {signedIn && (
               <div className="mt-5 border-t border-white/10 pt-5">
