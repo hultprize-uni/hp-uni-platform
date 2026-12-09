@@ -73,7 +73,7 @@ export default async function BootcampPage() {
 
   return (
     <>
-      <SiteHeader registrationHref={registrationHref} />
+      <SiteHeader registrationHref={registrationHref} registrationLabel={home?.headerCtaLabel} />
       <a href="#contenido" className="skip-link">Saltar al contenido</a>
       <main id="contenido" tabIndex={-1} className="mx-auto max-w-7xl px-5 pb-16 pt-24 sm:px-8 sm:pt-28">
         <ProgramNavigation current="/bootcamp" />
@@ -122,7 +122,7 @@ export default async function BootcampPage() {
           sessions: program.sessions.slice(start, end),
         }))} />
       </main>
-      <SiteFooter registrationHref={registrationHref} />
+      <SiteFooter registrationHref={registrationHref} heading={home?.footerHeading} registrationLabel={home?.footerCtaLabel} />
     </>
   )
 }

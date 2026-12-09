@@ -56,11 +56,6 @@ export const BOOTCAMP_SESSIONS = [
   },
 ] satisfies ProgramItem[]
 
-export const FINAL_STAGES = [
-  { date: '2027-01-28', title: 'Semifinal', label: 'Fase final' },
-  { date: '2027-02-06', title: 'Final', label: 'Fase final' },
-] satisfies ProgramItem[]
-
 const shortDate = new Intl.DateTimeFormat('es-PE', {
   day: 'numeric',
   month: 'short',

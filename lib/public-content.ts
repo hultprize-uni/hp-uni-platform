@@ -18,6 +18,20 @@ export function httpsUrl(value: string | null | undefined, hostname?: string): s
 export const WHATSAPP_GROUP_URL = httpsUrl(process.env.NEXT_PUBLIC_WHATSAPP_GROUP_URL, 'chat.whatsapp.com')
 export const REGISTRATION_URL = httpsUrl(process.env.NEXT_PUBLIC_REGISTRATION_URL) ?? '/registro'
 
+export const DEFAULT_HOME_TEXT = {
+  heroTitle: 'Tu idea. Tu equipo. Tu impacto.',
+  heroSubtitle: 'Emprende desde la UNI. Encuentra equipo y transforma una idea en impacto.',
+  ctaLabel: 'Quiero participar',
+  matchmakingLabel: 'Busco equipo',
+  headerCtaLabel: 'Inscríbete',
+  aboutHeading: 'De una idea a algo real.',
+  aboutText: 'Una competencia de emprendimiento para resolver desafíos sociales y ambientales desde la universidad.',
+  aboutCtaLabel: 'Conoce cómo es el recorrido',
+  footerHeading: '¿Te animas a cambiar el mundo desde la UNI? Postula tu idea hoy.',
+  footerCtaLabel: 'Inscríbete aquí',
+  registrationOpen: true,
+} satisfies Omit<HomeContent, 'ctaHref'>
+
 export function getRegistrationHref(home: HomeContent | null): string | null {
   if (!home) return REGISTRATION_URL
   if (!home.registrationOpen) return null

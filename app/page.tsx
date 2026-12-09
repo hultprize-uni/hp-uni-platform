@@ -13,21 +13,10 @@ import { SiteFooter } from '@/components/site-footer'
 import { TeamSection } from '@/components/team-section'
 import { PartnersSection } from '@/components/partners-section'
 import { WelcomeSection } from '@/components/welcome-section'
-import { FINAL_STAGES } from '@/lib/competition-program'
 import { getBootcampProgram } from '@/lib/cms/bootcamp'
 import { getBootcampDetails, getHeroImages, getHomeContent, listAdditionalTimelineEvents, listPartners, listPastWinners, type TimelineEventView } from '@/lib/queries/public'
 import { WINNERS_EDITION } from '@/lib/site-config'
 import { getRegistrationHref } from '@/lib/public-content'
-
-const finalStages: TimelineEventView[] = FINAL_STAGES.map((stage, index) => ({
-    id: `programa-${stage.date}`,
-    title: stage.title,
-    description: 'Fase final de Hult Prize at UNI.',
-    date: stage.date,
-    endDate: null,
-    isBootcamp: false,
-    order: index + 1,
-}))
 
 export default async function Page() {
   await connection()
@@ -53,16 +42,16 @@ export default async function Page() {
 
   return (
     <div className="min-h-screen scroll-smooth bg-brand-ink">
-      <SiteHeader registrationHref={registrationHref} />
+      <SiteHeader registrationHref={registrationHref} registrationLabel={home?.headerCtaLabel} />
       <CreativeMotion />
       <a href="#contenido" className="skip-link">Saltar al contenido</a>
       <main id="contenido" tabIndex={-1}>
         <HeroSection content={home} registrationHref={registrationHref} slides={images.slice(0, -1)} background={images[images.length - 1].src} />
         <WelcomeSection />
-        <AboutSection description={home?.aboutText} />
+        <AboutSection heading={home?.aboutHeading} description={home?.aboutText} scheduleLabel={home?.aboutCtaLabel} />
         <GallerySection />
         <WinnersSection winners={winners} />
-        <StagesSection events={[bootcamp, ...finalStages, ...events]} />
+        <StagesSection events={[bootcamp, ...events]} />
         <RequirementsSection
           registrationHref={registrationHref}
           projectExample={winners.find(winner => winner.teamName.trim().toLowerCase() === 'neoprint')}
@@ -72,7 +61,7 @@ export default async function Page() {
         <FaqSection />
         <PartnersSection partners={partners} />
       </main>
-      <SiteFooter registrationHref={registrationHref} />
+      <SiteFooter registrationHref={registrationHref} heading={home?.footerHeading} registrationLabel={home?.footerCtaLabel} />
     </div>
   )
 }

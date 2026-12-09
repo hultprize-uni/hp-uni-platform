@@ -8,6 +8,7 @@ import { Countdown } from '@/components/countdown'
 import { REGISTRATION_CLOSE_ISO, REGISTRATION_CLOSE_LABEL } from '@/lib/site-config'
 import type { HomeContent } from '@/lib/validations/cms-schema'
 import type { HeroImage } from '@/lib/cms/hero-images'
+import { DEFAULT_HOME_TEXT } from '@/lib/public-content'
 
 const SLIDE_DURATION = 8500
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
@@ -32,6 +33,7 @@ export function HeroSection({ content, registrationHref, slides, background }: {
     () => true,
   )
   const rotating = rotationOverride ?? !reducedMotion
+  const title = content?.heroTitle ?? DEFAULT_HOME_TEXT.heroTitle
 
   useEffect(() => {
     if (!rotating) return
@@ -67,9 +69,9 @@ export function HeroSection({ content, registrationHref, slides, background }: {
       />
 
     <div className="relative mx-auto max-w-7xl px-5 sm:px-8"><div className="grid items-center gap-7 lg:grid-cols-2 lg:gap-10">
-      <div><h1 className="w-full text-center text-pretty text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl xl:text-6xl">{content ? content.heroTitle : <>Tu idea. Tu equipo. <span className="inline-block text-brand-pink">Tu impacto.</span></>}</h1>
-        <p className="mx-auto mt-5 max-w-xl text-center text-pretty text-base leading-relaxed text-white/75 sm:text-lg">{content?.heroSubtitle ?? 'Emprende desde la UNI. Encuentra equipo y transforma una idea en impacto.'}</p>
-        <div className="mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row sm:flex-wrap">{registrationHref && <Button render={<Link href={registrationHref} />} nativeButton={false} size="lg" className="min-h-16 w-full sm:w-auto sm:min-w-60 bg-brand-pink px-9 text-lg font-semibold text-brand-ink hover:bg-brand-pink-2">{content?.ctaLabel ?? 'Quiero participar'}<ArrowRight className="size-5" aria-hidden="true" /></Button>}<Button render={<Link href="/#matchmaking" />} nativeButton={false} size="lg" variant="outline" className="min-h-16 w-full sm:w-auto sm:min-w-60 border-white/25 bg-transparent px-9 text-lg text-white hover:bg-white/10"><Users className="size-5" aria-hidden="true" />Busco equipo</Button></div>
+      <div><h1 className="w-full text-center text-pretty text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl xl:text-6xl">{title !== DEFAULT_HOME_TEXT.heroTitle ? title : <>Tu idea. Tu equipo. <span className="inline-block text-brand-pink">Tu impacto.</span></>}</h1>
+        <p className="mx-auto mt-5 max-w-xl text-center text-pretty text-base leading-relaxed text-white/75 sm:text-lg">{content?.heroSubtitle ?? DEFAULT_HOME_TEXT.heroSubtitle}</p>
+        <div className="mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row sm:flex-wrap">{registrationHref && <Button render={<Link href={registrationHref} />} nativeButton={false} size="lg" className="min-h-16 w-full sm:w-auto sm:min-w-60 bg-brand-pink px-9 text-lg font-semibold text-brand-ink hover:bg-brand-pink-2">{content?.ctaLabel ?? DEFAULT_HOME_TEXT.ctaLabel}<ArrowRight className="size-5" aria-hidden="true" /></Button>}<Button render={<Link href="/#matchmaking" />} nativeButton={false} size="lg" variant="outline" className="min-h-16 w-full sm:w-auto sm:min-w-60 border-white/25 bg-transparent px-9 text-lg text-white hover:bg-white/10"><Users className="size-5" aria-hidden="true" />{content?.matchmakingLabel ?? DEFAULT_HOME_TEXT.matchmakingLabel}</Button></div>
         {registrationHref && REGISTRATION_CLOSE_ISO && <div className="mt-6 border-t border-white/15 pt-5"><p className="text-sm font-semibold text-brand-pink-3">Cierre de inscripciones</p><p className="mt-1 text-sm text-white/80">{REGISTRATION_CLOSE_LABEL} · hora de Perú</p><div className="mt-3"><Countdown targetIso={REGISTRATION_CLOSE_ISO} /></div></div>}
       </div>
       <div role="region" aria-roledescription="carrusel" aria-label="Imágenes de la comunidad Hult Prize at UNI" className="relative isolate aspect-[4/3] overflow-hidden border border-white/15 bg-[#201d2e]">

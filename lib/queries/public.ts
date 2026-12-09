@@ -3,7 +3,7 @@ import { prisma } from "../prisma.ts";
 import { BOOTCAMP_CONTENT_KEY, HERO_IMAGES_KEY, HOME_CONTENT_KEY } from "../cms/keys.ts";
 import { defaultHeroImages, heroImagesSchema } from "../cms/hero-images.ts";
 import { bootcampDetailsSchema, emptyBootcampDetails } from "../cms/bootcamp.ts";
-import { BOOTCAMP_SESSIONS, FINAL_STAGES } from "../competition-program.ts";
+import { BOOTCAMP_SESSIONS } from "../competition-program.ts";
 import { homeContentSchema, type HomeContent } from "../validations/cms-schema.ts";
 
 // Contratos de lectura del contenido público administrado desde el CMS (RF-06, RF-07 a RF-15, RF-34 a RF-36).
@@ -47,14 +47,14 @@ export async function listAdditionalTimelineEvents(bootcampSessions = BOOTCAMP_S
   const events = await listTimelineEvents();
   const bootcampProgram = [...BOOTCAMP_SESSIONS, ...bootcampSessions];
   return events.filter((event) => {
+    if (!event.isBootcamp) return true;
     const title = event.title.trim().toLocaleLowerCase('es-PE');
     const date = event.date.slice(0, 10);
-    const program = event.isBootcamp ? bootcampProgram : FINAL_STAGES;
-    return !program.some((item) => {
+    return !bootcampProgram.some((item) => {
       if (item.date !== date) return false;
       if (item.title.toLocaleLowerCase('es-PE') === title) return true;
       const label = item.label.toLocaleLowerCase('es-PE');
-      return event.isBootcamp && (title === label || title.startsWith(label + ':'));
+      return title === label || title.startsWith(label + ':');
     });
   });
 }
@@ -121,9 +121,17 @@ export async function listPastWinners(edition?: number): Promise<PastWinnerView[
 
 /** RF-01 a RF-06: bloque editable del Home; null si no existe o no cumple el esquema vigente. */
 export async function getHomeContent(): Promise<HomeContent | null> {
-  const row = await prisma.siteContent.findUnique({ where: { key: HOME_CONTENT_KEY }, select: { value: true } });
+  const { content } = await getHomeContentRecord();
+  return content;
+}
+
+export async function getHomeContentRecord() {
+  const row = await prisma.siteContent.findUnique({
+    where: { key: HOME_CONTENT_KEY },
+    select: { value: true, updatedAt: true },
+  });
   const parsed = homeContentSchema.safeParse(row?.value);
-  return parsed.success ? parsed.data : null;
+  return { content: parsed.success ? parsed.data : null, version: row?.updatedAt.toISOString() ?? "" };
 }
 
 export async function getBootcampDetails() {

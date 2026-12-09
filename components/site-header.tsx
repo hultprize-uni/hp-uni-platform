@@ -12,10 +12,13 @@ import {
   SheetTrigger,
   SheetClose,
 } from '@/components/ui/sheet'
-import { REGISTRATION_URL } from '@/lib/public-content'
+import { DEFAULT_HOME_TEXT, REGISTRATION_URL } from '@/lib/public-content'
 import { NAV_LINKS } from '@/lib/site-config'
 
-export function SiteHeader({ registrationHref = REGISTRATION_URL }: { registrationHref?: string | null }) {
+export function SiteHeader({ registrationHref = REGISTRATION_URL, registrationLabel }: {
+  registrationHref?: string | null
+  registrationLabel?: string
+}) {
   return (
     <header className="fixed top-0 left-0 z-50 w-full border-b border-white/10 bg-[#191919]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
@@ -42,7 +45,7 @@ export function SiteHeader({ registrationHref = REGISTRATION_URL }: { registrati
                 </a>
               </li>
             ))}
-            {registrationHref && <li><Button render={<Link href={registrationHref} />} nativeButton={false} className="ml-3 min-h-12 min-w-40 bg-brand-pink px-7 text-base font-semibold text-brand-ink hover:bg-brand-pink-2">Inscríbete</Button></li>}
+            {registrationHref && <li><Button render={<Link href={registrationHref} />} nativeButton={false} className="ml-3 min-h-12 min-w-40 bg-brand-pink px-7 text-base font-semibold text-brand-ink hover:bg-brand-pink-2">{registrationLabel ?? DEFAULT_HOME_TEXT.headerCtaLabel}</Button></li>}
           </ul>
         </nav>
 
@@ -107,7 +110,7 @@ export function SiteHeader({ registrationHref = REGISTRATION_URL }: { registrati
                   nativeButton={false}
                   className="min-h-16 w-full bg-brand-pink text-lg font-semibold text-brand-ink hover:bg-brand-pink-2"
                 >
-                  Inscríbete aquí
+                  {registrationLabel ?? DEFAULT_HOME_TEXT.footerCtaLabel}
                 </Button>
               </div>}
             </SheetContent>

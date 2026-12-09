@@ -5,8 +5,7 @@ import { SiteHeader } from '@/components/site-header'
 import { StagesSection } from '@/components/stages-section'
 import { SiteFooter } from '@/components/site-footer'
 import { ProgramNavigation } from '@/components/program-navigation'
-import { ProgramRows } from '@/components/program-rows'
-import { FINAL_STAGES, formatProgramDate } from '@/lib/competition-program'
+import { formatProgramDate } from '@/lib/competition-program'
 import { getBootcampProgram } from '@/lib/cms/bootcamp'
 import { getRegistrationHref } from '@/lib/public-content'
 import { getBootcampDetails, getHomeContent, listAdditionalTimelineEvents } from '@/lib/queries/public'
@@ -22,7 +21,7 @@ export default async function SchedulePage() {
 
   return (
     <>
-      <SiteHeader registrationHref={registrationHref} />
+      <SiteHeader registrationHref={registrationHref} registrationLabel={home?.headerCtaLabel} />
       <a href="#contenido" className="skip-link">Saltar al contenido</a>
       <main id="contenido" tabIndex={-1} className="mx-auto max-w-5xl px-5 pb-16 pt-28 sm:px-8 sm:pt-32">
         <ProgramNavigation current="/cronograma" />
@@ -44,13 +43,9 @@ export default async function SchedulePage() {
             Ver ponentes e inscripción al Bootcamp
           </Link>
         </section>
-        <section aria-labelledby="final-heading" className="mt-10">
-          <h2 id="final-heading" className="mb-5 text-2xl font-semibold text-white sm:text-3xl">Fase final</h2>
-          <ProgramRows items={FINAL_STAGES} />
-        </section>
-        {events.length > 0 && <StagesSection events={events} detailed />}
+        <StagesSection events={events} detailed />
       </main>
-      <SiteFooter registrationHref={registrationHref} />
+      <SiteFooter registrationHref={registrationHref} heading={home?.footerHeading} registrationLabel={home?.footerCtaLabel} />
     </>
   )
 }

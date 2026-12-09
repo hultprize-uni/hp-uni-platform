@@ -2,9 +2,19 @@ export const CMS_ADMIN_PATH = "/admin/cms";
 
 export const CMS_SECTIONS = [
   {
+    href: "/admin/textos-inicio",
+    label: "Textos y botones del inicio",
+    description: "Cambia el mensaje de portada, la presentación y los llamados a inscribirse.",
+  },
+  {
     href: "/admin/inicio",
     label: "Fotos del inicio",
     description: "Edita las fotos del carrusel y el fondo de la portada.",
+  },
+  {
+    href: "/admin/cronograma",
+    label: "Hitos del cronograma",
+    description: "Crea, edita, elimina y reordena las fechas del programa.",
   },
   {
     href: "/admin/bootcamp",

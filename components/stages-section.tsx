@@ -31,7 +31,7 @@ export function StagesSection({ events, detailed = false }: {
   return (
     <section id="cronograma" className="bg-brand-navy/25 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <SectionHeading title={detailed ? 'Otros hitos' : 'Tu camino a la final.'} />
+        <SectionHeading title={detailed ? 'Hitos del programa' : 'Tu camino a la final.'} />
         {events.length > 0 ? (
           <ol className="journey-track relative mt-8 grid gap-8 border-l border-white/20 pl-6 md:grid-cols-2 md:border-l-0 md:pl-0 xl:grid-cols-4">
             {events.map(event => (
@@ -60,7 +60,7 @@ export function StagesSection({ events, detailed = false }: {
             ))}
           </ol>
         ) : (
-          <p className="mt-6 text-center text-white/65">El cronograma se publicará cuando se confirmen las fechas.</p>
+          <p className="mt-6 text-center text-white/65">Todavía no hay otros hitos publicados.</p>
         )}
         {!detailed && (
           <div className="mt-9 flex flex-wrap justify-center gap-3">
