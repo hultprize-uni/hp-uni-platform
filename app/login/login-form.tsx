@@ -1,11 +1,15 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { validateLoginIdentifier, type FieldErrors } from "@/lib/auth/validation";
+import { SessionOverlay } from "@/components/auth/session-overlay";
 import { signIn } from "./actions";
+
+/** Tiempo para que la pantalla de transición aparezca antes de cambiar de página. */
+const TRANSITION_MS = 350;
 
 const inputClassName =
   "h-12 w-full border border-white/15 bg-white/[0.04] px-3.5 text-base text-white outline-none transition-colors placeholder:text-white/40 hover:border-white/25 focus-visible:border-brand-pink focus-visible:bg-white/[0.07] focus-visible:outline-none! disabled:opacity-50 aria-invalid:border-destructive";
@@ -19,6 +23,8 @@ export function LoginForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
@@ -44,16 +50,20 @@ export function LoginForm() {
       const result = await signIn(email.trim(), password);
       if (result.error) setFormError(result.error);
       else if (result.path) {
-        setPassword("");
+        // Se conserva el estado de envío y la contraseña hasta que cambie la página, para que el formulario no
+        // parezca reiniciado mientras carga el panel.
+        setSignedIn(true);
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        await new Promise((resolve) => setTimeout(resolve, reduced ? 0 : TRANSITION_MS));
         router.replace(result.path);
         router.refresh();
+        return;
       }
     } catch {
       setFormError("No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.");
-    } finally {
-      submittingRef.current = false;
-      setIsSubmitting(false);
     }
+    submittingRef.current = false;
+    setIsSubmitting(false);
   }
 
   return (
@@ -100,6 +110,8 @@ export function LoginForm() {
             name="password"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
+            onKeyUp={(event) => setCapsLock(event.getModifierState("CapsLock"))}
+            onBlur={() => setCapsLock(false)}
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
@@ -125,6 +137,9 @@ export function LoginForm() {
             {errors.password}
           </p>
         )}
+        {capsLock && !errors.password && (
+          <p className="text-sm text-brand-yellow">Las mayúsculas están activadas.</p>
+        )}
       </div>
 
       <div aria-live="polite">
@@ -141,9 +156,14 @@ export function LoginForm() {
         disabled={isSubmitting}
         className="min-h-12 w-full rounded-none bg-brand-pink text-base font-semibold text-brand-ink hover:bg-brand-pink-2"
       >
-        {isSubmitting && <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />}
-        {isSubmitting ? "Ingresando..." : "Ingresar"}
+        {signedIn ? (
+          <Check aria-hidden="true" className="size-4" />
+        ) : (
+          isSubmitting && <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+        )}
+        {signedIn ? "Listo" : isSubmitting ? "Verificando..." : "Ingresar"}
       </Button>
+      {signedIn && <SessionOverlay message="Entrando al panel..." />}
     </form>
   );
 }
