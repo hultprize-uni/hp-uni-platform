@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { panelForRole, parseRole, type Role } from "./roles";
+import { loginPathFor, panelForRole, parseRole, type Role } from "./roles";
 
 export type SessionUser = { authUserId: string; email: string | null; role: Role | null };
 
@@ -17,7 +17,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 // Call inside EVERY protected server operation, before any DB or privileged work.
 export async function requireRole(role: Role): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user) redirect("/login");
-  if (user.role !== role) redirect(panelForRole(user.role) ?? "/login?error=unauthorized");
+  if (!user) redirect(loginPathFor(role));
+  if (user.role !== role) redirect(panelForRole(user.role) ?? `${loginPathFor(role)}?error=unauthorized`);
   return user;
 }

@@ -12,7 +12,7 @@ export function GoogleReturn({ result }: { result: GoogleResult }) {
     // Si el acceso se hizo en la misma pestaña, el navegador ignora el cierre y la navegación continúa aquí.
     window.close();
     const timer = setTimeout(
-      () => window.location.replace(result === "ok" ? "/admin" : `/login?google=${result}`),
+      () => window.location.replace(result === "ok" ? "/admin" : `/login/admin?google=${result}`),
       400,
     );
     return () => clearTimeout(timer);

@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { accessRedirect, parseRole, requiredPanelRole } from "@/lib/auth/roles";
+import { accessRedirect, isLoginPath, parseRole, requiredPanelRole } from "@/lib/auth/roles";
 import { getPublicSupabaseConfig } from "./config";
 
 export async function updateSession(request: NextRequest) {
@@ -43,7 +43,7 @@ export async function updateSession(request: NextRequest) {
   } catch {
     // Never serve a panel when identity cannot be verified. Login can still show
     // its form; submitting it will display a safe error and allow a retry.
-    if (request.nextUrl.pathname === "/login") return protectHeaders(response);
+    if (isLoginPath(request.nextUrl.pathname)) return protectHeaders(response);
     const failed = new NextResponse("No pudimos verificar tu sesión. Inténtalo de nuevo en unos momentos.", {
       status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
