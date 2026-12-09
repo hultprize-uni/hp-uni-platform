@@ -1,11 +1,13 @@
-/* Movimiento del acceso: fondo con fotografía, orbes de color y fotos que se alternan. Respeta prefers-reduced-motion. */
-.photo {
-  animation: drift 40s ease-in-out infinite alternate;
-  transform-origin: 60% 40%;
+/* Movimiento del acceso: degradado que se desplaza y orbes de color. Respeta prefers-reduced-motion. */
+.base {
+  background: linear-gradient(135deg, #191919 0%, #292563 38%, #4a1d52 62%, #191919 100%);
+  background-size: 240% 240%;
+  animation: shift 24s ease-in-out infinite alternate;
 }
 
 .orbPink,
-.orbCyan {
+.orbCyan,
+.orbPurple {
   position: absolute;
   border-radius: 9999px;
   filter: blur(120px);
@@ -20,6 +22,15 @@
   width: 26rem;
   background: rgb(234 72 153 / 0.3);
   animation: float-a 22s ease-in-out infinite alternate;
+}
+
+.orbPurple {
+  left: 38%;
+  top: 45%;
+  height: 20rem;
+  width: 20rem;
+  background: rgb(138 40 153 / 0.28);
+  animation: float-c 30s ease-in-out infinite alternate;
 }
 
 .orbCyan {
@@ -40,21 +51,13 @@
   opacity: 0.1;
 }
 
-.slide {
-  opacity: 0;
-  animation: fade-cycle 18s infinite;
-}
-
-.slide:nth-child(2) { animation-delay: 6s; }
-.slide:nth-child(3) { animation-delay: 12s; }
-
 .card {
   animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes drift {
-  from { transform: scale(1.04) translate3d(0, 0, 0); }
-  to { transform: scale(1.14) translate3d(-1.5%, -1%, 0); }
+@keyframes shift {
+  from { background-position: 0% 20%; }
+  to { background-position: 100% 80%; }
 }
 
 @keyframes float-a {
@@ -67,10 +70,9 @@
   to { transform: translate3d(-7rem, -4rem, 0); }
 }
 
-@keyframes fade-cycle {
-  0% { opacity: 0; }
-  6%, 33% { opacity: 1; }
-  39%, 100% { opacity: 0; }
+@keyframes float-c {
+  from { transform: translate3d(-6rem, -3rem, 0) scale(1); }
+  to { transform: translate3d(6rem, 4rem, 0) scale(1.25); }
 }
 
 @keyframes rise {
@@ -79,7 +81,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo, .orbPink, .orbCyan, .card { animation: none; }
-  .slide { animation: none; }
-  .slide:first-child { opacity: 1; }
+  .base, .orbPink, .orbCyan, .orbPurple, .card { animation: none; }
 }
