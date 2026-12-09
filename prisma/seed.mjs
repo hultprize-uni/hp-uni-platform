@@ -111,8 +111,8 @@ async function main() {
 
   // Equipos ficticios con integrantes sin cuenta de Auth.
   const teams = [
-    { id: "seed-team-alpha", name: "Equipo Alpha (ejemplo)", uploaded: ["Resumen ejecutivo", "Pitch deck", "Video pitch"] },
-    { id: "seed-team-beta", name: "Equipo Beta (ejemplo)", uploaded: ["Resumen ejecutivo"] },
+    { id: "seed-team-alpha", name: "Equipo Alpha (ejemplo)", uploaded: ["Entregable de problematización", "Entregable de entrevistas", "Pitch deck"] },
+    { id: "seed-team-beta", name: "Equipo Beta (ejemplo)", uploaded: ["Entregable de problematización"] },
     { id: "seed-team-gamma", name: "Equipo Gamma (ejemplo)", uploaded: [] },
   ];
   let person = 1;
@@ -135,7 +135,7 @@ async function main() {
       });
     }
     for (const title of team.uploaded) {
-      const isLink = title === "Video pitch";
+      const isLink = false;
       const slug = title.toLowerCase().replace(/ /g, "-");
       const id = `seed-deliverable-${team.id}-${slug}`;
       await prisma.deliverable.upsert({
