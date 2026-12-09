@@ -1,0 +1,66 @@
+import "server-only";
+import { prisma } from "../prisma.ts";
+import { searchTerms, type TeamStatusValue } from "../admin/team-review.ts";
+import { memberOrder, memberSelect, TEAM_PAGE_SIZE, type TeamPage } from "./admin-teams.ts";
+
+// Listado paginado de postulaciones con búsqueda por palabras clave (NEC-05).
+// Cada página que lo invoque debe llamar antes a requireRole("ADMIN").
+
+/** Cada palabra debe aparecer en el equipo, en la descripción o en algún integrante (nombre, correo o código). */
+function searchFilter(search: string | undefined) {
+  const terms = searchTerms(search);
+  if (!terms.length) return {};
+  return {
+    AND: terms.map((term) => {
+      const contains = { contains: term, mode: "insensitive" as const };
+      return {
+        OR: [
+          { name: contains },
+          { projectDescription: contains },
+          {
+            members: {
+              some: { OR: [{ name: contains }, { email: contains }, { universityCode: contains }] },
+            },
+          },
+        ],
+      };
+    }),
+  };
+}
+
+export async function listTeamsForReview(
+  options: { search?: string; status?: TeamStatusValue | null; page?: number } = {},
+): Promise<TeamPage> {
+  const page = Math.max(Math.trunc(options.page ?? 1) || 1, 1);
+  const where = {
+    ...(options.status ? { status: options.status } : {}),
+    ...searchFilter(options.search),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.team.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      skip: (page - 1) * TEAM_PAGE_SIZE,
+      take: TEAM_PAGE_SIZE,
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        createdAt: true,
+        credentialsSentAt: true,
+        members: { orderBy: memberOrder, select: memberSelect },
+      },
+    }),
+    prisma.team.count({ where }),
+  ]);
+  return {
+    items: rows.map(({ createdAt, credentialsSentAt, ...row }) => ({
+      ...row,
+      registeredAt: createdAt.toISOString(),
+      credentialsSentAt: credentialsSentAt?.toISOString() ?? null,
+    })),
+    total,
+    page,
+    pageSize: TEAM_PAGE_SIZE,
+  };
+}
