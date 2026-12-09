@@ -138,6 +138,21 @@ model TimelineEvent {
   @@map("timeline_events")
 }
 
+// Visitas anonimas a las paginas publicas (ADM-02). Una fila por visitante y dia (hora de Lima); `views`
+// cuenta las paginas vistas ese dia. `visitorId` es un identificador aleatorio de una cookie propia: no
+// contiene datos personales ni la IP.
+model SiteVisit {
+  id        String   @id @default(uuid())
+  visitorId String
+  day       DateTime @db.Date
+  views     Int      @default(1)
+  createdAt DateTime @default(now())
+
+  @@unique([visitorId, day])
+  @@index([day])
+  @@map("site_visits")
+}
+
 model Partner {
   id         String      @id @default(uuid())
   name       String

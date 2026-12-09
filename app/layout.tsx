@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import './globals.css'
+import { VisitTracker } from '@/components/analytics/visit-tracker'
 
 const spaceGrotesk = localFont({
   src: './fonts/space-grotesk-latin.woff2',
@@ -48,7 +49,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className={`dark ${spaceGrotesk.variable} scroll-smooth scroll-pt-20`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <VisitTracker />
+        {children}
+      </body>
     </html>
   )
 }
