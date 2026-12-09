@@ -29,13 +29,13 @@ export function EnrollmentsFilters({ q, status, counts, total }: Props) {
             defaultValue={q}
             maxLength={120}
             placeholder="Buscar equipos o personas"
-            className="h-11 w-full rounded-lg border border-white/15 bg-white/[0.03] pl-10 pr-3 text-sm text-white outline-none transition-colors placeholder:text-white/50 focus-visible:border-brand-pink focus-visible:ring-3 focus-visible:ring-brand-pink/30"
+            className="h-11 w-full border border-white/15 bg-white/[0.03] pl-10 pr-3 text-sm text-white outline-none transition-colors placeholder:text-white/50 focus-visible:border-brand-pink focus-visible:bg-white/[0.07] focus-visible:outline-none!"
           />
         </div>
         {status && <input type="hidden" name="estado" value={status} />}
         <button
           type="submit"
-          className="min-h-11 shrink-0 rounded-lg bg-brand-pink px-5 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-pink-2"
+          className="min-h-11 shrink-0 bg-brand-pink px-5 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-pink-2"
         >
           Buscar
         </button>
@@ -50,7 +50,7 @@ export function EnrollmentsFilters({ q, status, counts, total }: Props) {
               href={enrollmentsHref({ q, estado: value })}
               aria-current={active ? "true" : undefined}
               className={cn(
-                "inline-flex min-h-9 items-center rounded-full border px-4 text-sm transition-colors",
+                "inline-flex min-h-9 items-center border px-4 text-sm transition-colors",
                 active
                   ? "border-brand-pink bg-brand-pink/15 text-white"
                   : "border-white/15 text-white/65 hover:border-white/30 hover:text-white",

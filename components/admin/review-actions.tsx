@@ -123,7 +123,7 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], compa
                 : "Cada integrante recibirá por correo su usuario, una contraseña temporal y el enlace del portal."}
             </p>
             {recipients.length > 0 && (
-              <ul className="space-y-1 break-all rounded-md border border-white/10 bg-white/[0.03] p-3 text-white/85">
+              <ul className="space-y-1 break-all border border-white/10 bg-white/[0.03] p-3 text-white/85">
                 {recipients.map((email) => (
                   <li key={email}>{email}</li>
                 ))}

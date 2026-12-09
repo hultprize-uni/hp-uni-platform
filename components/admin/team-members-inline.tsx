@@ -11,7 +11,7 @@ export function TeamMembersInline({ members }: { members: TeamMemberView[] }) {
           {index > 0 && ", "}
           <span className="break-words">{member.name}</span>
           {isUniMemberView(member) && (
-            <span className="ml-1.5 rounded border border-brand-cyan/40 px-1 py-px align-middle text-[0.65rem] font-semibold text-brand-cyan">
+            <span className="ml-1.5 border border-brand-cyan/40 px-1 py-px align-middle text-[0.65rem] font-semibold text-brand-cyan">
               UNI
             </span>
           )}

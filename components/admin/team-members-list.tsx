@@ -2,7 +2,7 @@ import { Mail, MessageCircle } from "lucide-react";
 import type { TeamMemberView } from "@/lib/queries/admin-teams";
 import { isUniMemberView, whatsappLink } from "@/lib/admin/member-summary";
 
-const LINK = "inline-flex min-h-9 items-center gap-1.5 rounded-md border border-white/15 px-3 text-sm text-white/80 hover:bg-white/5 hover:text-white";
+const LINK = "inline-flex min-h-9 items-center gap-1.5 border border-white/15 px-3 text-sm text-white/80 hover:bg-white/5 hover:text-white";
 
 export function TeamMembersList({ members }: { members: TeamMemberView[] }) {
   return (
@@ -10,16 +10,16 @@ export function TeamMembersList({ members }: { members: TeamMemberView[] }) {
       {members.map((member) => {
         const whatsapp = whatsappLink(member.phone);
         return (
-          <li key={member.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+          <li key={member.id} className=" border border-white/10 bg-white/[0.03] p-5">
             <div className="flex flex-wrap items-center gap-2">
               <p className="break-words font-semibold">{member.name}</p>
               {member.isLeader && (
-                <span className="rounded-full border border-brand-pink/30 bg-brand-pink/10 px-2 py-0.5 text-[0.7rem] font-medium text-brand-pink-3">
+                <span className=" border border-brand-pink/30 bg-brand-pink/10 px-2 py-0.5 text-[0.7rem] font-medium text-brand-pink-3">
                   Líder
                 </span>
               )}
               {isUniMemberView(member) && (
-                <span className="rounded-full border border-brand-cyan/30 bg-brand-cyan/10 px-2 py-0.5 text-[0.7rem] font-medium text-brand-cyan">
+                <span className=" border border-brand-cyan/30 bg-brand-cyan/10 px-2 py-0.5 text-[0.7rem] font-medium text-brand-cyan">
                   Alumno UNI
                 </span>
               )}

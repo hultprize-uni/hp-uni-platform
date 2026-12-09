@@ -28,7 +28,7 @@ export function DecisionDialog({ dialogRef, title, confirmLabel, tone = "primary
       onClick={(event) => {
         if (event.target === event.currentTarget) dialogRef.current?.close();
       }}
-      className="m-auto w-[calc(100%-2.5rem)] max-w-md rounded-lg border border-white/20 bg-[#201d2e] p-0 text-white backdrop:bg-black/70"
+      className="m-auto w-[calc(100%-2.5rem)] max-w-md border border-white/20 bg-[#201d2e] p-0 text-white backdrop:bg-black/70"
     >
       <div className="p-6 sm:p-7">
         <h2 id={titleId} className="text-balance text-xl font-semibold">
@@ -43,7 +43,7 @@ export function DecisionDialog({ dialogRef, title, confirmLabel, tone = "primary
             type="button"
             variant={tone === "danger" ? "destructive" : "default"}
             onClick={onConfirm}
-            className={tone === "danger" ? "min-h-10 px-4 text-sm font-semibold" : acceptClass()}
+            className={tone === "danger" ? "min-h-10 rounded-none px-4 text-sm font-semibold" : acceptClass()}
           >
             {confirmLabel}
           </Button>
