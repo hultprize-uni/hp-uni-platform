@@ -1,0 +1,62 @@
+/* Transición de sesión: cubre la pantalla mientras se entra o se sale, para que la espera no se vea como un formulario congelado. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(50% 45% at 15% 15%, rgb(138 40 153 / 0.28), transparent 70%),
+    radial-gradient(55% 50% at 85% 85%, rgb(41 37 99 / 0.65), transparent 72%),
+    #0b0b0e;
+  animation: fade-in 0.35s ease-out both;
+}
+
+.logo {
+  animation: pop 0.6s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.track {
+  width: 11rem;
+  height: 2px;
+  margin-top: 1.75rem;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.12);
+  animation: fade-in 0.4s 0.25s ease-out both;
+}
+
+.bar {
+  height: 100%;
+  width: 40%;
+  background: #ea4899;
+  animation: slide 1.2s ease-in-out infinite;
+}
+
+.label {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: rgb(255 255 255 / 0.7);
+  animation: fade-in 0.4s 0.3s ease-out both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.94); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(350%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay, .logo, .track, .label { animation: none; }
+  .bar { animation: none; width: 100%; }
+}

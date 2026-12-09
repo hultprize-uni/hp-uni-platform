@@ -4,6 +4,7 @@ import { formatDate } from "./format";
 import { ReviewActions } from "./review-actions";
 import { TeamMembersInline } from "./team-members-inline";
 import { TeamStatusBadge } from "./team-status-badge";
+import motion from "./motion.module.css";
 
 const HEAD = "px-4 py-3 text-left text-xs font-medium text-white/50";
 
@@ -23,10 +24,14 @@ export function TeamTable({ teams }: { teams: TeamRowView[] }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-white/10">
-          {teams.map((team) => {
+          {teams.map((team, index) => {
             const leader = team.members.find((member) => member.isLeader) ?? team.members[0];
             return (
-              <tr key={team.id} className="align-top transition-colors hover:bg-white/[0.03]">
+              <tr
+                key={team.id}
+                style={{ "--i": index } as React.CSSProperties}
+                className={`${motion.row} align-top transition-colors hover:bg-white/[0.03]`}
+              >
                 <th scope="row" className="px-4 py-4 text-left font-normal">
                   <Link
                     href={`/admin/inscripciones/${team.id}`}
