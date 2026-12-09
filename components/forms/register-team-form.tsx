@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import {
+  PROJECT_DESCRIPTION_MAX,
   teamRegistrationSchema,
   TeamRegistrationFormValues,
 } from "@/lib/validations/team-schema";
@@ -39,6 +40,7 @@ const emptyMember = { fullName: "", email: "", universityCode: "", phone: "" };
 const defaultValues: TeamRegistrationFormValues = {
   registrationType: "TEAM",
   teamName: "",
+  projectDescription: "",
   members: [emptyMember],
 };
 
@@ -84,7 +86,8 @@ export function RegisterTeamForm() {
       // Una inscripción individual es de una sola persona y no lleva nombre de equipo.
       if (fields.length > 1) remove(fields.slice(1).map((_, index) => index + 1));
       setValue("teamName", "", { shouldValidate: false });
-      form.clearErrors("teamName");
+      setValue("projectDescription", "", { shouldValidate: false });
+      form.clearErrors(["teamName", "projectDescription"]);
     }
   }
 
@@ -164,6 +167,30 @@ export function RegisterTeamForm() {
                 {...register("teamName")}
               />
               <FieldError id="teamName-error" message={errors.teamName?.message} />
+            </div>
+          )}
+
+          {isTeam && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="projectDescription">
+                Descripción del proyecto <span className="font-normal text-muted-foreground">(opcional)</span>
+              </Label>
+              <textarea
+                id="projectDescription"
+                rows={4}
+                maxLength={PROJECT_DESCRIPTION_MAX}
+                placeholder="Cuéntanos en pocas líneas qué problema quieren resolver y cómo."
+                aria-invalid={!!errors.projectDescription}
+                aria-describedby={
+                  errors.projectDescription ? "projectDescription-error" : "projectDescription-hint"
+                }
+                className="min-h-24 w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30"
+                {...register("projectDescription")}
+              />
+              <p id="projectDescription-hint" className="text-sm text-muted-foreground">
+                Máximo {PROJECT_DESCRIPTION_MAX} caracteres.
+              </p>
+              <FieldError id="projectDescription-error" message={errors.projectDescription?.message} />
             </div>
           )}
         </CardContent>
