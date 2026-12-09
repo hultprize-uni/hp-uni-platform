@@ -1,3 +1,10 @@
 // Clases compartidas por los botones de la revisión de postulaciones.
-export const ACCEPT_CLASS = "min-h-10 bg-brand-pink px-4 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2";
-export const SECONDARY_CLASS = "min-h-10 border-white/20 bg-transparent px-4 text-sm text-white hover:bg-white/5";
+const SIZE = { regular: "min-h-10 px-4 text-sm", compact: "min-h-9 px-3 text-sm" } as const;
+
+export function acceptClass(compact = false): string {
+  return `${SIZE[compact ? "compact" : "regular"]} bg-brand-pink font-semibold text-brand-ink hover:bg-brand-pink-2`;
+}
+
+export function secondaryClass(compact = false): string {
+  return `${SIZE[compact ? "compact" : "regular"]} border-white/20 bg-transparent text-white hover:bg-white/5`;
+}

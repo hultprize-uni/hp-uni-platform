@@ -39,7 +39,8 @@ export async function listTeamsForReview(
   const [rows, total] = await Promise.all([
     prisma.team.findMany({
       where,
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      // Primero lo pendiente de revisión (PENDIENTE precede a los demás en el enum) y luego lo más reciente.
+      orderBy: [{ status: "asc" }, { createdAt: "desc" }, { id: "asc" }],
       skip: (page - 1) * TEAM_PAGE_SIZE,
       take: TEAM_PAGE_SIZE,
       select: {
