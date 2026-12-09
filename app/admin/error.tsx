@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { BUTTON } from "@/components/admin/ui";
 
 // Error al cargar una página del panel (por ejemplo, la base de datos no responde). Se ofrece reintentar.
 export default function AdminError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -11,13 +11,9 @@ export default function AdminError({ reset }: { error: Error & { digest?: string
         Puede ser un problema momentáneo de conexión con la base de datos. Inténtalo nuevamente; si persiste,
         avisa al equipo de TI.
       </p>
-      <Button
-        type="button"
-        onClick={reset}
-        className="mt-6 min-h-11 rounded-none bg-brand-pink px-6 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2"
-      >
+      <button type="button" onClick={reset} className={`${BUTTON.primary} mt-6`}>
         Reintentar
-      </Button>
+      </button>
     </main>
   );
 }

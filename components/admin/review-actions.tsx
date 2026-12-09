@@ -1,14 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Mail, RotateCcw, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Check, Eye, Loader2, Mail, RotateCcw, X } from "lucide-react";
 import type { TeamStatusValue } from "@/lib/admin/team-review";
 import { acceptTeamAction, resendCredentialsAction } from "@/lib/actions/admin/teams";
 import { rejectTeamAction } from "@/lib/actions/admin/team-reject";
 import { DecisionDialog } from "./decision-dialog";
-import { acceptClass, secondaryClass } from "./review-styles";
+import { BUTTON } from "./ui";
 
 type Intent = "accept" | "reject" | "resend";
 type Result = { success: boolean; message: string };
@@ -19,7 +19,8 @@ type Props = {
   status: TeamStatusValue;
   /** Correos que recibirían las credenciales; se listan en la confirmación cuando se conocen. */
   recipients?: string[];
-  compact?: boolean;
+  /** Dentro de la lista solo se ofrece la decisión que corresponde al estado, junto al acceso al detalle. */
+  inRow?: boolean;
   /** En la vista de detalle se ofrece además reenviar las credenciales. */
   showResend?: boolean;
 };
@@ -30,7 +31,7 @@ const ACTIONS: Record<Intent, (input: unknown) => Promise<Result>> = {
   resend: resendCredentialsAction,
 };
 
-export function ReviewActions({ teamId, teamName, status, recipients = [], compact = false, showResend = false }: Props) {
+export function ReviewActions({ teamId, teamName, status, recipients = [], inRow = false, showResend = false }: Props) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [intent, setIntent] = useState<Intent | null>(null);
@@ -62,36 +63,49 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], compa
     });
   }
 
-  const sending = pending && (running === "accept" || running === "resend");
-  const label = (text: string, busyText: string, forIntent: Intent) => (pending && running === forIntent ? busyText : text);
+  const busy = (forIntent: Intent) => pending && running === forIntent;
+  const spinner = <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />;
+  const showReject = status === "PENDIENTE" || (!inRow && status === "ACEPTADA");
 
   return (
-    <div className="flex flex-col items-start gap-2">
-      <div className="flex flex-wrap gap-2">
-        {status !== "ACEPTADA" && (
-          <Button type="button" disabled={pending} aria-busy={sending} onClick={() => ask("accept")} className={acceptClass(compact)}>
-            {status === "RECHAZADA" ? <RotateCcw aria-hidden="true" /> : <Check aria-hidden="true" />}
-            {label(status === "RECHAZADA" ? "Volver a aceptar" : "Aceptar", "Enviando credenciales...", "accept")}
-          </Button>
+    <div className={`flex flex-col gap-2 ${inRow ? "items-end" : "items-start sm:items-end"}`}>
+      <div className={`flex justify-end gap-2 ${inRow ? "[&>*]:px-3" : "flex-wrap"}`}>
+        {showReject && (
+          <button type="button" disabled={pending} onClick={() => ask("reject")} aria-label={`Rechazar a ${teamName}`} className={BUTTON.secondary}>
+            {busy("reject") ? "Rechazando..." : "Rechazar"}
+            {busy("reject") ? spinner : <X aria-hidden="true" />}
+          </button>
         )}
-        {status !== "RECHAZADA" && (
-          <Button type="button" variant="outline" disabled={pending} onClick={() => ask("reject")} className={secondaryClass(compact)}>
-            <X aria-hidden="true" />
-            {label("Rechazar", "Rechazando...", "reject")}
-          </Button>
+        {status === "PENDIENTE" && (
+          <button type="button" disabled={pending} aria-busy={busy("accept")} onClick={() => ask("accept")} aria-label={`Admitir a ${teamName}`} className={BUTTON.primary}>
+            {busy("accept") ? "Enviando..." : "Admitir"}
+            {busy("accept") ? spinner : <Check aria-hidden="true" />}
+          </button>
+        )}
+        {status === "RECHAZADA" && (
+          <button type="button" disabled={pending} aria-busy={busy("accept")} onClick={() => ask("accept")} className={inRow ? BUTTON.ghost : BUTTON.primary}>
+            {busy("accept") ? "Enviando..." : "Volver a admitir"}
+            {busy("accept") ? spinner : <RotateCcw aria-hidden="true" />}
+          </button>
+        )}
+        {inRow && status === "ACEPTADA" && (
+          <Link href={`/admin/inscripciones/${teamId}`} aria-label={`Ver el detalle de ${teamName}`} className={BUTTON.ghost}>
+            Ver detalle
+            <Eye aria-hidden="true" />
+          </Link>
         )}
         {showResend && status === "ACEPTADA" && (
-          <Button type="button" variant="outline" disabled={pending} aria-busy={sending} onClick={() => ask("resend")} className={secondaryClass(compact)}>
-            <Mail aria-hidden="true" />
-            {label("Reenviar credenciales", "Enviando...", "resend")}
-          </Button>
+          <button type="button" disabled={pending} aria-busy={busy("resend")} onClick={() => ask("resend")} className={BUTTON.secondary}>
+            {busy("resend") ? "Enviando..." : "Reenviar credenciales"}
+            {busy("resend") ? spinner : <Mail aria-hidden="true" />}
+          </button>
         )}
       </div>
 
       <p
         role="status"
         aria-live="polite"
-        className={feedback ? `max-w-xs text-sm ${feedback.success ? "text-brand-cyan" : "text-destructive"}` : "sr-only"}
+        className={feedback ? `max-w-xs text-sm ${inRow ? "text-right" : ""} ${feedback.success ? "text-(--hp-success)" : "text-[#ff9aa0]"}` : "sr-only"}
       >
         {feedback?.message}
       </p>
@@ -103,17 +117,19 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], compa
         tone={intent === "reject" ? "danger" : "primary"}
         title={
           intent === "reject"
-            ? `¿Estás seguro de rechazar a ${teamName}?`
+            ? `¿Rechazar a ${teamName}?`
             : intent === "resend"
               ? `¿Reenviar las credenciales de ${teamName}?`
-              : `¿Aceptar a ${teamName}?`
+              : `¿Admitir a ${teamName}?`
         }
-        confirmLabel={intent === "reject" ? "Sí, rechazar" : intent === "resend" ? "Reenviar" : "Aceptar y enviar"}
+        confirmLabel={intent === "reject" ? "Rechazar postulación" : intent === "resend" ? "Reenviar credenciales" : "Admitir y enviar correo"}
       >
         {intent === "reject" ? (
           <p>
-            La postulación pasará a estado rechazado. No se pierde ningún dato y se puede volver a aceptar cuando se
-            desee.
+            {status === "ACEPTADA"
+              ? "El equipo dejará de participar en el concurso."
+              : "El equipo no recibirá credenciales ni el enlace al grupo de WhatsApp."}{" "}
+            Podrás volver a admitirlo desde el filtro Rechazados.
           </p>
         ) : (
           <>
@@ -123,7 +139,7 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], compa
                 : "Cada integrante recibirá por correo su usuario, una contraseña temporal y el enlace del portal."}
             </p>
             {recipients.length > 0 && (
-              <ul className="space-y-1 break-all border border-white/10 bg-white/[0.03] p-3 text-white/85">
+              <ul className="space-y-1 break-all rounded border border-white/10 bg-black/20 p-3 text-white/85">
                 {recipients.map((email) => (
                   <li key={email}>{email}</li>
                 ))}

@@ -1,0 +1,21 @@
+/* Superficies del panel de la directiva, tomadas del diseño en Figma: tinta de la marca y planos violáceos. */
+.shell {
+  --hp-sidebar: #161616;
+  --hp-panel: #201d2e;
+  --hp-panel-head: #1b1926;
+  --hp-raised: #2b2740;
+  --hp-bar: #6c639f;
+  --hp-success: #4ade9a;
+  --hp-danger: #f4656d;
+}
+
+.shell ::selection {
+  background: #ea4899;
+  color: #191919;
+}
+
+.shell input,
+.shell textarea {
+  caret-color: #f9a8d4;
+  color-scheme: dark;
+}
