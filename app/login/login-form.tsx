@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Check, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { validateLoginIdentifier, type FieldErrors } from "@/lib/auth/validation";
@@ -20,10 +20,13 @@ type Props = {
   transitionMessage: string;
   buttonClass: string;
   inputFocusClass: string;
+  /** Muestra un ícono dentro de cada campo. */
+  withIcons?: boolean;
 };
 
-export function LoginForm({ identifierLabel, identifierPlaceholder, transitionMessage, buttonClass, inputFocusClass }: Props) {
-  const inputClassName = `${inputBaseClass} ${inputFocusClass}`;
+export function LoginForm({ identifierLabel, identifierPlaceholder, transitionMessage, buttonClass, inputFocusClass, withIcons = false }: Props) {
+  const inputClassName = `${inputBaseClass} ${inputFocusClass} ${withIcons ? "pl-11" : ""}`;
+  const iconClass = "pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-white/55";
   const router = useRouter();
   const submittingRef = useRef(false);
   const [email, setEmail] = useState("");
@@ -81,26 +84,29 @@ export function LoginForm({ identifierLabel, identifierPlaceholder, transitionMe
         <label htmlFor="email" className="text-sm font-medium text-white/85">
           {identifierLabel}
         </label>
-        <input
-          ref={emailRef}
-          id="email"
-          name="email"
-          type="text"
-          inputMode="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          autoComplete="username"
-          placeholder={identifierPlaceholder}
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            setErrors((prev) => ({ ...prev, email: undefined }));
-          }}
-          disabled={isSubmitting}
-          aria-invalid={errors.email ? true : undefined}
-          aria-describedby={errors.email ? "email-error" : undefined}
-          className={inputClassName}
-        />
+        <div className="relative">
+          {withIcons && <Mail aria-hidden="true" className={iconClass} />}
+          <input
+            ref={emailRef}
+            id="email"
+            name="email"
+            type="text"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoComplete="username"
+            placeholder={identifierPlaceholder}
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setErrors((prev) => ({ ...prev, email: undefined }));
+            }}
+            disabled={isSubmitting}
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={errors.email ? "email-error" : undefined}
+            className={inputClassName}
+          />
+        </div>
         {errors.email && (
           <p id="email-error" className="text-sm text-red-300">
             {errors.email}
@@ -113,6 +119,7 @@ export function LoginForm({ identifierLabel, identifierPlaceholder, transitionMe
           Contraseña
         </label>
         <div className="relative">
+          {withIcons && <Lock aria-hidden="true" className={iconClass} />}
           <input
             ref={passwordRef}
             id="password"
