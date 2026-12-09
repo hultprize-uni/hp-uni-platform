@@ -1,5 +1,5 @@
 export type Role = "ADMIN" | "JURADO" | "POSTULANTE";
-export type PanelRole = Extract<Role, "ADMIN" | "JURADO">;
+export type PanelPath = "/admin" | "/jurado" | "/portal";
 
 // Only pass app_metadata from an identity validated by Supabase on the server.
 export function parseRole(value: unknown): Role | null {
@@ -8,15 +8,17 @@ export function parseRole(value: unknown): Role | null {
     : null;
 }
 
-export function panelForRole(role: Role | null): "/admin" | "/jurado" | null {
+export function panelForRole(role: Role | null): PanelPath | null {
   if (role === "ADMIN") return "/admin";
   if (role === "JURADO") return "/jurado";
+  if (role === "POSTULANTE") return "/portal";
   return null;
 }
 
-export function requiredPanelRole(pathname: string): PanelRole | null {
+export function requiredPanelRole(pathname: string): Role | null {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return "ADMIN";
   if (pathname === "/jurado" || pathname.startsWith("/jurado/")) return "JURADO";
+  if (pathname === "/portal" || pathname.startsWith("/portal/")) return "POSTULANTE";
   return null;
 }
 

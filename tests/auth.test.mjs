@@ -4,7 +4,7 @@ import { accessRedirect, parseRole, requiredPanelRole } from "../lib/auth/roles.
 import { validateLogin, loginErrorMessage } from "../lib/auth/validation.ts";
 import { registerJury, validateNewJury, DuplicateJuryError } from "../lib/auth/jury-registration.ts";
 
-for (const path of ["/admin", "/admin/", "/admin/nested", "/jurado", "/jurado/", "/jurado/nested"]) {
+for (const path of ["/admin", "/admin/", "/admin/nested", "/jurado", "/jurado/", "/jurado/nested", "/portal", "/portal/entregables"]) {
   test(`anonymous is denied at ${path}`, () => assert.equal(accessRedirect(path, null), "/login"));
   test(`missing/unknown role is denied at ${path}`, () => {
     assert.equal(accessRedirect(path, { role: null }), "/login?error=unauthorized");
@@ -20,14 +20,16 @@ test("role boundaries and cross-role redirects", () => {
   assert.equal(requiredPanelRole("/administrator"), null);
   assert.equal(requiredPanelRole("/jurados"), null);
 });
-test("login never redirects to itself; POSTULANTE is recognized without a panel", () => {
+test("login never redirects to itself; each signed-in role goes to its own panel", () => {
   assert.equal(parseRole("POSTULANTE"), "POSTULANTE");
   assert.equal(accessRedirect("/login", null), null);
   assert.equal(accessRedirect("/login", { role: null }), null);
-  assert.equal(accessRedirect("/login", { role: "POSTULANTE" }), null);
+  assert.equal(accessRedirect("/login", { role: "POSTULANTE" }), "/portal");
   assert.equal(accessRedirect("/login", { role: "ADMIN" }), "/admin");
   assert.equal(accessRedirect("/login", { role: "JURADO" }), "/jurado");
-  assert.equal(accessRedirect("/admin", { role: "POSTULANTE" }), "/login?error=unauthorized");
+  assert.equal(accessRedirect("/admin", { role: "POSTULANTE" }), "/portal");
+  assert.equal(accessRedirect("/portal/entregables", { role: "POSTULANTE" }), null);
+  assert.equal(accessRedirect("/portal", { role: "ADMIN" }), "/admin");
   assert.equal(accessRedirect("/entregables", { role: "POSTULANTE" }), null);
 });
 test("roles are exact and user_metadata cannot become a role", () => {
