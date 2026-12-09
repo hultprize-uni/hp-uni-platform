@@ -3,13 +3,16 @@ import { z } from "zod";
 // Código de alumno UNI: 8 dígitos (año + correlativo) y una letra. Ej.: 20231234A
 export const UNI_CODE_PATTERN = /^\d{8}[A-Za-z]$/;
 export const PROJECT_DESCRIPTION_MAX = 1000;
-const UNI_EMAIL_DOMAINS = ["@uni.pe", "@uni.edu.pe"];
+export const MAX_TEAM_MEMBERS = 4;
+export const UNI_EMAIL_DOMAINS = ["@uni.pe", "@uni.edu.pe"] as const;
+
+export function hasUniEmail(email: string): boolean {
+  return UNI_EMAIL_DOMAINS.some((domain) => email.trim().toLowerCase().endsWith(domain));
+}
 
 export function isUniMember(member: { email: string; universityCode?: string }): boolean {
-  const email = member.email.trim().toLowerCase();
-  const hasUniEmail = UNI_EMAIL_DOMAINS.some((domain) => email.endsWith(domain));
   const hasUniCode = !!member.universityCode && UNI_CODE_PATTERN.test(member.universityCode.trim());
-  return hasUniEmail || hasUniCode;
+  return hasUniEmail(member.email) || hasUniCode;
 }
 
 export const memberSchema = z.object({
@@ -61,7 +64,7 @@ export const teamRegistrationSchema = z
     members: z
       .array(memberSchema)
       .min(1, "Debe registrarse al menos 1 integrante")
-      .max(4, "Un equipo no puede tener más de 4 integrantes"),
+      .max(MAX_TEAM_MEMBERS, `Un equipo no puede tener más de ${MAX_TEAM_MEMBERS} integrantes`),
   })
   .refine(
     (data) => {
@@ -82,10 +85,23 @@ export const teamRegistrationSchema = z
       path: ["members"],
     }
   )
-  .refine((data) => data.members.some(isUniMember), {
-    message:
-      "Al menos uno de los integrantes debe pertenecer a la UNI (correo @uni.pe / @uni.edu.pe o código UNI válido)",
-    path: ["members"],
+  .superRefine((data, context) => {
+    const individual = data.registrationType === "INDIVIDUAL";
+    if (individual && data.members.length !== 1) {
+      context.addIssue({
+        code: "custom",
+        message: "La inscripción individual admite una sola persona",
+        path: ["members"],
+      });
+      return;
+    }
+    if (!individual && !data.members.some(isUniMember)) {
+      context.addIssue({
+        code: "custom",
+        message: "El equipo debe incluir al menos un integrante con correo institucional o código de alumno UNI",
+        path: ["members"],
+      });
+    }
   });
 
 export type MemberFormValues = z.infer<typeof memberSchema>;

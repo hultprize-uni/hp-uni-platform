@@ -13,6 +13,7 @@ export interface PostulanteAuthAdmin {
 
 export interface TeamRegistrationStore {
   findExistingEmails(emails: string[]): Promise<string[]>;
+  enqueueIndividual(member: RegistrationMember & { authUserId: string }): Promise<{ id: string; name: string } | null>;
   // Debe ser atómico (una sola escritura anidada o transacción).
   createTeamWithMembers(input: {
     teamName: string;
@@ -25,14 +26,9 @@ export class DuplicateEmailError extends Error {}
 
 export type TeamRegistrationResult =
   | { ok: true; teamId: string; teamName: string }
+  | { ok: true; teamId: null; teamName: null }
   | { ok: false; code: "DUPLICATE"; emails: string[] }
   | { ok: false; code: "UNAVAILABLE" | "ROLLED_BACK" | "RECONCILIATION_REQUIRED" };
-
-export function teamNameFor(data: TeamRegistrationFormValues): string {
-  return data.registrationType === "TEAM" && data.teamName
-    ? data.teamName.trim()
-    : `Postulación individual de ${data.members[0].fullName.trim()}`;
-}
 
 // La descripción del proyecto solo se guarda en inscripciones de equipo y cuando no está vacía.
 export function projectDescriptionFor(data: TeamRegistrationFormValues): string | null {
@@ -84,8 +80,14 @@ export async function registerTeam(
     }
   }
 
-  const teamName = teamNameFor(data);
   try {
+    if (data.registrationType === "INDIVIDUAL") {
+      const team = await store.enqueueIndividual(linked[0]);
+      return team ? { ok: true, teamId: team.id, teamName: team.name } : { ok: true, teamId: null, teamName: null };
+    }
+
+    const teamName = data.teamName?.trim();
+    if (!teamName) throw new Error("Falta el nombre del equipo.");
     const { teamId } = await store.createTeamWithMembers({
       teamName,
       projectDescription: projectDescriptionFor(data),

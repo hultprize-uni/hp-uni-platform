@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { createClient } from "@supabase/supabase-js";
 import { prisma } from "@/lib/prisma";
 import { getPublicSupabaseConfig } from "@/lib/supabase/config";
+import { enqueueIndividual } from "./waitlist";
 import {
   DuplicateEmailError,
   type PostulanteAuthAdmin,
@@ -10,6 +11,15 @@ import {
 } from "./team-registration-service";
 
 export const prismaTeamRegistrationStore: TeamRegistrationStore = {
+  async enqueueIndividual(member) {
+    try {
+      return await enqueueIndividual(member);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
+        throw new DuplicateEmailError();
+      throw error;
+    }
+  },
   async findExistingEmails(emails) {
     const rows = await prisma.user.findMany({ where: { email: { in: emails } }, select: { email: true } });
     return rows.map((row) => row.email);

@@ -100,6 +100,23 @@ test("UNI: correo institucional o código UNI, ya no basta con escribir 'uni'", 
 
 const member = (email, universityCode = "") => ({ fullName: "Ana Torres", email, universityCode, phone: "987654321" });
 
+test("registro: un equipo necesita al menos un integrante con correo o código UNI", () => {
+  const team = { registrationType: "TEAM", teamName: "Innova" };
+  const external = member("ana@example.com");
+  assert.equal(teamRegistrationSchema.safeParse({ ...team, members: [external, member("luis@example.com")] }).success, false);
+  assert.equal(teamRegistrationSchema.safeParse({ ...team, members: [external, member("luis@uni.edu.pe")] }).success, true);
+  assert.equal(teamRegistrationSchema.safeParse({ ...team, members: [external, member("luis@example.com", "20231234A")] }).success, true);
+});
+
+test("registro: una postulación individual acepta exactamente una persona de cualquier universidad", () => {
+  const individual = { registrationType: "INDIVIDUAL" };
+  assert.equal(teamRegistrationSchema.safeParse({ ...individual, members: [member("ana@uni.pe")] }).success, true);
+  assert.equal(teamRegistrationSchema.safeParse({ ...individual, members: [member("ana@example.com")] }).success, true);
+  assert.equal(teamRegistrationSchema.safeParse({
+    ...individual, members: [member("ana@uni.pe"), member("luis@example.com")],
+  }).success, false);
+});
+
 test("registro: rechaza correos repetidos dentro del mismo equipo", () => {
   const data = { registrationType: "TEAM", teamName: "Innova", members: [member("a@uni.pe"), member("A@uni.pe")] };
   assert.equal(teamRegistrationSchema.safeParse(data).success, false);
@@ -121,6 +138,7 @@ function fakes({ existing = [], failAuthAt = -1, failStore = false } = {}) {
     },
   };
   let saved = null;
+  let queued = null;
   const store = {
     async findExistingEmails(emails) {
       return emails.filter((email) => existing.includes(email));
@@ -130,8 +148,13 @@ function fakes({ existing = [], failAuthAt = -1, failStore = false } = {}) {
       saved = input;
       return { teamId: "team-1" };
     },
+    async enqueueIndividual(member) {
+      if (failStore) throw new Error("db down");
+      queued = member;
+      return null;
+    },
   };
-  return { auth, store, created, deleted, get saved() { return saved; } };
+  return { auth, store, created, deleted, get saved() { return saved; }, get queued() { return queued; } };
 }
 
 const teamData = { registrationType: "TEAM", teamName: "Innova", members: [member("a@uni.pe"), member("b@gmail.com")] };
@@ -165,12 +188,14 @@ test("registro: la descripción del proyecto se guarda recortada solo en equipos
   assert.equal(f.saved.projectDescription, "Reciclaje de plástico");
 
   const individual = fakes();
-  await registerTeam(
+  const result = await registerTeam(
     { registrationType: "INDIVIDUAL", projectDescription: "No aplica", members: [member("a@uni.pe")] },
     individual.store,
     individual.auth,
   );
-  assert.equal(individual.saved.projectDescription, null);
+  assert.deepEqual(result, { ok: true, teamId: null, teamName: null });
+  assert.equal(individual.saved, null);
+  assert.equal(individual.queued.authUserId, "auth-0");
 
   const empty = fakes();
   await registerTeam({ ...teamData, projectDescription: "   " }, empty.store, empty.auth);

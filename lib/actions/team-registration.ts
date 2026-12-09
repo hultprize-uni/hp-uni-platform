@@ -1,11 +1,13 @@
 "use server";
 
 import {
+  hasUniEmail,
   teamRegistrationSchema,
-  TeamRegistrationFormValues,
+  type TeamRegistrationFormValues,
 } from "@/lib/validations/team-schema";
 import type { ActionResult } from "@/lib/actions/types";
 import { registerTeam } from "@/lib/registration/team-registration-service";
+import { requestUniVerification } from "@/lib/registration/uni-verification";
 import {
   createPostulanteAuthAdmin,
   prismaTeamRegistrationStore,
@@ -18,7 +20,7 @@ export type { ActionResult };
 // sin `prisma as any` y sin el fallback que respondía éxito sin guardar.
 export async function registerTeamAction(
   rawData: TeamRegistrationFormValues
-): Promise<ActionResult<{ teamId: string; teamName: string }>> {
+): Promise<ActionResult<{ teamId: string | null; teamName: string | null }>> {
   const validationResult = teamRegistrationSchema.safeParse(rawData);
 
   if (!validationResult.success) {
@@ -36,13 +38,24 @@ export async function registerTeamAction(
     const result = await registerTeam(data, prismaTeamRegistrationStore, createPostulanteAuthAdmin());
 
     if (result.ok) {
+      const resultData = { teamId: result.teamId, teamName: result.teamName };
+      if (data.registrationType === "INDIVIDUAL") {
+        const email = data.members[0].email;
+        let message = "Te anotaste en la lista de espera. El sistema te asignará un equipo cuando haya suficientes postulantes y un estudiante UNI verificado.";
+        if (hasUniEmail(email)) {
+          const sent = await requestUniVerification(email);
+          message = sent
+            ? "Te anotaste en la lista de espera. Revisa tu correo institucional para verificarlo."
+            : "Te anotaste en la lista de espera. Si no recibes el correo, solicita otro enlace de verificación.";
+        } else if (result.teamId) {
+          message = "Ya se formó tu equipo. Su inscripción está pendiente de revisión.";
+        }
+        return { success: true, message, data: resultData };
+      }
       return {
         success: true,
-        message:
-          data.registrationType === "TEAM"
-            ? `¡El equipo "${result.teamName}" se ha registrado exitosamente!`
-            : "¡Tu inscripción individual ha sido registrada con éxito!",
-        data: { teamId: result.teamId, teamName: result.teamName },
+        message: `¡El equipo "${result.teamName}" se ha registrado exitosamente!`,
+        data: resultData,
       };
     }
 
