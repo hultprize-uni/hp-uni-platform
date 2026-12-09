@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { Eye } from "lucide-react";
 import type { TeamRowView } from "@/lib/queries/admin-teams";
 import { formatDate } from "./format";
 import { ReviewActions } from "./review-actions";
 import { TeamMembersInline } from "./team-members-inline";
 import { TeamStatusBadge } from "./team-status-badge";
+import { secondaryClass } from "./review-styles";
 import motion from "./motion.module.css";
 
 const HEAD = "px-4 py-3 text-left text-xs font-medium text-white/50";
@@ -16,11 +18,11 @@ export function TeamTable({ teams }: { teams: TeamRowView[] }) {
         <caption className="sr-only">Equipos y personas inscritas, con las pendientes de revisión primero</caption>
         <thead className="bg-white/[0.03]">
           <tr>
-            <th scope="col" className={`${HEAD} w-[26%]`}>Equipo</th>
-            <th scope="col" className={`${HEAD} w-[27%]`}>Integrantes</th>
-            <th scope="col" className={`${HEAD} w-[19%]`}>Contacto del líder</th>
+            <th scope="col" className={`${HEAD} w-[23%]`}>Equipo</th>
+            <th scope="col" className={`${HEAD} w-[25%]`}>Integrantes</th>
+            <th scope="col" className={`${HEAD} w-[18%]`}>Contacto del líder</th>
             <th scope="col" className={`${HEAD} w-[11%]`}>Estado</th>
-            <th scope="col" className={`${HEAD} w-[17%]`}>Acciones</th>
+            <th scope="col" className={`${HEAD} w-[23%]`}>Acciones</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-white/10">
@@ -58,13 +60,23 @@ export function TeamTable({ teams }: { teams: TeamRowView[] }) {
                   <TeamStatusBadge status={team.status} />
                 </td>
                 <td className="px-4 py-4">
-                  <ReviewActions
-                    compact
-                    teamId={team.id}
-                    teamName={team.name}
-                    status={team.status}
-                    recipients={team.members.map((member) => member.email)}
-                  />
+                  <div className="flex flex-col items-start gap-2">
+                    <Link
+                      href={`/admin/inscripciones/${team.id}`}
+                      aria-label={`Ver el detalle de ${team.name}`}
+                      className={`inline-flex items-center justify-center gap-1.5 border font-medium transition-colors ${secondaryClass(true)}`}
+                    >
+                      <Eye aria-hidden="true" className="size-4" />
+                      Ver detalle
+                    </Link>
+                    <ReviewActions
+                      compact
+                      teamId={team.id}
+                      teamName={team.name}
+                      status={team.status}
+                      recipients={team.members.map((member) => member.email)}
+                    />
+                  </div>
                 </td>
               </tr>
             );
