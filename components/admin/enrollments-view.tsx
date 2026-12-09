@@ -8,6 +8,7 @@ import { EnrollmentsStats } from "./enrollments-stats";
 import { enrollmentsHref } from "./enrollments-url";
 import { TeamCard } from "./team-card";
 import { TeamTable } from "./team-table";
+import motion from "./motion.module.css";
 
 type Props = { stats: EnrollmentStats; result: TeamPage; q: string; status: TeamStatusValue | null };
 
@@ -17,7 +18,7 @@ export function EnrollmentsView({ stats, result, q, status }: Props) {
   const filtered = Boolean(q || status);
   const pendingTeams = stats.teamsByStatus.PENDIENTE;
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 pb-20 pt-10 sm:px-8 sm:pt-12">
+    <main className={`${motion.enter} mx-auto w-full max-w-6xl px-5 pb-20 pt-10 sm:px-8 sm:pt-12`}>
       <section aria-labelledby="enrollments-title">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
@@ -60,8 +61,8 @@ export function EnrollmentsView({ stats, result, q, status }: Props) {
               <TeamTable teams={result.items} />
             </div>
             <ul className="mt-3 space-y-3 lg:hidden">
-              {result.items.map((team) => (
-                <li key={team.id}>
+              {result.items.map((team, index) => (
+                <li key={team.id} style={{ "--i": index } as React.CSSProperties} className={motion.row}>
                   <TeamCard team={team} />
                 </li>
               ))}
