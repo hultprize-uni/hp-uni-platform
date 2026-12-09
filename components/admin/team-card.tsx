@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { Eye } from "lucide-react";
 import type { TeamRowView } from "@/lib/queries/admin-teams";
 import { formatDate } from "./format";
 import { ReviewActions } from "./review-actions";
 import { TeamMembersInline } from "./team-members-inline";
 import { TeamStatusBadge } from "./team-status-badge";
+import { secondaryClass } from "./review-styles";
 
 /** Postulación en pantallas estrechas: una tarjeta con lo esencial y las acciones al pie. */
 export function TeamCard({ team }: { team: TeamRowView }) {
@@ -34,8 +36,10 @@ export function TeamCard({ team }: { team: TeamRowView }) {
         />
         <Link
           href={`/admin/inscripciones/${team.id}`}
-          className="inline-flex min-h-10 items-center text-sm font-medium text-brand-pink-3 hover:text-white"
+          aria-label={`Ver el detalle de ${team.name}`}
+          className={`inline-flex items-center justify-center gap-1.5 border font-medium transition-colors ${secondaryClass()}`}
         >
+          <Eye aria-hidden="true" className="size-4" />
           Ver detalle
         </Link>
       </div>
