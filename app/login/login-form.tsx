@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Check, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { validateLoginIdentifier, type FieldErrors } from "@/lib/auth/validation";
@@ -22,9 +22,23 @@ type Props = {
   inputFocusClass: string;
   /** Muestra un ícono dentro de cada campo. */
   withIcons?: boolean;
+  passwordLabel?: string;
+  submitLabel?: string;
+  /** Añade una flecha al botón de envío. */
+  submitArrow?: boolean;
 };
 
-export function LoginForm({ identifierLabel, identifierPlaceholder, transitionMessage, buttonClass, inputFocusClass, withIcons = false }: Props) {
+export function LoginForm({
+  identifierLabel,
+  identifierPlaceholder,
+  transitionMessage,
+  buttonClass,
+  inputFocusClass,
+  withIcons = false,
+  passwordLabel = "Contraseña",
+  submitLabel = "Ingresar",
+  submitArrow = false,
+}: Props) {
   const inputClassName = `${inputBaseClass} ${inputFocusClass} ${withIcons ? "pl-11" : ""}`;
   const iconClass = "pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-white/55";
   const router = useRouter();
@@ -116,7 +130,7 @@ export function LoginForm({ identifierLabel, identifierPlaceholder, transitionMe
 
       <div className="space-y-2.5">
         <label htmlFor="password" className="text-sm font-medium text-white/85">
-          Contraseña
+          {passwordLabel}
         </label>
         <div className="relative">
           {withIcons && <Lock aria-hidden="true" className={iconClass} />}
@@ -177,7 +191,8 @@ export function LoginForm({ identifierLabel, identifierPlaceholder, transitionMe
         ) : (
           isSubmitting && <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
         )}
-        {signedIn ? "Listo" : isSubmitting ? "Verificando..." : "Ingresar"}
+        {signedIn ? "Listo" : isSubmitting ? "Verificando..." : submitLabel}
+        {submitArrow && !isSubmitting && !signedIn && <ArrowRight aria-hidden="true" className="size-4" />}
       </Button>
       {signedIn && <SessionOverlay message={transitionMessage} />}
     </form>

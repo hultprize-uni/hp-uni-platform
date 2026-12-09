@@ -5,8 +5,10 @@ import { Pause, Play } from "lucide-react";
 import { drawMosaic, TRANSITION_TOTAL_MS } from "./mosaic-canvas";
 import styles from "./participant.module.css";
 
-/** Fotos del evento. `focus` es el punto horizontal (0 a 1) que debe permanecer visible al recortar. */
-const PHOTOS = [
+/** `focus` es el punto horizontal (0 a 1) que debe permanecer visible al recortar. */
+export type MosaicPhoto = { src: string; alt: string; focus: number; caption: string };
+
+const PARTICIPANT_PHOTOS: MosaicPhoto[] = [
   { src: "/fotos/DSC05426.webp", alt: "Tres participantes sonríen sentados en el auditorio", focus: 0.47, caption: "Aquí empieza tu equipo." },
   { src: "/fotos/proyecto-3.webp", alt: "Una participante presenta su propuesta ante el público", focus: 0.53, caption: "Tu idea merece escucharse." },
   { src: "/fotos/hero-3.webp", alt: "La comunidad celebra reunida frente al escenario de la UNI", focus: 0.5, caption: "Toda una comunidad contigo." },
@@ -22,7 +24,14 @@ const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
  * Fotos del evento sobre la cuadrícula de la landing. El borde que toca el formulario se deshace en celdas y cada
  * foto nueva se arma celda por celda desde ese borde.
  */
-export function PhotoMosaic() {
+export function PhotoMosaic({
+  photos = PARTICIPANT_PHOTOS,
+  label = "Fotos de la comunidad Hult Prize at UNI",
+}: {
+  /** Debe ser una referencia estable: el lienzo la lee al montarse. */
+  photos?: MosaicPhoto[];
+  label?: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [slide, setSlide] = useState({ current: 0, previous: -1 });
   const [paused, setPaused] = useState(false);
@@ -50,9 +59,9 @@ export function PhotoMosaic() {
 
   useEffect(() => {
     if (!rotating || prefersReducedMotion()) return;
-    const timer = setTimeout(() => show((slide.current + 1) % PHOTOS.length), HOLD_MS);
+    const timer = setTimeout(() => show((slide.current + 1) % photos.length), HOLD_MS);
     return () => clearTimeout(timer);
-  }, [slide, rotating, show]);
+  }, [slide, rotating, show, photos]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -70,14 +79,14 @@ export function PhotoMosaic() {
     let height = 0;
     let wide = false;
 
-    const images = PHOTOS.map(() => new window.Image());
+    const images = photos.map(() => new window.Image());
     // Cada foto se descarga cuando está por mostrarse.
     const load = (index: number) => {
       const image = images[index];
       if (image.getAttribute("src")) return;
       image.decoding = "async";
       image.onload = () => redrawRef.current();
-      image.src = PHOTOS[index].src;
+      image.src = photos[index].src;
     };
 
     const render = (now: number) => {
@@ -93,13 +102,13 @@ export function PhotoMosaic() {
         slideClock = clock;
       }
       if (!ready) return;
-      load((current + 1) % PHOTOS.length);
+      load((current + 1) % photos.length);
       drawMosaic(context, {
         width,
         height,
         wide,
-        current: { image: images[current], focus: PHOTOS[current].focus },
-        previous: previous >= 0 ? { image: images[previous], focus: PHOTOS[previous].focus } : null,
+        current: { image: images[current], focus: photos[current].focus },
+        previous: previous >= 0 ? { image: images[previous], focus: photos[previous].focus } : null,
         since: reduced ? TRANSITION_TOTAL_MS : now - startedAt,
         drift: reduced ? 0 : clock - slideClock,
         clock,
@@ -143,33 +152,33 @@ export function PhotoMosaic() {
       window.removeEventListener("pointermove", track);
       redrawRef.current = () => {};
     };
-  }, []);
+  }, [photos]);
 
   return (
     <div
       role="region"
       aria-roledescription="carrusel"
-      aria-label="Fotos de la comunidad Hult Prize at UNI"
+      aria-label={label}
       className="absolute inset-0"
       onFocus={(event) => setFocused(event.target.matches(":focus-visible"))}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
     >
-      <canvas ref={canvasRef} role="img" aria-label={PHOTOS[slide.current].alt} className="absolute inset-0 size-full" />
+      <canvas ref={canvasRef} role="img" aria-label={photos[slide.current].alt} className="absolute inset-0 size-full" />
       <div className="absolute inset-x-0 bottom-10 flex flex-col items-end px-5 sm:px-8 lg:bottom-0 lg:px-12 lg:pb-10">
         <div aria-live={rotating ? "off" : "polite"}>
           <p key={slide.current} className={`${styles.caption} max-w-[15ch] text-balance text-right text-2xl font-bold leading-[1.08] tracking-tight sm:text-3xl lg:text-5xl xl:text-6xl`}>
-            {PHOTOS[slide.current].caption}
+            {photos[slide.current].caption}
           </p>
         </div>
         <div className="mt-2 flex items-center lg:mt-5">
-          {PHOTOS.map((photo, index) => (
+          {photos.map((photo, index) => (
             <button
               key={photo.src}
               type="button"
               onClick={() => show(index)}
-              aria-label={`Mostrar foto ${index + 1} de ${PHOTOS.length}`}
+              aria-label={`Mostrar foto ${index + 1} de ${photos.length}`}
               aria-pressed={slide.current === index}
               className="group flex h-10 w-8 items-center justify-center"
             >

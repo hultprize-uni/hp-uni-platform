@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LoginRoute, type LoginSearchParams } from "../login-route";
 
 export const metadata: Metadata = {
-  title: "Panel administrativo | Hult Prize at UNI",
+  title: "Panel de directiva | Hult Prize at UNI",
   robots: { index: false, follow: false },
 };
 
