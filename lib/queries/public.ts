@@ -1,6 +1,8 @@
 import "server-only";
 import { prisma } from "../prisma.ts";
-import { HOME_CONTENT_KEY } from "../cms/keys.ts";
+import { BOOTCAMP_CONTENT_KEY, HOME_CONTENT_KEY } from "../cms/keys.ts";
+import { bootcampDetailsSchema, emptyBootcampDetails } from "../cms/bootcamp.ts";
+import { BOOTCAMP_SESSIONS, FINAL_STAGES } from "../competition-program.ts";
 import { homeContentSchema, type HomeContent } from "../validations/cms-schema.ts";
 
 // Contratos de lectura del contenido público administrado desde el CMS (RF-06, RF-07 a RF-15, RF-34 a RF-36).
@@ -38,6 +40,21 @@ export async function listTimelineEvents(): Promise<TimelineEventView[]> {
     isBootcamp: row.isBootcamp,
     order: row.order,
   }));
+}
+
+export async function listAdditionalTimelineEvents(): Promise<TimelineEventView[]> {
+  const events = await listTimelineEvents();
+  return events.filter((event) => {
+    const title = event.title.trim().toLocaleLowerCase('es-PE');
+    const date = event.date.slice(0, 10);
+    const program = event.isBootcamp ? BOOTCAMP_SESSIONS : FINAL_STAGES;
+    return !program.some((item) => {
+      if (item.date !== date) return false;
+      if (item.title.toLocaleLowerCase('es-PE') === title) return true;
+      const label = item.label.toLocaleLowerCase('es-PE');
+      return event.isBootcamp && (title === label || title.startsWith(label + ':'));
+    });
+  });
 }
 
 /** RF-12 a RF-15: sponsors y aliados en el orden definido en el CMS. */
@@ -103,4 +120,16 @@ export async function getHomeContent(): Promise<HomeContent | null> {
   const row = await prisma.siteContent.findUnique({ where: { key: HOME_CONTENT_KEY }, select: { value: true } });
   const parsed = homeContentSchema.safeParse(row?.value);
   return parsed.success ? parsed.data : null;
+}
+
+export async function getBootcampDetails() {
+  const row = await prisma.siteContent.findUnique({
+    where: { key: BOOTCAMP_CONTENT_KEY },
+    select: { value: true, updatedAt: true },
+  });
+  const parsed = bootcampDetailsSchema.safeParse(row?.value);
+  return {
+    details: parsed.success ? parsed.data : emptyBootcampDetails,
+    version: row?.updatedAt.toISOString() ?? '',
+  };
 }

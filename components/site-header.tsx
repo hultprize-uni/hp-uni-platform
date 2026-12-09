@@ -21,10 +21,10 @@ export function SiteHeader({ registrationHref = REGISTRATION_URL }: { registrati
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
         <Link href="/#inicio" aria-label="Hult Prize at UNI 2027 — Inicio" className="flex shrink-0 items-center gap-3">
           <Image
-            src="/logos/ef-hult-uni-degradado.png"
+            src="/logos/ef-hult-uni-monocromo.png"
             alt="Hult Prize at UNI 2027"
-            width={381}
-            height={258}
+            width={387}
+            height={261}
             priority
             className="h-14 w-auto object-contain"
           /><span aria-hidden="true" className="border-l border-white/20 pl-3 text-sm font-semibold leading-tight text-white">Hult Prize<span className="mt-1 block text-xs font-medium tracking-widest text-brand-pink-3">AT UNI</span></span>
@@ -68,10 +68,10 @@ export function SiteHeader({ registrationHref = REGISTRATION_URL }: { registrati
               <SheetHeader>
                 <SheetTitle className="text-left text-white">
                   <Image
-                    src="/logos/ef-hult-uni-degradado.png"
+                    src="/logos/ef-hult-uni-monocromo.png"
                     alt="Hult Prize at UNI 2027"
-                    width={381}
-                    height={258}
+                    width={387}
+                    height={261}
                     className="h-14 w-auto object-contain"
                     loading="lazy"
                   />

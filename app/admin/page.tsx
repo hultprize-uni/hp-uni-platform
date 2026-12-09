@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { requireRole } from "@/lib/auth/session";
 
 export default async function AdminPage() {
@@ -11,6 +12,9 @@ export default async function AdminPage() {
         <p className="text-sm text-muted-foreground">
           Página de prueba de acceso. El contenido real llegará con el CMS.
         </p>
+        <Link href="/admin/bootcamp" className="mt-4 inline-flex min-h-11 items-center border border-border px-4 text-sm font-semibold hover:bg-muted">
+          Editar ponentes e inscripción del Bootcamp
+        </Link>
       </div>
     </main>
   );

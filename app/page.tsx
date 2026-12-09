@@ -13,14 +13,36 @@ import { SiteFooter } from '@/components/site-footer'
 import { TeamSection } from '@/components/team-section'
 import { PartnersSection } from '@/components/partners-section'
 import { WelcomeSection } from '@/components/welcome-section'
-import { getHomeContent, listPartners, listTimelineEvents } from '@/lib/queries/public'
+import { BOOTCAMP_END, BOOTCAMP_START, FINAL_STAGES } from '@/lib/competition-program'
+import { getHomeContent, listAdditionalTimelineEvents, listPartners, type TimelineEventView } from '@/lib/queries/public'
 import { getRegistrationHref } from '@/lib/public-content'
+
+const programHighlights: TimelineEventView[] = [
+  {
+    id: 'programa-bootcamp',
+    title: 'Bootcamp de emprendimiento',
+    description: 'Ocho webinars para desarrollar tu propuesta y preparar el pitch.',
+    date: BOOTCAMP_START,
+    endDate: BOOTCAMP_END,
+    isBootcamp: true,
+    order: 0,
+  },
+  ...FINAL_STAGES.map((stage, index) => ({
+    id: `programa-${stage.date}`,
+    title: stage.title,
+    description: 'Fase final de Hult Prize at UNI.',
+    date: stage.date,
+    endDate: null,
+    isBootcamp: false,
+    order: index + 1,
+  })),
+]
 
 export default async function Page() {
   await connection()
   const [home, events, partners] = await Promise.all([
     getHomeContent(),
-    listTimelineEvents(),
+    listAdditionalTimelineEvents(),
     listPartners(),
   ])
   const registrationHref = getRegistrationHref(home)
@@ -36,7 +58,7 @@ export default async function Page() {
         <AboutSection description={home?.aboutText} />
         <GallerySection />
         <WinnersSection />
-        <StagesSection events={events} />
+        <StagesSection events={[...programHighlights, ...events]} />
         <RequirementsSection registrationHref={registrationHref} />
         <MatchmakingSection />
         <TeamSection />

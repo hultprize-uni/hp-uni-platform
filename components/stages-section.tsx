@@ -31,13 +31,13 @@ export function StagesSection({ events, detailed = false }: {
   return (
     <section id="cronograma" className="bg-brand-navy/25 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <SectionHeading title="Tu camino a la final." />
+        <SectionHeading title={detailed ? 'Otros hitos' : 'Tu camino a la final.'} />
         {events.length > 0 ? (
           <ol className="journey-track relative mt-8 grid gap-8 border-l border-white/20 pl-6 md:grid-cols-2 md:border-l-0 md:pl-0 xl:grid-cols-4">
             {events.map(event => (
               <li
                 key={event.id}
-                id={event.id === firstBootcamp?.id ? 'bootcamp' : undefined}
+                id={!detailed && event.id === firstBootcamp?.id ? 'bootcamp' : undefined}
                 className="interactive-card stage-card relative min-w-0 scroll-mt-24 text-center md:border-t md:border-white/20 md:pt-7"
               >
                 <span className="absolute -left-[29px] top-1 size-2.5 rounded-full bg-brand-pink md:-top-1.5 md:left-0" aria-hidden="true" />
@@ -62,19 +62,21 @@ export function StagesSection({ events, detailed = false }: {
         ) : (
           <p className="mt-6 text-center text-white/65">El cronograma se publicará cuando se confirmen las fechas.</p>
         )}
-        {detailed && !firstBootcamp && (
-          <p id="bootcamp" className="mt-6 scroll-mt-24 text-center text-white/65">Las fechas del Bootcamp se anunciarán próximamente.</p>
+        {!detailed && (
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <Link href="/cronograma" className="inline-flex min-h-12 items-center border border-white/25 px-5 text-sm font-medium text-white hover:bg-white/5">
+              Ver cronograma completo
+            </Link>
+            <Link href="/bootcamp" className="inline-flex min-h-12 items-center border border-brand-pink/60 px-5 text-sm font-medium text-white hover:bg-brand-pink/15">
+              Ver Bootcamp
+            </Link>
+          </div>
         )}
         {!detailed && (
-          <Link href="/cronograma" className="mx-auto mt-9 flex min-h-12 w-fit items-center justify-center rounded-md border border-white/25 px-5 text-sm font-medium text-white hover:bg-white/5">
-            Ver cronograma completo
-          </Link>
-        )}
-        {!detailed && (
-          <dialog ref={dialog} aria-labelledby="event-title" className="m-auto w-[calc(100%-2.5rem)] max-w-lg rounded-lg border border-white/20 bg-[#201d2e] p-7 text-white backdrop:bg-black/70">
+          <dialog ref={dialog} aria-labelledby="event-title" className="m-auto w-[calc(100%-2.5rem)] max-w-lg border border-white/20 bg-[#201d2e] p-7 text-white backdrop:bg-black/70">
             <div className="flex items-start justify-between gap-4">
               <h2 id="event-title" className="min-w-0 break-words text-2xl font-semibold">{selected?.title}</h2>
-              <button type="button" onClick={() => dialog.current?.close()} aria-label="Cerrar detalles del evento" className="flex size-11 shrink-0 items-center justify-center rounded border border-white/20">
+              <button type="button" onClick={() => dialog.current?.close()} aria-label="Cerrar detalles del evento" className="flex size-11 shrink-0 items-center justify-center border border-white/20">
                 <X className="size-5" />
               </button>
             </div>

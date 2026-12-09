@@ -6,17 +6,17 @@ import { SectionHeading } from '@/components/section-heading'
 
 const REQUIREMENTS = [
   {
-    photo: 'DSC05426', alt: 'Participantes reunidos en la UNI',
+    photo: '/fotos/DSC05426.webp', alt: 'Participantes reunidos en la UNI',
     title: 'Equipos de 1 a 4 personas',
     body: 'Participa solo o con hasta tres personas más.',
   },
   {
-    photo: 'hero-4', alt: 'Estudiantes en el auditorio de la UNI',
+    photo: '/fotos/hero-4.webp', alt: 'Estudiantes en el auditorio de la UNI',
     title: 'Mínimo 1 estudiante UNI',
     body: 'Al menos una persona matriculada en la UNI.',
   },
   {
-    photo: 'DSC05401', alt: 'Presentación de una solución para reducir residuos',
+    photo: '/fotos/DSC05401.webp', alt: 'Presentación de una solución para reducir residuos',
     title: 'Alineado con los ODS',
     body: 'Una propuesta que aporte a los Objetivos de Desarrollo Sostenible.',
   },
@@ -39,7 +39,7 @@ export function RequirementsSection({ registrationHref }: { registrationHref: st
               className="interactive-card flex flex-col items-center text-center rounded-lg border border-white/10 bg-white/[0.03] p-7"
             >
               <div className="flex w-full justify-center">
-                <div className="photo-reveal relative aspect-[4/3] w-full max-w-sm overflow-hidden rounded-md"><Image src={`/fotos/${req.photo}.webp`} alt={req.alt} fill sizes="(max-width: 767px) 85vw, 360px" className="object-cover" /></div>
+                <div className="photo-reveal relative aspect-[4/3] w-full max-w-sm overflow-hidden rounded-md"><Image src={req.photo} alt={req.alt} fill sizes="(max-width: 767px) 85vw, 360px" className="object-cover" /></div>
               </div>
               <h3 className="mt-5 text-lg font-semibold text-white">
                 {req.title}

@@ -5,7 +5,7 @@ import type { PartnerView } from '@/lib/queries/public'
 
 function PartnerList({ partners }: { partners: PartnerView[] }) {
   return (
-    <ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4">
+    <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-5">
       {partners.map(partner => {
         const website = httpsUrl(partner.websiteUrl)
         const remoteLogo = httpsUrl(partner.logoUrl)
@@ -14,7 +14,7 @@ function PartnerList({ partners }: { partners: PartnerView[] }) {
           : remoteLogo
         const card = (
           <>
-            {logo && (
+            {logo && <div className="partner-logo flex size-36 items-center justify-center rounded-full p-5 sm:size-40">
               <Image
                 src={logo}
                 alt=""
@@ -22,21 +22,21 @@ function PartnerList({ partners }: { partners: PartnerView[] }) {
                 height={80}
                 loading="lazy"
                 unoptimized={Boolean(remoteLogo)}
-                className="mx-auto h-20 w-44 object-contain"
+                className="size-full object-contain"
               />
-            )}
-            <span className="block break-words text-sm font-medium text-white/85">{partner.name}</span>
+            </div>}
+            <span className="mx-auto block max-w-full break-words text-sm font-semibold text-white sm:text-base">{partner.name}</span>
           </>
         )
 
         return (
-          <li key={partner.id} className="min-w-0 rounded-md border border-white/10 p-4 text-center">
+          <li key={partner.id} className="min-w-0 text-center">
             {website ? (
-              <a href={website} target="_blank" rel="noopener noreferrer" className="grid h-full place-content-center gap-3 hover:underline">
+              <a href={website} target="_blank" rel="noopener noreferrer" className="partner-card mx-auto flex size-fit max-w-full flex-col items-center gap-4 rounded-3xl p-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">
                 {card}
                 <span className="sr-only"> (abre en una pestaña nueva)</span>
               </a>
-            ) : <div className="grid h-full place-content-center gap-3">{card}</div>}
+            ) : <div className="partner-card mx-auto flex size-fit max-w-full flex-col items-center gap-4 p-2">{card}</div>}
           </li>
         )
       })}
@@ -63,21 +63,25 @@ export function PartnersSection({ partners }: { partners: PartnerView[] }) {
     <section id="aliados" aria-label="Aliados" className="sponsors-spotlight relative isolate scroll-mt-16 border-y border-white/10 py-12 sm:py-16">
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         <SectionHeading title="Aliados" />
-        <div id="patrocinadores" className="mt-8 scroll-mt-24">
-          <h3 className="text-xl font-semibold text-white sm:text-2xl">Patrocinadores</h3>
-          {Array.from(sponsorGroups, ([category, sponsors]) => (
-            <div key={category === null ? 'uncategorized' : `category:${category}`} className="mt-5">
-              {category && <h4 className="break-words text-base font-semibold text-white/80">{category}</h4>}
-              <PartnerList partners={sponsors} />
+        <div id="patrocinadores" className="partners-sponsors mt-8 scroll-mt-24">
+          <h3 className="text-xl font-semibold text-brand-pink-3 sm:text-2xl">Patrocinadores</h3>
+          {sponsorGroups.size > 0 && (
+            <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-5">
+              {Array.from(sponsorGroups, ([category, sponsors]) => (
+                <div key={category === null ? 'uncategorized' : `category:${category}`}>
+                  {category && <h4 className="break-words text-center text-base font-semibold text-white/80">{category}</h4>}
+                  <PartnerList partners={sponsors} />
+                </div>
+              ))}
             </div>
-          ))}
+          )}
           {sponsorGroups.size === 0 && (
             <p className="mt-4 text-white/65">Los patrocinadores se anunciarán cuando la organización confirme su participación.</p>
           )}
         </div>
         {communities.length > 0 && (
-          <div className="mt-8">
-            <h3 className="text-xl font-semibold text-white sm:text-2xl">Comunidades aliadas</h3>
+          <div className="partners-communities mt-10">
+            <h3 className="text-xl font-semibold text-brand-cyan sm:text-2xl">Comunidades aliadas</h3>
             <PartnerList partners={communities} />
           </div>
         )}
