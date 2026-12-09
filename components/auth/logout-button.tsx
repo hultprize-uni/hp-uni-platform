@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/app/logout/actions";
 
-export function LogoutButton() {
+type Props = { variant?: "default" | "outline" | "ghost"; className?: string };
+
+export function LogoutButton({ variant = "default", className }: Props = {}) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
@@ -22,7 +24,7 @@ export function LogoutButton() {
         setError("No pudimos cerrar la sesión. Inténtalo de nuevo.");
       } finally { setPending(false); }
     }} className="space-y-2">
-      <Button type="submit" disabled={pending}>{pending ? "Cerrando sesión..." : "Cerrar sesión"}</Button>
+      <Button type="submit" variant={variant} className={className} disabled={pending}>{pending ? "Cerrando sesión..." : "Cerrar sesión"}</Button>
       <p aria-live="polite" className="text-sm text-destructive">{error}</p>
     </form>
   );
