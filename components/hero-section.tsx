@@ -6,7 +6,7 @@ import { ArrowRight, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Countdown } from '@/components/countdown'
 import { REGISTRATION_CLOSE_ISO, REGISTRATION_CLOSE_LABEL } from '@/lib/site-config'
-import { REGISTRATION_URL } from '@/lib/public-content'
+import type { HomeContent } from '@/lib/validations/cms-schema'
 
 const HERO_IMAGES = [
   { src: '/fotos/hero-3.webp', alt: 'Participantes de un evento en la UNI saludan juntos frente al escenario', caption: 'Aquí empieza tu equipo.' },
@@ -15,7 +15,10 @@ const HERO_IMAGES = [
   { src: '/fotos/hero-1.webp', alt: 'La comunidad reunida frente al escenario de la UNI', caption: 'Una comunidad. Muchas posibilidades.' },
 ]
 
-export function HeroSection() {
+export function HeroSection({ content, registrationHref }: {
+  content: HomeContent | null
+  registrationHref: string | null
+}) {
   const [activeImage, setActiveImage] = useState(0)
   return <section id="inicio" className="relative overflow-hidden bg-brand-ink pb-8 pt-24 sm:pb-10 sm:pt-24">
       <div aria-hidden="true" className="hero-campus"><Image src="/campus/uni-edificio-principal.png" alt="" fill sizes="(max-width: 1023px) 100vw, 85vw" className="hero-campus-photo" /></div>
@@ -40,10 +43,10 @@ export function HeroSection() {
       />
 
     <div className="relative mx-auto max-w-7xl px-5 sm:px-8"><div className="grid items-center gap-7 lg:grid-cols-2 lg:gap-10">
-      <div><h1 className="w-full text-center text-pretty text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl xl:text-6xl">Tu idea. Tu equipo. <span className="inline-block text-brand-pink">Tu impacto.</span></h1>
-        <p className="mx-auto mt-5 max-w-xl text-center text-pretty text-base leading-relaxed text-white/75 sm:text-lg">Emprende desde la UNI. Encuentra equipo y transforma una idea en impacto.</p>
-        <div className="mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row sm:flex-wrap"><Button render={<Link href={REGISTRATION_URL} />} nativeButton={false} size="lg" className="min-h-16 w-full sm:w-auto sm:min-w-60 bg-brand-pink px-9 text-lg font-semibold text-brand-ink hover:bg-brand-pink-2">Quiero participar<ArrowRight className="size-5" aria-hidden="true" /></Button><Button render={<Link href="/#matchmaking" />} nativeButton={false} size="lg" variant="outline" className="min-h-16 w-full sm:w-auto sm:min-w-60 border-white/25 bg-transparent px-9 text-lg text-white hover:bg-white/10"><Users className="size-5" aria-hidden="true" />Busco equipo</Button></div>
-        {REGISTRATION_CLOSE_ISO && <div className="mt-6 border-t border-white/15 pt-5"><p className="text-sm font-semibold text-brand-pink-3">Cierre de inscripciones</p><p className="mt-1 text-sm text-white/80">{REGISTRATION_CLOSE_LABEL} · hora de Perú</p><div className="mt-3"><Countdown targetIso={REGISTRATION_CLOSE_ISO} /></div></div>}
+      <div><h1 className="w-full text-center text-pretty text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl xl:text-6xl">{content ? content.heroTitle : <>Tu idea. Tu equipo. <span className="inline-block text-brand-pink">Tu impacto.</span></>}</h1>
+        <p className="mx-auto mt-5 max-w-xl text-center text-pretty text-base leading-relaxed text-white/75 sm:text-lg">{content?.heroSubtitle ?? 'Emprende desde la UNI. Encuentra equipo y transforma una idea en impacto.'}</p>
+        <div className="mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row sm:flex-wrap">{registrationHref && <Button render={<Link href={registrationHref} />} nativeButton={false} size="lg" className="min-h-16 w-full sm:w-auto sm:min-w-60 bg-brand-pink px-9 text-lg font-semibold text-brand-ink hover:bg-brand-pink-2">{content?.ctaLabel ?? 'Quiero participar'}<ArrowRight className="size-5" aria-hidden="true" /></Button>}<Button render={<Link href="/#matchmaking" />} nativeButton={false} size="lg" variant="outline" className="min-h-16 w-full sm:w-auto sm:min-w-60 border-white/25 bg-transparent px-9 text-lg text-white hover:bg-white/10"><Users className="size-5" aria-hidden="true" />Busco equipo</Button></div>
+        {registrationHref && REGISTRATION_CLOSE_ISO && <div className="mt-6 border-t border-white/15 pt-5"><p className="text-sm font-semibold text-brand-pink-3">Cierre de inscripciones</p><p className="mt-1 text-sm text-white/80">{REGISTRATION_CLOSE_LABEL} · hora de Perú</p><div className="mt-3"><Countdown targetIso={REGISTRATION_CLOSE_ISO} /></div></div>}
       </div>
       <div role="region" aria-roledescription="carrusel" aria-label="Imágenes de la comunidad Hult Prize at UNI" className="relative isolate aspect-[4/3] overflow-hidden rounded-lg border border-white/15 bg-[#201d2e] lg:aspect-[4/3]">
         {HERO_IMAGES.map((image, index) => <Image key={image.src} src={image.src} alt={image.alt} fill aria-hidden={activeImage !== index} priority={index === 0} sizes="(max-width: 1023px) 95vw, 50vw" className={`hero-slide object-cover ${activeImage === index ? 'is-active z-10 opacity-100' : 'z-0 opacity-0'}`} />)}

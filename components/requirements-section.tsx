@@ -3,7 +3,6 @@ import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SectionHeading } from '@/components/section-heading'
-import { REGISTRATION_URL } from '@/lib/public-content'
 
 const REQUIREMENTS = [
   {
@@ -23,7 +22,7 @@ const REQUIREMENTS = [
   },
 ]
 
-export function RequirementsSection() {
+export function RequirementsSection({ registrationHref }: { registrationHref: string | null }) {
   return (
     <section id="requisitos" className="bg-brand-navy/25 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-8">
@@ -52,12 +51,12 @@ export function RequirementsSection() {
           ))}
         </div>
 
-        <div className="mt-8 flex flex-col items-center gap-5 text-center rounded-lg border border-brand-pink/30 bg-brand-pink/10 p-7">
+        {registrationHref && <div className="mt-8 flex flex-col items-center gap-5 text-center rounded-lg border border-brand-pink/30 bg-brand-pink/10 p-7">
           <p className="text-lg font-medium text-white">
             ¿Listo para empezar?
           </p>
           <Button
-            render={<Link href={REGISTRATION_URL} />}
+            render={<Link href={registrationHref} />}
             nativeButton={false}
             size="lg"
             className="min-h-16 w-full max-w-sm shrink-0 bg-brand-pink px-10 py-4 text-lg font-bold text-brand-ink hover:bg-brand-pink-2"
@@ -65,7 +64,7 @@ export function RequirementsSection() {
             Inscribir Equipo
             <ArrowRight className="size-5" aria-hidden="true" />
           </Button>
-        </div>
+        </div>}
       </div>
     </section>
   )

@@ -15,7 +15,7 @@ import {
 import { REGISTRATION_URL } from '@/lib/public-content'
 import { NAV_LINKS } from '@/lib/site-config'
 
-export function SiteHeader() {
+export function SiteHeader({ registrationHref = REGISTRATION_URL }: { registrationHref?: string | null }) {
   return (
     <header className="fixed top-0 left-0 z-50 w-full border-b border-white/10 bg-[#191919]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
@@ -42,7 +42,7 @@ export function SiteHeader() {
                 </a>
               </li>
             ))}
-            <li><Button render={<Link href={REGISTRATION_URL} />} nativeButton={false} className="ml-3 min-h-12 min-w-40 bg-brand-pink px-7 text-base font-semibold text-brand-ink hover:bg-brand-pink-2">Inscríbete</Button></li>
+            {registrationHref && <li><Button render={<Link href={registrationHref} />} nativeButton={false} className="ml-3 min-h-12 min-w-40 bg-brand-pink px-7 text-base font-semibold text-brand-ink hover:bg-brand-pink-2">Inscríbete</Button></li>}
           </ul>
         </nav>
 
@@ -96,12 +96,12 @@ export function SiteHeader() {
                   ))}
                 </ul>
               </nav>
-              <div className="mt-auto flex flex-col gap-3 p-4">
+              {registrationHref && <div className="mt-auto flex flex-col gap-3 p-4">
                 <Button
                   render={
                     <SheetClose
                       nativeButton={false}
-                      render={<Link href={REGISTRATION_URL} />}
+                      render={<Link href={registrationHref} />}
                     />
                   }
                   nativeButton={false}
@@ -109,7 +109,7 @@ export function SiteHeader() {
                 >
                   Inscríbete aquí
                 </Button>
-              </div>
+              </div>}
             </SheetContent>
           </Sheet>
         </div>

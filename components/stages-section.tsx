@@ -1,25 +1,92 @@
 'use client'
-import Image from 'next/image'
+
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { SectionHeading } from '@/components/section-heading'
-import { LOCAL_PHASES } from '@/lib/site-config'
+import type { TimelineEventView } from '@/lib/queries/public'
 
-export function StagesSection({ detailed = false }: { detailed?: boolean }) {
+// CMS calendar dates are stored as UTC ISO dates.
+const dateFormat = new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZone: 'UTC' })
+
+function eventDates(event: TimelineEventView) {
+  const start = new Date(event.date)
+  const end = event.endDate ? new Date(event.endDate) : start
+  return dateFormat.formatRange(start, end)
+}
+
+export function StagesSection({ events, detailed = false }: {
+  events: TimelineEventView[]
+  detailed?: boolean
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [selected, setSelected] = useState<(typeof LOCAL_PHASES)[number]>(LOCAL_PHASES[0])
-  function showPhase(phase: (typeof LOCAL_PHASES)[number]) { setSelected(phase); dialog.current?.showModal() }
-  return <section id="cronograma" className="bg-brand-navy/25 py-12 sm:py-16"><div className="mx-auto max-w-7xl px-5 sm:px-8">
-    <SectionHeading title="Tu camino a la final." description="Cuatro etapas. Fechas por confirmar." />
-    <ol className="journey-track relative mt-8 grid gap-8 border-l border-white/20 pl-6 md:grid-cols-2 md:border-l-0 md:pl-0 xl:grid-cols-4">{LOCAL_PHASES.map((phase, index) => <li key={phase.key} className="interactive-card stage-card relative min-w-0 text-center md:border-t md:border-white/20 md:pt-7">
-      <span className="absolute -left-[29px] top-1 size-2.5 rounded-full bg-brand-pink md:-top-1.5 md:left-0" aria-hidden="true" />
-      <p className="text-sm font-medium text-brand-pink-3">0{index + 1}<span className="ml-3 text-white/55">{phase.dateRange}</span></p>
-      <div className="photo-reveal relative mt-5 aspect-[16/10] overflow-hidden rounded-md border border-white/10 bg-brand-ink"><Image src={phase.image} alt="" fill sizes="(max-width: 767px) 90vw, (max-width: 1279px) 45vw, 25vw" className="object-cover" /></div>
-      <h3 className="mt-5 text-xl font-semibold text-white">{phase.title}</h3><p className="mt-3 text-sm leading-relaxed text-white/65">{phase.body}</p>
-      {detailed ? <p className="mt-4 text-sm leading-relaxed text-white/65">{phase.details}</p> : <button type="button" onClick={() => showPhase(phase)} className="mt-3 min-h-11 text-sm font-medium text-brand-pink-3 hover:text-white">Ver detalles de {phase.phase.toLowerCase()}</button>}
-    </li>)}</ol>
-    {!detailed && <Link href="/cronograma" className="mx-auto mt-9 flex min-h-12 w-fit items-center justify-center rounded-md border border-white/25 px-5 text-sm font-medium text-white hover:bg-white/5">Ver cronograma completo</Link>}
-    <dialog ref={dialog} aria-labelledby="phase-title" className="m-auto w-[calc(100%-2.5rem)] max-w-lg rounded-lg border border-white/20 bg-[#201d2e] p-7 text-white backdrop:bg-black/70"><div className="flex items-start justify-between gap-4"><h2 id="phase-title" className="text-2xl font-semibold">{selected.title}</h2><button type="button" onClick={() => dialog.current?.close()} aria-label="Cerrar detalles de la etapa" className="flex size-11 shrink-0 items-center justify-center rounded border border-white/20"><X className="size-5" /></button></div><p className="mt-4 text-sm text-brand-pink-3">{selected.phase} · {selected.dateRange}</p><p className="mt-4 leading-relaxed text-white/75">{selected.details}</p></dialog>
-  </div></section>
+  const [selected, setSelected] = useState<TimelineEventView | null>(null)
+  const firstBootcamp = events.find(event => event.isBootcamp)
+
+  function showEvent(event: TimelineEventView) {
+    setSelected(event)
+    dialog.current?.showModal()
+  }
+
+  return (
+    <section id="cronograma" className="bg-brand-navy/25 py-12 sm:py-16">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <SectionHeading title="Tu camino a la final." />
+        {events.length > 0 ? (
+          <ol className="journey-track relative mt-8 grid gap-8 border-l border-white/20 pl-6 md:grid-cols-2 md:border-l-0 md:pl-0 xl:grid-cols-4">
+            {events.map(event => (
+              <li
+                key={event.id}
+                id={event.id === firstBootcamp?.id ? 'bootcamp' : undefined}
+                className="interactive-card stage-card relative min-w-0 scroll-mt-24 text-center md:border-t md:border-white/20 md:pt-7"
+              >
+                <span className="absolute -left-[29px] top-1 size-2.5 rounded-full bg-brand-pink md:-top-1.5 md:left-0" aria-hidden="true" />
+                <p className="text-sm font-medium text-brand-pink-3">{eventDates(event)}</p>
+                <h3 className="mt-3 text-xl font-semibold text-white">{event.title}</h3>
+                {event.isBootcamp && <p className="mt-1 text-sm text-white/65">Bootcamp</p>}
+                {detailed ? (
+                  <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-white/65">{event.description}</p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => showEvent(event)}
+                    aria-label={`Ver detalles: ${event.title}`}
+                    className="mt-3 min-h-11 text-sm font-medium text-brand-pink-3 hover:text-white"
+                  >
+                    Ver detalles
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-6 text-center text-white/65">El cronograma se publicará cuando se confirmen las fechas.</p>
+        )}
+        {detailed && !firstBootcamp && (
+          <p id="bootcamp" className="mt-6 scroll-mt-24 text-center text-white/65">Las fechas del Bootcamp se anunciarán próximamente.</p>
+        )}
+        {!detailed && (
+          <Link href="/cronograma" className="mx-auto mt-9 flex min-h-12 w-fit items-center justify-center rounded-md border border-white/25 px-5 text-sm font-medium text-white hover:bg-white/5">
+            Ver cronograma completo
+          </Link>
+        )}
+        {!detailed && (
+          <dialog ref={dialog} aria-labelledby="event-title" className="m-auto w-[calc(100%-2.5rem)] max-w-lg rounded-lg border border-white/20 bg-[#201d2e] p-7 text-white backdrop:bg-black/70">
+            <div className="flex items-start justify-between gap-4">
+              <h2 id="event-title" className="min-w-0 break-words text-2xl font-semibold">{selected?.title}</h2>
+              <button type="button" onClick={() => dialog.current?.close()} aria-label="Cerrar detalles del evento" className="flex size-11 shrink-0 items-center justify-center rounded border border-white/20">
+                <X className="size-5" />
+              </button>
+            </div>
+            {selected && (
+              <>
+                <p className="mt-4 text-sm text-brand-pink-3">{eventDates(selected)}</p>
+                <p className="mt-4 whitespace-pre-line break-words leading-relaxed text-white/75">{selected.description}</p>
+              </>
+            )}
+          </dialog>
+        )}
+      </div>
+    </section>
+  )
 }
