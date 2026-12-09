@@ -1,7 +1,7 @@
 // Shader del fondo del acceso: fondo casi negro con destellos azules y morados de la paleta; la estela del cursor lo deforma con sutileza.
 
-/** Cantidad de puntos de la estela del cursor; debe coincidir con TRAIL en el fragment shader. */
-export const TRAIL_POINTS = 24;
+/** Cantidad de puntos de la estela del cursor. */
+export const TRAIL_POINTS = 40;
 
 export const VERTEX_SHADER = `
 attribute vec2 a_position;
@@ -12,7 +12,7 @@ void main() {
 
 export const FRAGMENT_SHADER = `
 precision highp float;
-#define TRAIL 24
+#define TRAIL ${TRAIL_POINTS}
 uniform vec2 u_res;
 uniform float u_time;
 uniform vec3 u_trail[TRAIL];

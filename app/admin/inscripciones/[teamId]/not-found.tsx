@@ -9,7 +9,7 @@ export default function TeamNotFound() {
       </p>
       <Link
         href="/admin/inscripciones"
-        className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-brand-pink px-6 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2"
+        className="mt-6 inline-flex min-h-11 items-center bg-brand-pink px-6 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2"
       >
         Volver a inscripciones
       </Link>

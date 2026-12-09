@@ -27,7 +27,7 @@ export function AdminNav() {
                   className="flex min-h-11 items-center gap-2 px-3 text-sm font-medium text-white/30"
                 >
                   {tab.label}
-                  <span className="rounded-full border border-white/10 px-2 py-0.5 text-[0.65rem] text-white/40">
+                  <span className=" border border-white/10 px-2 py-0.5 text-[0.65rem] text-white/40">
                     Próximamente
                   </span>
                 </span>

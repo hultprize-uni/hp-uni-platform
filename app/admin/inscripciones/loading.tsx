@@ -1,5 +1,5 @@
 // Esqueleto mientras se consultan las inscripciones: conserva la forma de la lista para evitar saltos de diseño.
-const bar = "animate-pulse rounded bg-white/10 motion-reduce:animate-none";
+const bar = "animate-pulse bg-white/10 motion-reduce:animate-none";
 
 export default function EnrollmentsLoading() {
   return (
@@ -17,7 +17,7 @@ export default function EnrollmentsLoading() {
       <div className={`${bar} mt-9 h-11 w-full`} />
       <div className="mt-6 space-y-3">
         {[0, 1, 2, 3].map((item) => (
-          <div key={item} className="h-24 rounded-xl border border-white/10 bg-white/[0.03]" />
+          <div key={item} className="h-24 border border-white/10 bg-white/[0.03]" />
         ))}
       </div>
     </main>

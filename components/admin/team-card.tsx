@@ -9,7 +9,7 @@ import { TeamStatusBadge } from "./team-status-badge";
 export function TeamCard({ team }: { team: TeamRowView }) {
   const leader = team.members.find((member) => member.isLeader) ?? team.members[0];
   return (
-    <article className="rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+    <article className=" border border-white/10 bg-white/[0.03] p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 break-words text-lg font-semibold leading-snug">
           <Link href={`/admin/inscripciones/${team.id}`} className="hover:text-brand-pink-3">

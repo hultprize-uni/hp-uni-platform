@@ -10,7 +10,7 @@ const HEAD = "px-4 py-3 text-left text-xs font-medium text-white/50";
 /** Postulaciones en pantallas anchas: tabla con columnas alineadas para recorrer muchas filas con la vista. */
 export function TeamTable({ teams }: { teams: TeamRowView[] }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10">
+    <div className="overflow-hidden border border-white/10">
       <table className="w-full table-fixed border-collapse text-left">
         <caption className="sr-only">Equipos y personas inscritas, con las pendientes de revisión primero</caption>
         <thead className="bg-white/[0.03]">

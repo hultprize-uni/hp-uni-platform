@@ -32,7 +32,7 @@ export function EnrollmentsView({ stats, result, q, status }: Props) {
           {pendingTeams > 0 && status !== "PENDIENTE" && (
             <Link
               href={enrollmentsHref({ estado: "PENDIENTE" })}
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-brand-yellow/40 bg-brand-yellow/10 px-4 text-sm font-semibold text-brand-yellow transition-colors hover:bg-brand-yellow/15"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-brand-yellow/40 bg-brand-yellow/10 px-4 text-sm font-semibold text-brand-yellow transition-colors hover:bg-brand-yellow/15"
             >
               {pendingTeams} {pendingTeams === 1 ? "equipo espera" : "equipos esperan"} revisión
               <ArrowRight aria-hidden="true" className="size-4" />
@@ -68,7 +68,7 @@ export function EnrollmentsView({ stats, result, q, status }: Props) {
             </ul>
           </>
         ) : (
-          <div className="mt-3 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-12 text-center">
+          <div className="mt-3 border border-dashed border-white/15 bg-white/[0.02] px-6 py-12 text-center">
             <h3 className="text-base font-semibold">
               {filtered ? "Ninguna postulación coincide con la búsqueda" : "Aún no hay inscripciones"}
             </h3>
@@ -80,7 +80,7 @@ export function EnrollmentsView({ stats, result, q, status }: Props) {
             {filtered && (
               <Link
                 href={enrollmentsHref({})}
-                className="mt-5 inline-flex min-h-11 items-center rounded-lg border border-white/20 px-5 text-sm font-medium hover:bg-white/5"
+                className="mt-5 inline-flex min-h-11 items-center border border-white/20 px-5 text-sm font-medium hover:bg-white/5"
               >
                 Limpiar búsqueda y filtros
               </Link>
