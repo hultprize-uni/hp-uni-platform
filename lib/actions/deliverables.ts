@@ -41,6 +41,8 @@ export type DeliverableView = {
   uploadedAt: string | null;
   viewUrl: string | null; // URL firmada (archivos) o el enlace de video
   canReplace: boolean;
+  /** Nota de la directiva de 0 a 20 (PTE-06); null mientras no está calificado. */
+  grade: number | null;
 };
 
 const NO_TEAM: ActionResult = {
@@ -54,7 +56,9 @@ function deadline(): Date | null {
 
 async function toView(
   slot: (typeof DELIVERABLE_SLOTS)[number],
-  row: { status: DeliverableStatusValue; fileType: string; fileUrl: string; uploadedAt: Date | null } | undefined,
+  row:
+    | { status: DeliverableStatusValue; fileType: string; fileUrl: string; uploadedAt: Date | null; grade: number | null }
+    | undefined,
   open: boolean,
 ): Promise<DeliverableView> {
   let viewUrl: string | null = null;
@@ -68,6 +72,7 @@ async function toView(
     uploadedAt: row?.uploadedAt?.toISOString() ?? null,
     viewUrl,
     canReplace: open,
+    grade: row?.grade ?? null,
   };
 }
 
@@ -113,7 +118,7 @@ const DEADLINE_CLOSED: ActionResult = {
 };
 
 function acceptsFiles(slot: (typeof DELIVERABLE_SLOTS)[number]): boolean {
-  return slot.accepts.some((type) => type !== "LINK");
+  return (slot.accepts as readonly string[]).some((type) => type !== "LINK");
 }
 
 // Una vez guardada la nueva referencia se borra el archivo reemplazado (si era un objeto de Storage distinto).
