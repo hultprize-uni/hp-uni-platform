@@ -158,3 +158,27 @@ test("registro: si falla Auth o la BD se borran las cuentas creadas (nunca éxit
   assert.equal((await registerTeam(teamData, dbFail.store, dbFail.auth)).code, "ROLLED_BACK");
   assert.deepEqual(dbFail.deleted, ["auth-0", "auth-1"]);
 });
+
+test("registro: la descripción del proyecto se guarda recortada solo en equipos", async () => {
+  const f = fakes();
+  await registerTeam({ ...teamData, projectDescription: "  Reciclaje de plástico  " }, f.store, f.auth);
+  assert.equal(f.saved.projectDescription, "Reciclaje de plástico");
+
+  const individual = fakes();
+  await registerTeam(
+    { registrationType: "INDIVIDUAL", projectDescription: "No aplica", members: [member("a@uni.pe")] },
+    individual.store,
+    individual.auth,
+  );
+  assert.equal(individual.saved.projectDescription, null);
+
+  const empty = fakes();
+  await registerTeam({ ...teamData, projectDescription: "   " }, empty.store, empty.auth);
+  assert.equal(empty.saved.projectDescription, null);
+});
+
+test("registro: la descripción del proyecto es opcional y admite hasta 1000 caracteres", () => {
+  assert.equal(teamRegistrationSchema.safeParse(teamData).success, true);
+  assert.equal(teamRegistrationSchema.safeParse({ ...teamData, projectDescription: "a".repeat(1000) }).success, true);
+  assert.equal(teamRegistrationSchema.safeParse({ ...teamData, projectDescription: "a".repeat(1001) }).success, false);
+});
