@@ -1,0 +1,18 @@
+/* Entradas del panel: el contenido aparece con un leve ascenso y las filas de la lista lo hacen escalonadas. */
+.enter {
+  animation: enter 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.row {
+  animation: enter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 50ms + 80ms);
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .row { animation: none; }
+}

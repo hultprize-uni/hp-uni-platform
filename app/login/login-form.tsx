@@ -1,22 +1,30 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { validateLogin, type FieldErrors } from "@/lib/auth/validation";
+import { validateLoginIdentifier, type FieldErrors } from "@/lib/auth/validation";
+import { SessionOverlay } from "@/components/auth/session-overlay";
 import { signIn } from "./actions";
 
+/** Tiempo para que la pantalla de transición aparezca antes de cambiar de página. */
+const TRANSITION_MS = 350;
+
 const inputClassName =
-  "h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30";
+  "h-12 w-full border border-white/15 bg-white/[0.04] px-3.5 text-base text-white outline-none transition-colors placeholder:text-white/40 hover:border-white/25 focus-visible:border-brand-pink focus-visible:bg-white/[0.07] focus-visible:outline-none! disabled:opacity-50 aria-invalid:border-destructive";
 
 export function LoginForm() {
   const router = useRouter();
   const submittingRef = useRef(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
@@ -25,7 +33,7 @@ export function LoginForm() {
     if (submittingRef.current) return;
     setFormError("");
 
-    const fieldErrors = validateLogin(email.trim(), password);
+    const fieldErrors = validateLoginIdentifier(email.trim(), password);
     setErrors(fieldErrors);
     if (fieldErrors.email) {
       emailRef.current?.focus();
@@ -42,30 +50,38 @@ export function LoginForm() {
       const result = await signIn(email.trim(), password);
       if (result.error) setFormError(result.error);
       else if (result.path) {
-        setPassword("");
+        // Se conserva el estado de envío y la contraseña hasta que cambie la página, para que el formulario no
+        // parezca reiniciado mientras carga el panel.
+        setSignedIn(true);
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        await new Promise((resolve) => setTimeout(resolve, reduced ? 0 : TRANSITION_MS));
         router.replace(result.path);
         router.refresh();
+        return;
       }
     } catch {
       setFormError("No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.");
-    } finally {
-      submittingRef.current = false;
-      setIsSubmitting(false);
     }
+    submittingRef.current = false;
+    setIsSubmitting(false);
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <div className="space-y-1.5">
-        <label htmlFor="email" className="text-sm font-medium">
-          Correo electrónico
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <div className="space-y-2.5">
+        <label htmlFor="email" className="text-sm font-medium text-white/85">
+          Correo o código UNI
         </label>
         <input
           ref={emailRef}
           id="email"
           name="email"
-          type="email"
+          type="text"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
           autoComplete="username"
+          placeholder="nombre@uni.pe o 20231234A"
           value={email}
           onChange={(event) => {
             setEmail(event.target.value);
@@ -77,46 +93,77 @@ export function LoginForm() {
           className={inputClassName}
         />
         {errors.email && (
-          <p id="email-error" className="text-sm text-destructive">
+          <p id="email-error" className="text-sm text-red-300">
             {errors.email}
           </p>
         )}
       </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor="password" className="text-sm font-medium">
+      <div className="space-y-2.5">
+        <label htmlFor="password" className="text-sm font-medium text-white/85">
           Contraseña
         </label>
-        <input
-          ref={passwordRef}
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value);
-            setErrors((prev) => ({ ...prev, password: undefined }));
-          }}
-          disabled={isSubmitting}
-          aria-invalid={errors.password ? true : undefined}
-          aria-describedby={errors.password ? "password-error" : undefined}
-          className={inputClassName}
-        />
+        <div className="relative">
+          <input
+            ref={passwordRef}
+            id="password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            onKeyUp={(event) => setCapsLock(event.getModifierState("CapsLock"))}
+            onBlur={() => setCapsLock(false)}
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setErrors((prev) => ({ ...prev, password: undefined }));
+            }}
+            disabled={isSubmitting}
+            aria-invalid={errors.password ? true : undefined}
+            aria-describedby={errors.password ? "password-error" : undefined}
+            className={`${inputClassName} pr-12`}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((value) => !value)}
+            aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+            aria-pressed={showPassword}
+            className="absolute right-1 top-1/2 flex size-10 focus-visible:outline-offset-[-2px]! -translate-y-1/2 items-center justify-center text-white/55 transition-colors hover:text-white"
+          >
+            {showPassword ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}
+          </button>
+        </div>
         {errors.password && (
-          <p id="password-error" className="text-sm text-destructive">
+          <p id="password-error" className="text-sm text-red-300">
             {errors.password}
           </p>
+        )}
+        {capsLock && !errors.password && (
+          <p className="text-sm text-brand-yellow">Las mayúsculas están activadas.</p>
         )}
       </div>
 
       <div aria-live="polite">
-        {formError && <p className="text-sm text-destructive">{formError}</p>}
+        {formError && (
+          <p role="alert" className=" border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-red-200">
+            {formError}
+          </p>
+        )}
       </div>
 
-      <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-        {isSubmitting ? "Ingresando..." : "Ingresar"}
+      <Button
+        type="submit"
+        size="lg"
+        disabled={isSubmitting}
+        className="min-h-12 w-full rounded-none bg-brand-pink text-base font-semibold text-brand-ink hover:bg-brand-pink-2"
+      >
+        {signedIn ? (
+          <Check aria-hidden="true" className="size-4" />
+        ) : (
+          isSubmitting && <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+        )}
+        {signedIn ? "Listo" : isSubmitting ? "Verificando..." : "Ingresar"}
       </Button>
+      {signedIn && <SessionOverlay message="Entrando al panel..." />}
     </form>
   );
 }

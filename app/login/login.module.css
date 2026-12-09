@@ -1,0 +1,31 @@
+/* Fondo del acceso. Este degradado es el respaldo cuando WebGL no está disponible o el movimiento está reducido. */
+.base {
+  background:
+    radial-gradient(55% 50% at 12% 18%, rgb(138 40 153 / 0.32), transparent 70%),
+    radial-gradient(50% 45% at 88% 82%, rgb(41 37 99 / 0.7), transparent 72%),
+    radial-gradient(35% 30% at 78% 20%, rgb(18 177 231 / 0.1), transparent 70%),
+    #0b0b0e;
+}
+
+.canvas {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.canvasReady {
+  opacity: 1;
+}
+
+.card {
+  animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+  .canvas { display: none; }
+}

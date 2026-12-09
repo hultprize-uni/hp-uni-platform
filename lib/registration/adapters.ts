@@ -15,12 +15,13 @@ export const prismaTeamRegistrationStore: TeamRegistrationStore = {
     return rows.map((row) => row.email);
   },
 
-  async createTeamWithMembers({ teamName, members }) {
+  async createTeamWithMembers({ teamName, projectDescription, members }) {
     try {
       // Escritura anidada: Prisma la ejecuta en una sola transacción.
       const team = await prisma.team.create({
         data: {
           name: teamName,
+          projectDescription,
           members: {
             create: members.map((member) => ({
               id: member.authUserId,

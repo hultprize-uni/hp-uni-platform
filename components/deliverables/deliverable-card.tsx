@@ -162,6 +162,15 @@ export function DeliverableCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {deliverable.grade !== null && (
+          <p className="flex items-baseline justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3.5 py-2.5 text-sm">
+            <span className="text-muted-foreground">Nota de la directiva</span>
+            <span className="font-semibold tabular-nums text-foreground">
+              {deliverable.grade.toLocaleString("es-PE")} <span className="font-normal text-muted-foreground">/ 20</span>
+            </span>
+          </p>
+        )}
+
         {/* Información del archivo/enlace subido si existe */}
         {isUploaded && (
           <div className="rounded-lg border border-border/60 bg-muted/30 p-3.5 text-sm">

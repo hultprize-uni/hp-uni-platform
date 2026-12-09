@@ -16,6 +16,7 @@ export interface TeamRegistrationStore {
   // Debe ser atómico (una sola escritura anidada o transacción).
   createTeamWithMembers(input: {
     teamName: string;
+    projectDescription: string | null;
     members: (RegistrationMember & { authUserId: string; isLeader: boolean })[];
   }): Promise<{ teamId: string }>;
 }
@@ -31,6 +32,12 @@ export function teamNameFor(data: TeamRegistrationFormValues): string {
   return data.registrationType === "TEAM" && data.teamName
     ? data.teamName.trim()
     : `Postulación individual de ${data.members[0].fullName.trim()}`;
+}
+
+// La descripción del proyecto solo se guarda en inscripciones de equipo y cuando no está vacía.
+export function projectDescriptionFor(data: TeamRegistrationFormValues): string | null {
+  if (data.registrationType !== "TEAM") return null;
+  return data.projectDescription?.trim() || null;
 }
 
 export async function registerTeam(
@@ -79,7 +86,11 @@ export async function registerTeam(
 
   const teamName = teamNameFor(data);
   try {
-    const { teamId } = await store.createTeamWithMembers({ teamName, members: linked });
+    const { teamId } = await store.createTeamWithMembers({
+      teamName,
+      projectDescription: projectDescriptionFor(data),
+      members: linked,
+    });
     return { ok: true, teamId, teamName };
   } catch (error) {
     const cleaned = await rollback();

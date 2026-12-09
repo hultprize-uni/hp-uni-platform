@@ -8,17 +8,39 @@ export const MAX_FILE_LABEL = "10 MB";
 export type DeliverableFileType = "PDF" | "DOCX" | "LINK";
 export type DeliverableStatusValue = "PENDIENTE" | "SUBIDO" | "RECIBIDO";
 
-// Entregables que cada equipo debe presentar. PENDIENTE DE CONFIRMAR con el encargado del área:
-// los títulos y formatos son una propuesta inicial.
+// Entregables que cada equipo debe presentar (ADM-04, PTE-04): problematización, entrevistas y pitch deck.
+// Las descripciones y los formatos son un borrador: PENDIENTE DE CONFIRMAR con el encargado del área.
 export const DELIVERABLE_SLOTS = [
-  { key: "resumen-ejecutivo", title: "Resumen ejecutivo", accepts: ["PDF", "DOCX"] },
-  { key: "pitch-deck", title: "Pitch deck", accepts: ["PDF"] },
-  { key: "video-pitch", title: "Video pitch", accepts: ["LINK"] },
+  {
+    key: "problematizacion",
+    title: "Entregable de problematización",
+    description:
+      "Define el problema que el equipo busca resolver: quién lo sufre, por qué importa y qué evidencia lo respalda.",
+    accepts: ["PDF", "DOCX"],
+  },
+  {
+    key: "entrevistas",
+    title: "Entregable de entrevistas",
+    description:
+      "Resume las entrevistas realizadas a personas afectadas y expertos, y qué aprendió el equipo de ellas.",
+    accepts: ["PDF", "DOCX"],
+  },
+  {
+    key: "pitch-deck",
+    title: "Pitch deck",
+    description: "Presentación de la propuesta de valor, el modelo de negocio y el impacto esperado del equipo.",
+    accepts: ["PDF"],
+  },
 ] as const satisfies readonly {
   key: string;
   title: string;
+  description: string;
   accepts: readonly DeliverableFileType[];
 }[];
+
+/** Nota mínima y máxima de la directiva para cada entregable. */
+export const GRADE_MIN = 0;
+export const GRADE_MAX = 20;
 
 export type DeliverableSlot = (typeof DELIVERABLE_SLOTS)[number];
 export type DeliverableSlotKey = DeliverableSlot["key"];
