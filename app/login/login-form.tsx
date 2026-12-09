@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { validateLogin, type FieldErrors } from "@/lib/auth/validation";
+import { validateLoginIdentifier, type FieldErrors } from "@/lib/auth/validation";
 import { signIn } from "./actions";
 
 const inputClassName =
@@ -25,7 +25,7 @@ export function LoginForm() {
     if (submittingRef.current) return;
     setFormError("");
 
-    const fieldErrors = validateLogin(email.trim(), password);
+    const fieldErrors = validateLoginIdentifier(email.trim(), password);
     setErrors(fieldErrors);
     if (fieldErrors.email) {
       emailRef.current?.focus();
@@ -58,13 +58,16 @@ export function LoginForm() {
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div className="space-y-1.5">
         <label htmlFor="email" className="text-sm font-medium">
-          Correo electrónico
+          Correo o código UNI
         </label>
         <input
           ref={emailRef}
           id="email"
           name="email"
-          type="email"
+          type="text"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
           autoComplete="username"
           value={email}
           onChange={(event) => {

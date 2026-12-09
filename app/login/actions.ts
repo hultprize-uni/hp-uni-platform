@@ -2,17 +2,35 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { panelForRole, parseRole } from "@/lib/auth/roles";
-import { loginErrorMessage, validateLogin } from "@/lib/auth/validation";
+import { isUniCode, loginErrorMessage, validateLoginIdentifier } from "@/lib/auth/validation";
+import { prisma } from "@/lib/prisma";
 
 type LoginResult = { error: string; path?: never } | { path: "/admin" | "/jurado" | "/"; error?: never };
 
-export async function signIn(email: string, password: string): Promise<LoginResult> {
-  if (typeof email !== "string" || typeof password !== "string")
-    return { error: "Revisa el correo y la contraseña." };
-  const normalizedEmail = email.trim();
-  if (Object.keys(validateLogin(normalizedEmail, password)).length)
-    return { error: "Revisa el correo y la contraseña." };
+// Resuelve un código UNI al correo de una cuenta de panel (ADMIN o JURADO). Un código desconocido devuelve
+// null y el llamador responde con el mismo mensaje genérico que una contraseña incorrecta.
+async function emailForUniCode(code: string): Promise<string | null> {
+  const user = await prisma.user.findFirst({
+    where: { universityCode: { equals: code, mode: "insensitive" }, role: { in: ["ADMIN", "JURADO"] } },
+    select: { email: true },
+  });
+  return user?.email ?? null;
+}
+
+// El primer argumento acepta el correo o el código UNI.
+export async function signIn(identifier: string, password: string): Promise<LoginResult> {
+  if (typeof identifier !== "string" || typeof password !== "string")
+    return { error: "Revisa el correo o código y la contraseña." };
+  const normalizedIdentifier = identifier.trim();
+  if (Object.keys(validateLoginIdentifier(normalizedIdentifier, password)).length)
+    return { error: "Revisa el correo o código y la contraseña." };
   try {
+    let normalizedEmail = normalizedIdentifier;
+    if (isUniCode(normalizedIdentifier)) {
+      const resolved = await emailForUniCode(normalizedIdentifier);
+      if (!resolved) return { error: loginErrorMessage({ status: 400 }) };
+      normalizedEmail = resolved;
+    }
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
     if (error) return { error: loginErrorMessage(error) };
