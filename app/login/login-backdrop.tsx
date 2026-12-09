@@ -7,6 +7,7 @@ export function LoginBackdrop() {
       <div className={`${styles.base} absolute inset-0`} />
       <div className={`${styles.grid} absolute inset-0`} />
       <div className={styles.orbPink} />
+      <div className={styles.orbPurple} />
       <div className={styles.orbCyan} />
     </div>
   );

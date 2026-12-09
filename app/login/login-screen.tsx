@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { LoginBackdrop } from "./login-backdrop";
@@ -35,18 +35,25 @@ export function LoginScreen({ unauthorized, isApplicant, signedIn }: Props) {
 
       <div className="relative flex flex-1 items-center justify-center px-5 pb-12 pt-2 sm:px-8">
         <div className={`${styles.card} w-full max-w-md rounded-xl border border-white/15 bg-[#201d2e]/95 p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] sm:p-8`}>
-          <h1 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl">Panel administrativo</h1>
-          <p className="mt-2 text-sm leading-6 text-white/65">
-            Acceso exclusivo para la organización y el jurado. Ingresa con tu correo o tu código UNI.
-          </p>
+          <div className="flex flex-col items-center text-center">
+            <span
+              aria-hidden="true"
+              className="flex size-14 items-center justify-center rounded-2xl border border-brand-pink/30 bg-brand-pink/15 text-brand-pink-3 shadow-[0_8px_24px_-8px_rgba(234,72,153,0.55)]"
+            >
+              <ShieldCheck className="size-7" />
+            </span>
+            <h1 className="mt-5 text-balance text-3xl font-bold tracking-tight sm:text-[2rem]">Panel administrativo</h1>
+            <p className="mt-2 text-sm leading-6 text-white/65">Acceso exclusivo para administradores.</p>
+            <p className="mt-0.5 text-sm leading-6 text-white/65">Ingresa con tu correo o tu código UNI.</p>
+          </div>
           {unauthorized && (
             <p role="alert" className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-red-200">
-              Tu cuenta no tiene permiso para acceder a estos paneles.
+              Tu cuenta no tiene permiso para acceder al panel administrativo.
             </p>
           )}
           {isApplicant && (
             <p className="mt-5 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2.5 text-sm text-white/70">
-              Tu cuenta de postulante no tiene acceso a los paneles de jurado o administración.
+              Tu cuenta de postulante no tiene acceso al panel administrativo.
             </p>
           )}
           <div className="mt-6">
