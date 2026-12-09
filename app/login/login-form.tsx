@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { validateLoginIdentifier, type FieldErrors } from "@/lib/auth/validation";
@@ -11,10 +11,36 @@ import { signIn } from "./actions";
 /** Tiempo para que la pantalla de transición aparezca antes de cambiar de página. */
 const TRANSITION_MS = 350;
 
-const inputClassName =
-  "h-12 w-full border border-white/15 bg-white/[0.04] px-3.5 text-base text-white outline-none transition-colors placeholder:text-white/40 hover:border-white/25 focus-visible:border-brand-pink focus-visible:bg-white/[0.07] focus-visible:outline-none! disabled:opacity-50 aria-invalid:border-destructive";
+const inputBaseClass =
+  "h-12 w-full border border-white/15 bg-white/[0.04] px-3.5 text-base text-white outline-none transition-colors placeholder:text-white/40 hover:border-white/25 focus-visible:bg-white/[0.07] focus-visible:outline-none! disabled:opacity-50 aria-invalid:border-destructive";
 
-export function LoginForm() {
+type Props = {
+  identifierLabel: string;
+  identifierPlaceholder: string;
+  transitionMessage: string;
+  buttonClass: string;
+  inputFocusClass: string;
+  /** Muestra un ícono dentro de cada campo. */
+  withIcons?: boolean;
+  passwordLabel?: string;
+  submitLabel?: string;
+  /** Añade una flecha al botón de envío. */
+  submitArrow?: boolean;
+};
+
+export function LoginForm({
+  identifierLabel,
+  identifierPlaceholder,
+  transitionMessage,
+  buttonClass,
+  inputFocusClass,
+  withIcons = false,
+  passwordLabel = "Contraseña",
+  submitLabel = "Ingresar",
+  submitArrow = false,
+}: Props) {
+  const inputClassName = `${inputBaseClass} ${inputFocusClass} ${withIcons ? "pl-11" : ""}`;
+  const iconClass = "pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-white/55";
   const router = useRouter();
   const submittingRef = useRef(false);
   const [email, setEmail] = useState("");
@@ -70,28 +96,31 @@ export function LoginForm() {
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <div className="space-y-2.5">
         <label htmlFor="email" className="text-sm font-medium text-white/85">
-          Correo o código UNI
+          {identifierLabel}
         </label>
-        <input
-          ref={emailRef}
-          id="email"
-          name="email"
-          type="text"
-          inputMode="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          autoComplete="username"
-          placeholder="nombre@uni.pe o 20231234A"
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            setErrors((prev) => ({ ...prev, email: undefined }));
-          }}
-          disabled={isSubmitting}
-          aria-invalid={errors.email ? true : undefined}
-          aria-describedby={errors.email ? "email-error" : undefined}
-          className={inputClassName}
-        />
+        <div className="relative">
+          {withIcons && <Mail aria-hidden="true" className={iconClass} />}
+          <input
+            ref={emailRef}
+            id="email"
+            name="email"
+            type="text"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoComplete="username"
+            placeholder={identifierPlaceholder}
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setErrors((prev) => ({ ...prev, email: undefined }));
+            }}
+            disabled={isSubmitting}
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={errors.email ? "email-error" : undefined}
+            className={inputClassName}
+          />
+        </div>
         {errors.email && (
           <p id="email-error" className="text-sm text-red-300">
             {errors.email}
@@ -101,9 +130,10 @@ export function LoginForm() {
 
       <div className="space-y-2.5">
         <label htmlFor="password" className="text-sm font-medium text-white/85">
-          Contraseña
+          {passwordLabel}
         </label>
         <div className="relative">
+          {withIcons && <Lock aria-hidden="true" className={iconClass} />}
           <input
             ref={passwordRef}
             id="password"
@@ -154,16 +184,17 @@ export function LoginForm() {
         type="submit"
         size="lg"
         disabled={isSubmitting}
-        className="min-h-12 w-full rounded-none bg-brand-pink text-base font-semibold text-brand-ink hover:bg-brand-pink-2"
+        className={`min-h-12 w-full rounded-none text-base font-semibold ${buttonClass}`}
       >
         {signedIn ? (
           <Check aria-hidden="true" className="size-4" />
         ) : (
           isSubmitting && <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
         )}
-        {signedIn ? "Listo" : isSubmitting ? "Verificando..." : "Ingresar"}
+        {signedIn ? "Listo" : isSubmitting ? "Verificando..." : submitLabel}
+        {submitArrow && !isSubmitting && !signedIn && <ArrowRight aria-hidden="true" className="size-4" />}
       </Button>
-      {signedIn && <SessionOverlay message="Entrando al panel..." />}
+      {signedIn && <SessionOverlay message={transitionMessage} />}
     </form>
   );
 }

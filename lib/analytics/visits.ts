@@ -69,3 +69,26 @@ export function niceMax(value: number): number {
   const unit = Math.max(1, 10 ** Math.floor(Math.log10(quarter)) / 5);
   return Math.ceil(quarter / unit) * unit * 4;
 }
+
+export const WEEKDAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"] as const;
+
+/** Promedio de visitantes por día de la semana (de lunes a domingo), redondeado a entero. */
+export function weekdayAverages(days: DayCount[]): { label: string; average: number }[] {
+  const totals = WEEKDAY_LABELS.map(() => ({ sum: 0, count: 0 }));
+  for (const { day, count } of days) {
+    // getUTCDay devuelve 0 para el domingo; aquí la semana empieza el lunes.
+    const index = (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
+    totals[index].sum += count;
+    totals[index].count += 1;
+  }
+  return totals.map((total, index) => ({
+    label: WEEKDAY_LABELS[index],
+    average: total.count ? Math.round(total.sum / total.count) : 0,
+  }));
+}
+
+/** Variación porcentual entre dos periodos; null cuando no hay base para compararlos. */
+export function percentChange(current: number, previous: number): number | null {
+  if (previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
+}

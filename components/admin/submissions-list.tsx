@@ -1,90 +1,110 @@
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { Download, ExternalLink, FileText } from "lucide-react";
+import { DELIVERABLE_SLOTS } from "@/lib/deliverables/rules";
 import type { SubmissionRow } from "@/lib/queries/admin-deliverables";
-import { formatDate } from "./format";
+import { formatShortDateTime } from "./format";
 import { GradeForm } from "./grade-form";
+import { pillClass, SURFACE } from "./ui";
 import motion from "./motion.module.css";
 
-const COLUMNS = "md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1fr)]";
+const COLUMNS = "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_7rem_5rem_16rem]";
 
-function Submission({ row }: { row: SubmissionRow }) {
+function File({ row }: { row: SubmissionRow }) {
   const { submission } = row;
-  if (!submission) return <p className="text-sm text-white/45">Sin entrega todavía</p>;
+  if (!submission) return <p className="text-sm text-white/55">Sin entrega todavía</p>;
+  const link = submission.fileType === "LINK";
+  const Icon = link ? ExternalLink : Download;
   return (
-    <div className="space-y-1 text-sm">
-      <p className="text-white/80">
-        {submission.fileType === "LINK" ? "Enlace" : submission.fileType}
-        {submission.uploadedAt && <span className="text-white/50"> · {formatDate(submission.uploadedAt)}</span>}
-      </p>
-      {submission.href ? (
+    <div className="flex items-center gap-3">
+      <FileText aria-hidden="true" className="size-5 shrink-0 text-white/50" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm">{link ? "Enlace de video" : `Archivo ${submission.fileType}`}</p>
+        {!submission.href && <p className="text-xs text-white/55">No disponible por ahora</p>}
+      </div>
+      {submission.href && (
         <a
           href={submission.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-9 items-center gap-1.5 border border-white/15 px-3 text-white/85 transition-colors hover:bg-white/5 hover:text-white"
+          aria-label={`${link ? "Abrir el enlace" : "Descargar el archivo"} de ${row.teamName} (se abre en otra pestaña)`}
+          className="flex size-10 shrink-0 items-center justify-center rounded text-brand-pink-3 transition-colors hover:bg-brand-pink/15"
         >
-          {submission.fileType === "LINK" ? "Abrir enlace" : "Abrir archivo"}
-          <ExternalLink aria-hidden="true" className="size-3.5" />
-          <span className="sr-only"> (se abre en otra pestaña)</span>
+          <Icon aria-hidden="true" className="size-4" />
         </a>
-      ) : (
-        <p className="text-white/50">El archivo no está disponible por ahora.</p>
       )}
     </div>
   );
 }
 
-/** Equipos aceptados con su entrega y la nota de un entregable. Presentacional. */
+/** Rótulo de cada dato cuando la fila se apila en pantallas estrechas. */
+function Label({ children }: { children: string }) {
+  return <p className="mb-1 text-xs text-white/55 lg:hidden">{children}</p>;
+}
+
+/** Equipos admitidos con su entrega y la nota de un entregable. Presentacional. */
 export function SubmissionsList({ rows, slotKey, filtered }: { rows: SubmissionRow[]; slotKey: string; filtered: boolean }) {
   if (rows.length === 0) {
     return (
-      <p role="status" className="mt-6 border border-white/10 bg-white/[0.03] px-4 py-6 text-sm leading-6 text-white/70">
+      <p role="status" className={`${SURFACE} mt-4 px-4 py-6 text-sm leading-6 text-white/70`}>
         {filtered
           ? "Ningún equipo coincide con la búsqueda."
-          : "Aún no hay equipos aceptados. Aparecerán aquí cuando se acepte su postulación."}
+          : "Aún no hay equipos admitidos. Aparecerán aquí cuando se admita su postulación."}
       </p>
     );
   }
   return (
-    <div className="mt-6 border border-white/10">
-      <div aria-hidden="true" className={`hidden gap-6 bg-white/[0.03] px-5 py-3 text-xs font-medium text-white/50 md:grid ${COLUMNS}`}>
+    <div className={`${SURFACE} mt-4 overflow-hidden`}>
+      <div aria-hidden="true" className={`hidden gap-4 bg-(--hp-panel-head) px-4 py-3 text-xs font-medium text-white/60 lg:grid ${COLUMNS}`}>
         <span>Equipo</span>
-        <span>Entrega</span>
-        <span>Nota</span>
+        <span>Archivo</span>
+        <span>Subido</span>
+        <span>Avance</span>
+        <span>Nota (0 a 20)</span>
       </div>
-      <ul className="divide-y divide-white/10">
+      <ul className="divide-y divide-white/10 lg:border-t lg:border-white/10">
         {rows.map((row, index) => {
-          const leader = row.members.find((member) => member.isLeader) ?? row.members[0];
+          const percent = Math.round((row.progress / DELIVERABLE_SLOTS.length) * 100);
           return (
             <li
               key={row.teamId}
               style={{ "--i": index } as React.CSSProperties}
-              className={`${motion.row} grid gap-4 px-5 py-5 md:items-start md:gap-6 ${COLUMNS}`}
+              className={`${motion.row} grid grid-cols-2 gap-4 px-4 py-4 transition-colors focus-within:bg-brand-pink/[0.08] hover:bg-white/[0.03] lg:items-center ${COLUMNS}`}
             >
-              <div className="min-w-0">
+              <div className="col-span-2 min-w-0 lg:col-span-1">
                 <Link
                   href={`/admin/inscripciones/${row.teamId}`}
-                  className="break-words font-semibold leading-snug hover:text-brand-pink-3"
+                  className="inline-block break-words py-1 text-sm font-medium underline-offset-4 hover:text-brand-pink-3 hover:underline"
                 >
                   {row.teamName}
                 </Link>
-                {leader && (
-                  <p className="mt-1 break-words text-sm text-white/55">
-                    {leader.name}
-                    {row.members.length > 1 && ` y ${row.members.length - 1} más`}
-                  </p>
-                )}
+              </div>
+              <div className="col-span-2 lg:col-span-1">
+                <File row={row} />
               </div>
               <div>
-                <p className="mb-1 text-xs text-white/45 md:hidden">Entrega</p>
-                <Submission row={row} />
+                <Label>Subido</Label>
+                <p className="text-sm tabular-nums text-white/70">
+                  {row.submission?.uploadedAt ? formatShortDateTime(row.submission.uploadedAt) : "—"}
+                </p>
               </div>
               <div>
-                <p className="mb-1 text-xs text-white/45 md:hidden">Nota</p>
+                <Label>Avance</Label>
+                <span
+                  className={pillClass(percent === 100 ? "brand" : percent === 0 ? "neutral" : "warning")}
+                  title={`${row.progress} de ${DELIVERABLE_SLOTS.length} entregables presentados`}
+                >
+                  {percent} %
+                  <span className="sr-only">
+                    : {row.progress} de {DELIVERABLE_SLOTS.length} entregables presentados
+                  </span>
+                </span>
+              </div>
+              <div className="col-span-2 lg:col-span-1">
+                <Label>Nota (0 a 20)</Label>
                 {row.submission ? (
                   <GradeForm teamId={row.teamId} teamName={row.teamName} slotKey={slotKey} initial={row.submission.grade} />
                 ) : (
-                  <p className="text-sm text-white/45">Se califica cuando entregue.</p>
+                  <p className="text-sm text-white/55">Se califica cuando entregue.</p>
                 )}
               </div>
             </li>

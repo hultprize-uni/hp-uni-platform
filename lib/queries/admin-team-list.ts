@@ -65,3 +65,12 @@ export async function listTeamsForReview(
     pageSize: TEAM_PAGE_SIZE,
   };
 }
+
+/** Todas las postulaciones que cumplen los filtros activos, para la exportación a CSV. */
+export async function listTeamsForExport(options: { search?: string; status?: TeamStatusValue | null } = {}) {
+  return prisma.team.findMany({
+    where: { ...(options.status ? { status: options.status } : {}), ...searchFilter(options.search) },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { name: true, status: true, createdAt: true, members: { orderBy: memberOrder, select: memberSelect } },
+  });
+}

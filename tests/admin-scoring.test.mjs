@@ -61,3 +61,19 @@ test("parseGrade acepta de 0 a 20 con una cifra decimal y el vacío quita la not
   assert.equal(parseGrade("abc").ok, false);
   assert.equal(parseGrade(Number.NaN).ok, false);
 });
+
+test("a igual promedio decide la nota del último entregable", () => {
+  const scoring = computeScoring([team("1", 16, 14, 12), team("2", 12, 14, 16)], KEYS, 1);
+  assert.deepEqual(scoring.rows.map((row) => row.id), ["2", "1"]);
+  assert.deepEqual(scoring.rows.map((row) => row.rank), [1, 2]);
+  assert.equal(scoring.tieAtCutoff, false);
+  assert.equal(scoring.qualifiedCount, 1);
+});
+
+test("a igual promedio y nota decide quién subió antes el último entregable", () => {
+  const late = { ...team("1", 14, 14, 14), submittedAt: "2027-01-22T18:00:00Z" };
+  const early = { ...team("2", 14, 14, 14), submittedAt: "2027-01-22T09:00:00Z" };
+  const scoring = computeScoring([late, early], KEYS, 1);
+  assert.deepEqual(scoring.rows.map((row) => row.id), ["2", "1"]);
+  assert.deepEqual(scoring.rows.map((row) => row.qualified), [true, false]);
+});

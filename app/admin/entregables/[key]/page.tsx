@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Eye, Search } from "lucide-react";
 import { requireRole } from "@/lib/auth/session";
-import { findSlot } from "@/lib/deliverables/rules";
+import { DELIVERABLE_SLOTS, findSlot, SLOT_SHORT_TITLES } from "@/lib/deliverables/rules";
 import { getSubmissions } from "@/lib/queries/admin-deliverables";
 import { SubmissionsList } from "@/components/admin/submissions-list";
+import { PageHeader } from "@/components/admin/page-header";
+import { BUTTON, FIELD, PAGE } from "@/components/admin/ui";
 import motion from "@/components/admin/motion.module.css";
 
 export const metadata: Metadata = { title: "Entregable" };
@@ -29,11 +31,13 @@ export default async function DeliverableDetailPage({
 
   const submitted = rows.filter((row) => row.submission).length;
   const graded = rows.filter((row) => row.submission?.grade !== null && row.submission?.grade !== undefined).length;
+  const number = DELIVERABLE_SLOTS.findIndex((item) => item.key === slot.key) + 1;
+  const name = SLOT_SHORT_TITLES[slot.key];
 
   return (
-    <main className={`${motion.enter} mx-auto w-full max-w-5xl px-5 pb-20 pt-8 sm:px-8 sm:pt-10`}>
-      <nav aria-label="Ruta de navegación">
-        <ol className="flex items-center gap-1.5 text-sm text-white/55">
+    <main className={`${PAGE} ${motion.enter}`}>
+      <nav aria-label="Ruta de navegación" className="mb-3">
+        <ol className="flex items-center gap-1.5 text-sm text-white/60">
           <li>
             <Link href="/admin/entregables" className="inline-flex min-h-9 items-center hover:text-white">
               Entregables
@@ -42,50 +46,55 @@ export default async function DeliverableDetailPage({
           <li aria-hidden="true">
             <ChevronRight className="size-4" />
           </li>
-          <li aria-current="page" className="min-w-0 truncate text-white/80">
-            {slot.title}
+          <li aria-current="page" className="min-w-0 truncate text-white">
+            E{number} {name}
           </li>
         </ol>
       </nav>
 
-      <h1 className="mt-4 text-balance text-3xl font-bold leading-tight sm:text-4xl">{slot.title}</h1>
-      <p className="mt-3 max-w-prose text-pretty text-sm leading-6 text-white/65 sm:text-base">{slot.description}</p>
-      <p className="mt-3 text-sm tabular-nums text-white/55">
-        {q ? `${rows.length} resultados` : `${submitted} de ${rows.length} entregaron`} · {graded} calificados
-      </p>
+      <PageHeader title={name} description={`Entregable ${number}. ${slot.description}`} />
 
-      <form action={`/admin/entregables/${slot.key}`} role="search" className="mt-6 flex gap-3">
-        <div className="relative flex-1">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/45" />
+      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center">
+        <form action={`/admin/entregables/${slot.key}`} role="search" className="relative w-full lg:max-w-sm">
           <label htmlFor="q" className="sr-only">
-            Buscar equipos o personas
+            Buscar por equipo, integrante o código
           </label>
           <input
             id="q"
             name="q"
+            type="search"
             defaultValue={q}
-            placeholder="Buscar equipos o personas"
+            placeholder="Buscar por equipo, integrante o código"
             maxLength={120}
-            className="h-11 w-full border border-white/15 bg-white/[0.04] pl-9 pr-3 text-base text-white outline-none transition-colors placeholder:text-white/40 hover:border-white/25 focus-visible:border-brand-pink focus-visible:bg-white/[0.07] focus-visible:outline-none!"
+            enterKeyHint="search"
+            className={`${FIELD} pr-12`}
           />
-        </div>
-        <button
-          type="submit"
-          className="min-h-11 bg-brand-pink px-5 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-pink-2"
-        >
-          Buscar
-        </button>
-        {q && (
-          <Link
-            href={`/admin/entregables/${slot.key}`}
-            className="inline-flex min-h-11 items-center border border-white/20 px-4 text-sm text-white/80 transition-colors hover:bg-white/5"
+          <button
+            type="submit"
+            aria-label="Buscar"
+            className="absolute right-0.5 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded text-white/65 transition-colors hover:text-white focus-visible:outline-offset-[-2px]!"
           >
-            Limpiar
+            <Search aria-hidden="true" className="size-4" />
+          </button>
+        </form>
+        <p className="text-sm tabular-nums text-white/60" aria-live="polite">
+          {q
+            ? `${rows.length} ${rows.length === 1 ? "resultado" : "resultados"} para "${q}"`
+            : `${submitted} de ${rows.length} equipos entregaron · ${graded} calificados`}
+        </p>
+        {q && (
+          <Link href={`/admin/entregables/${slot.key}`} className={BUTTON.ghost}>
+            Limpiar búsqueda
           </Link>
         )}
-      </form>
+      </div>
 
       <SubmissionsList rows={rows} slotKey={slot.key} filtered={Boolean(q)} />
+
+      <p className="mt-4 flex items-start gap-2 text-sm text-white/55">
+        <Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        Al guardar, la nota se publica en la pestaña Entregables del portal del equipo.
+      </p>
     </main>
   );
 }

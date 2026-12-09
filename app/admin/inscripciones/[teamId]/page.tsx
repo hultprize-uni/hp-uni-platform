@@ -8,6 +8,7 @@ import { formatDateTime } from "@/components/admin/format";
 import { ReviewActions } from "@/components/admin/review-actions";
 import { TeamMembersList } from "@/components/admin/team-members-list";
 import { TeamStatusBadge } from "@/components/admin/team-status-badge";
+import { PAGE, SURFACE } from "@/components/admin/ui";
 import motion from "@/components/admin/motion.module.css";
 
 export const metadata: Metadata = { title: "Detalle de la postulación" };
@@ -30,7 +31,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ tea
   ];
 
   return (
-    <main className={`${motion.enter} mx-auto w-full max-w-4xl px-5 pb-20 pt-8 sm:px-8 sm:pt-10`}>
+    <main className={`${PAGE} ${motion.enter}`}>
       <nav aria-label="Ruta de navegación">
         <ol className="flex items-center gap-1.5 text-sm text-white/55">
           <li>
@@ -50,7 +51,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ tea
       <header className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-balance break-words text-3xl font-bold leading-tight sm:text-4xl">{team.name}</h1>
+            <h1 className="text-balance break-words text-3xl font-bold leading-tight tracking-tight">{team.name}</h1>
             <TeamStatusBadge status={team.status} />
           </div>
           <p className="mt-3 text-sm text-white/60">
@@ -66,14 +67,15 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ tea
         />
       </header>
 
-      <section aria-labelledby="members-heading" className="mt-10 border-t border-white/10 pt-7">
+      <section aria-labelledby="members-heading" className="mt-8">
         <h2 id="members-heading" className="text-lg font-semibold">
           Integrantes
         </h2>
         <TeamMembersList members={team.members} />
       </section>
 
-      <section aria-labelledby="project-heading" className="mt-10 border-t border-white/10 pt-7">
+      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <section aria-labelledby="project-heading" className={`${SURFACE} p-4 sm:p-5`}>
         <h2 id="project-heading" className="text-lg font-semibold">
           Descripción del proyecto
         </h2>
@@ -86,20 +88,23 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ tea
         )}
       </section>
 
-      <section aria-labelledby="history-heading" className="mt-10 border-t border-white/10 pt-7">
+      <section aria-labelledby="history-heading" className={`${SURFACE} p-4 sm:p-5`}>
         <h2 id="history-heading" className="text-lg font-semibold">
           Historial
         </h2>
         <ol className="mt-4 space-y-3">
           {history.map((entry) => (
-            <li key={entry.label} className="flex items-baseline gap-3 text-sm">
-              <span aria-hidden="true" className="size-1.5 shrink-0 translate-y-[-1px] bg-brand-pink" />
-              <span className="text-white/85">{entry.label}</span>
-              <span className="text-white/50">{formatDateTime(entry.at)}</span>
+            <li key={entry.label} className="flex gap-3 text-sm">
+              <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-pink" />
+              <span>
+                <span className="block text-white/90">{entry.label}</span>
+                <span className="block text-white/55">{formatDateTime(entry.at)}</span>
+              </span>
             </li>
           ))}
         </ol>
       </section>
+      </div>
     </main>
   );
 }

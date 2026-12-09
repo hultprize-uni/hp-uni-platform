@@ -1,0 +1,61 @@
+/* Acceso de participantes: capa de color sobre el fondo, cuadrícula tenue y entradas. */
+
+.wash {
+  background:
+    radial-gradient(70% 55% at 0% 100%, rgb(234 72 153 / 0.42), transparent 70%),
+    radial-gradient(60% 50% at 30% 0%, rgb(138 40 153 / 0.45), transparent 72%),
+    linear-gradient(160deg, rgb(41 37 99 / 0.55), rgb(25 14 40 / 0.2) 55%, rgb(116 24 92 / 0.45));
+}
+
+/* La misma cuadrícula de 48 px de la portada, desvanecida hacia los bordes. */
+.grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.09) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 60% 55% at 12% 92%, black 15%, transparent 75%);
+}
+
+/* Selección, cursor de texto y autocompletado con los colores de la página. */
+.page ::selection {
+  background: #ea4899;
+  color: #190e28;
+}
+
+.page input { caret-color: #f9a8d4; }
+
+.page input:-webkit-autofill,
+.page input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff;
+  box-shadow: 0 0 0 100px #3b2459 inset;
+}
+
+.form > * {
+  animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.form > *:nth-child(2) { animation-delay: 0.08s; }
+.form > *:nth-child(3) { animation-delay: 0.16s; }
+
+.caption {
+  animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.55);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* En portátiles de poca altura, todo el formulario cabe sin desplazamiento. */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .logo { height: 3.5rem; }
+  .column { padding-top: 5.5rem; padding-bottom: 1rem; }
+  .fields { margin-top: 1.25rem; }
+  .signup { margin-top: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form > *,
+  .caption { animation: none; }
+}

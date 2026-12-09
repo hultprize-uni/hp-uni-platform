@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/session";
+import { getAdminName } from "@/lib/queries/admin-profile";
 import { AdminShell } from "@/components/admin/admin-shell";
 
 export const metadata: Metadata = {
@@ -12,5 +13,10 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const user = await requireRole("ADMIN");
-  return <AdminShell email={user.email}>{children}</AdminShell>;
+  const name = await getAdminName(user.authUserId, user.email);
+  return (
+    <AdminShell name={name} email={user.email}>
+      {children}
+    </AdminShell>
+  );
 }

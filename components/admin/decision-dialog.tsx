@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, type ReactNode, type RefObject } from "react";
-import { Button } from "@/components/ui/button";
-import { acceptClass, secondaryClass } from "./review-styles";
+import { CircleAlert, Mail, X } from "lucide-react";
+import { BUTTON } from "./ui";
 
 type Props = {
   dialogRef: RefObject<HTMLDialogElement | null>;
@@ -20,6 +20,8 @@ type Props = {
  */
 export function DecisionDialog({ dialogRef, title, confirmLabel, tone = "primary", onConfirm, onClose, children }: Props) {
   const titleId = useId();
+  const danger = tone === "danger";
+  const Icon = danger ? CircleAlert : Mail;
   return (
     <dialog
       ref={dialogRef}
@@ -28,25 +30,31 @@ export function DecisionDialog({ dialogRef, title, confirmLabel, tone = "primary
       onClick={(event) => {
         if (event.target === event.currentTarget) dialogRef.current?.close();
       }}
-      className="m-auto w-[calc(100%-2.5rem)] max-w-md border border-white/20 bg-[#201d2e] p-0 text-white backdrop:bg-black/70"
+      className="m-auto w-[calc(100%-2rem)] max-w-md overscroll-contain rounded-md border border-white/15 bg-(--hp-panel) p-0 text-left text-white shadow-2xl backdrop:bg-black/70"
     >
-      <div className="p-6 sm:p-7">
-        <h2 id={titleId} className="text-balance text-xl font-semibold">
-          {title}
-        </h2>
-        <div className="mt-3 space-y-3 text-sm leading-relaxed text-white/70">{children}</div>
-        <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="outline" autoFocus onClick={() => dialogRef.current?.close()} className={secondaryClass()}>
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            variant={tone === "danger" ? "destructive" : "default"}
-            onClick={onConfirm}
-            className={tone === "danger" ? "min-h-10 rounded-none px-4 text-sm font-semibold" : acceptClass()}
+      <div className="p-5 sm:p-6">
+        <div className="flex items-start gap-3.5">
+          <span
+            aria-hidden="true"
+            className={`flex size-10 shrink-0 items-center justify-center rounded-full ${danger ? "bg-(--hp-danger)/15 text-(--hp-danger)" : "bg-brand-pink/15 text-brand-pink-3"}`}
           >
+            <Icon className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-balance text-xl font-semibold leading-snug">
+              {title}
+            </h2>
+            <div className="mt-2 space-y-3 text-sm leading-relaxed text-white/70">{children}</div>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <button type="button" autoFocus onClick={() => dialogRef.current?.close()} className={BUTTON.ghost}>
+            Cancelar
+          </button>
+          <button type="button" onClick={onConfirm} className={danger ? BUTTON.danger : BUTTON.primary}>
             {confirmLabel}
-          </Button>
+            {danger && <X aria-hidden="true" />}
+          </button>
         </div>
       </div>
     </dialog>
