@@ -36,3 +36,20 @@ export function createJuryAuthAdmin(): JuryAuthAdmin {
     },
   };
 }
+
+// Asigna la contraseña temporal de un postulante aceptado (NEC-08). Marca el correo como confirmado porque
+// la cuenta se creó sin contraseña ni confirmación en el registro.
+export function createCredentialsAuthAdmin(): { setTemporaryPassword(authUserId: string, password: string): Promise<void> } {
+  const { url } = getPublicSupabaseConfig();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) throw new Error("Falta configuración de servidor para asignar credenciales.");
+  const admin = createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  }).auth.admin;
+  return {
+    async setTemporaryPassword(authUserId, password) {
+      const { error } = await admin.updateUserById(authUserId, { password, email_confirm: true });
+      if (error) throw new Error("No se pudo asignar la contraseña temporal.");
+    },
+  };
+}
