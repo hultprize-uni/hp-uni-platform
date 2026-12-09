@@ -1,14 +1,22 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { TEAM_STATUS_LABELS, TEAM_STATUSES, type TeamStatusValue } from "@/lib/admin/team-review";
+import { TEAM_STATUSES, type TeamStatusValue } from "@/lib/admin/team-review";
 import { cn } from "@/lib/utils";
 import { enrollmentsHref } from "./enrollments-url";
 
 /** Búsqueda por palabras clave (formulario GET, funciona sin JavaScript) y filtro por estado. */
-export function EnrollmentsFilters({ q, status }: { q: string; status: TeamStatusValue | null }) {
+const FILTER_LABELS: Record<TeamStatusValue, string> = {
+  PENDIENTE: "Pendientes",
+  ACEPTADA: "Aceptadas",
+  RECHAZADA: "Rechazadas",
+};
+
+type Props = { q: string; status: TeamStatusValue | null; counts: Record<TeamStatusValue, number>; total: number };
+
+export function EnrollmentsFilters({ q, status, counts, total }: Props) {
   return (
     <>
-      <form action="/admin/inscripciones" method="get" role="search" className="flex flex-col gap-3 sm:flex-row">
+      <form action="/admin/inscripciones" method="get" role="search" className="flex gap-3">
         <div className="relative flex-1">
           <label htmlFor="q" className="sr-only">
             Buscar por equipo, nombre, correo o código
@@ -20,14 +28,14 @@ export function EnrollmentsFilters({ q, status }: { q: string; status: TeamStatu
             type="search"
             defaultValue={q}
             maxLength={120}
-            placeholder="Buscar equipo, nombre, correo o código"
-            className="h-11 w-full rounded-lg border border-white/15 bg-white/[0.03] pl-10 pr-3 text-sm text-white outline-none transition-colors placeholder:text-white/40 focus-visible:border-brand-pink focus-visible:ring-3 focus-visible:ring-brand-pink/30"
+            placeholder="Buscar equipos o personas"
+            className="h-11 w-full rounded-lg border border-white/15 bg-white/[0.03] pl-10 pr-3 text-sm text-white outline-none transition-colors placeholder:text-white/50 focus-visible:border-brand-pink focus-visible:ring-3 focus-visible:ring-brand-pink/30"
           />
         </div>
         {status && <input type="hidden" name="estado" value={status} />}
         <button
           type="submit"
-          className="min-h-11 rounded-lg bg-brand-pink px-6 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-pink-2"
+          className="min-h-11 shrink-0 rounded-lg bg-brand-pink px-5 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-pink-2"
         >
           Buscar
         </button>
@@ -48,7 +56,8 @@ export function EnrollmentsFilters({ q, status }: { q: string; status: TeamStatu
                   : "border-white/15 text-white/65 hover:border-white/30 hover:text-white",
               )}
             >
-              {value ? TEAM_STATUS_LABELS[value] : "Todas"}
+              {value ? FILTER_LABELS[value] : "Todas"}
+              <span className="ml-2 tabular-nums text-white/50">{value ? counts[value] : total}</span>
             </Link>
           );
         })}

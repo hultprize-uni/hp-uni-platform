@@ -3,10 +3,12 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { TeamStatusValue } from "@/lib/admin/team-review";
 import { enrollmentsHref } from "./enrollments-url";
 
-type Props = { page: number; pageCount: number; q: string; status: TeamStatusValue | null };
+type Props = { page: number; pageCount: number; pageSize: number; total: number; q: string; status: TeamStatusValue | null };
 
-export function EnrollmentsPagination({ page, pageCount, q, status }: Props) {
+export function EnrollmentsPagination({ page, pageCount, pageSize, total, q, status }: Props) {
   if (pageCount <= 1) return null;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
   return (
     <nav aria-label="Paginación" className="mt-6 flex items-center justify-between gap-3">
       {page > 1 ? (
@@ -21,7 +23,7 @@ export function EnrollmentsPagination({ page, pageCount, q, status }: Props) {
         <span />
       )}
       <span className="text-sm tabular-nums text-white/50">
-        Página {page} de {pageCount}
+        {from}–{to} de {total}
       </span>
       {page < pageCount ? (
         <Link
