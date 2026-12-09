@@ -30,6 +30,12 @@ enum DeliverableReview {
   OBSERVADO
 }
 
+enum TeamStatus {
+  PENDIENTE
+  ACEPTADA
+  RECHAZADA
+}
+
 enum PartnerType {
   SPONSOR
   ALIADO
@@ -67,6 +73,12 @@ model Team {
   id   String @id @default(uuid())
   name String
 
+  // Revisión de la postulación por la directiva (NEC-06, NEC-07).
+  status             TeamStatus @default(PENDIENTE)
+  statusUpdatedAt    DateTime?
+  credentialsSentAt  DateTime? // Último envío de credenciales del portal (NEC-08)
+  projectDescription String?    @db.Text // Descripción opcional del proyecto (NEC-03)
+
   // Relationships
   members          User[]            @relation("TeamMembers")
   deliverables     Deliverable[]
@@ -76,6 +88,7 @@ model Team {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([status])
   @@map("teams")
 }
 

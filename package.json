@@ -13,8 +13,10 @@
     "test:auth:http": "node tests/auth-http.mjs",
     "test:auth:browser": "node tests/auth-browser.mjs",
     "test:deliverables": "node --test tests/deliverables.test.mjs",
+    "test:admin": "node --test \"tests/admin-*.test.mjs\"",
     "test:cms": "node --test tests/cms-evaluations.test.mjs",
     "test:queries": "node --conditions=react-server --test tests/queries.test.mjs",
+    "db:admins": "node --env-file-if-exists=.env prisma/create-admins.mjs",
     "db:seed": "node --env-file-if-exists=.env prisma/seed.mjs"
   },
   "dependencies": {
@@ -28,6 +30,7 @@
     "cn": "^0.3.3",
     "lucide-react": "^1.63.0",
     "next": "16.4.6",
+    "nodemailer": "^10.6.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.91.0",
@@ -40,6 +43,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

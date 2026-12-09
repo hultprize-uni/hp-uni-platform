@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/session";
-import { LogoutButton } from "@/components/auth/logout-button";
+import { AdminShell } from "@/components/admin/admin-shell";
 
 export const metadata: Metadata = {
-  title: "Panel de administración | Hult Prize at UNI",
+  title: {
+    default: "Panel de administración | Hult Prize at UNI",
+    template: "%s | Hult Prize at UNI",
+  },
   robots: { index: false, follow: false },
 };
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  await requireRole("ADMIN");
-  return <><header className="flex justify-end px-4 pt-4"><LogoutButton /></header>{children}</>;
+  const user = await requireRole("ADMIN");
+  return <AdminShell email={user.email}>{children}</AdminShell>;
 }
