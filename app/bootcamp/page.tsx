@@ -6,7 +6,7 @@ import { ProgramNavigation } from '@/components/program-navigation'
 import { ProgramRows } from '@/components/program-rows'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
-import { BOOTCAMP_DATES, BOOTCAMP_SESSIONS } from '@/lib/competition-program'
+import { getBootcampProgram } from '@/lib/cms/bootcamp'
 import { getRegistrationHref } from '@/lib/public-content'
 import { getBootcampDetails, getHomeContent } from '@/lib/queries/public'
 
@@ -68,6 +68,7 @@ function PhotoCredit({ photoId, year }: { photoId: string; year: number }) {
 export default async function BootcampPage() {
   await connection()
   const [home, { details }] = await Promise.all([getHomeContent(), getBootcampDetails()])
+  const program = getBootcampProgram(details)
   const registrationHref = getRegistrationHref(home)
 
   return (
@@ -90,7 +91,7 @@ export default async function BootcampPage() {
               <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-[#201521] via-transparent to-transparent lg:bg-linear-to-r lg:from-[#201521] lg:via-[#201521]/35 lg:to-transparent" />
             </div>
             <div className="relative z-10 -mt-6 max-w-xl px-5 pb-8 pt-4 sm:px-9 lg:mt-0 lg:py-15 xl:px-14">
-              <p className="font-semibold text-brand-cyan">{BOOTCAMP_DATES}</p>
+              <p className="font-semibold text-brand-cyan">{program.dateLabel}</p>
               <h1 className="mt-3 text-balance text-4xl font-bold leading-[1.03] tracking-tight text-white sm:text-6xl">
                 Bootcamp de emprendimiento
               </h1>
@@ -133,7 +134,7 @@ export default async function BootcampPage() {
                 <h3 id={`bootcamp-${block.id}`} className="text-2xl font-semibold tracking-tight text-brand-cyan sm:text-3xl">{block.title}</h3>
                 <p className="mb-5 mt-2 text-sm leading-relaxed text-white/75">{block.description}</p>
                 <ProgramRows
-                  items={BOOTCAMP_SESSIONS.slice(block.start, block.end)}
+                  items={program.sessions.slice(block.start, block.end)}
                   speakers={details.speakers.slice(block.start, block.end)}
                   headingLevel={4}
                 />

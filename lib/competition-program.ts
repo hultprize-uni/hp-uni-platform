@@ -70,10 +70,3 @@ const shortDate = new Intl.DateTimeFormat('es-PE', {
 export function formatProgramDate(iso: string) {
   return shortDate.format(new Date(iso))
 }
-
-export const BOOTCAMP_START = BOOTCAMP_SESSIONS[0].date
-export const BOOTCAMP_END = BOOTCAMP_SESSIONS[BOOTCAMP_SESSIONS.length - 1].date
-export const BOOTCAMP_DATES = new Intl.DateTimeFormat('es-PE', {
-  dateStyle: 'long',
-  timeZone: 'UTC',
-}).formatRange(new Date(BOOTCAMP_START), new Date(BOOTCAMP_END))

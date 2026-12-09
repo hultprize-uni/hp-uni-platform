@@ -2,15 +2,16 @@
 
 import { useActionState, useState } from 'react'
 import { updateBootcampAction } from '@/lib/actions/admin/bootcamp'
-import { BOOTCAMP_SESSIONS, formatProgramDate } from '@/lib/competition-program'
+import { BOOTCAMP_SESSIONS } from '@/lib/competition-program'
 
 export function BootcampForm({ details, version }: {
-  details: { lumaUrl: string; speakers: string[] }
+  details: { lumaUrl: string; speakers: string[]; dates: string[] }
   version: string
 }) {
   const [error, save, pending] = useActionState(updateBootcampAction, '')
   const [lumaUrl, setLumaUrl] = useState(details.lumaUrl)
   const [speakers, setSpeakers] = useState(details.speakers)
+  const [dates, setDates] = useState(details.dates)
   const inputClass = 'w-full border border-white/25 bg-brand-ink px-3 py-2 text-white placeholder:text-white/50'
 
   return (
@@ -22,10 +23,14 @@ export function BootcampForm({ details, version }: {
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         {BOOTCAMP_SESSIONS.map((session, index) => (
-          <div key={session.date}>
-            <label htmlFor={`speaker-${index}`} className="mb-2 block text-sm font-semibold text-white">
-              {formatProgramDate(session.date)} · {session.title}
-            </label>
+          <fieldset key={session.label} className="space-y-2">
+            <legend className="mb-2 text-sm font-semibold text-white">{session.title}</legend>
+            <label htmlFor={`date-${index}`} className="block text-sm">Fecha</label>
+            <input id={`date-${index}`} name={`date-${index}`} type="date" required className={inputClass} value={dates[index]} onChange={event => {
+              const date = event.target.value
+              setDates(values => values.map((value, position) => position === index ? date : value))
+            }} />
+            <label htmlFor={`speaker-${index}`} className="block text-sm">Ponentes</label>
             <input
               id={`speaker-${index}`}
               name={`speaker-${index}`}
@@ -38,7 +43,7 @@ export function BootcampForm({ details, version }: {
                 setSpeakers(names => names.map((name, position) => position === index ? value : name))
               }}
             />
-          </div>
+          </fieldset>
         ))}
       </div>
       {error && <p role="alert" className="text-sm text-brand-pink-3">{error}</p>}

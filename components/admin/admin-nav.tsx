@@ -10,6 +10,9 @@ const TABS = [
   { href: "/admin/entregables", label: "Entregables" },
   { href: "/admin/scoring", label: "Scoring" },
   { href: "/admin/bootcamp", label: "Bootcamp" },
+  { href: "/admin/aliados", label: "Aliados" },
+  { href: "/admin/inicio", label: "Fotos del inicio" },
+  { href: "/admin/ganadores", label: "Ganadores" },
 ] as const;
 
 export function AdminNav() {

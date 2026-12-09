@@ -59,32 +59,7 @@ export const GLOBAL_STAGES = [
   },
 ] as const
 
-export const WINNERS_2026 = [
-  {
-    place: '1.er puesto',
-    name: 'Nombre por confirmar',
-    project: 'Proyecto por confirmar',
-    description: 'La descripción oficial del proyecto se añadirá al publicarse los resultados.',
-    photo: '/fotos/ganador-1.webp',
-    linkedinUrl: '',
-  },
-  {
-    place: '2.º puesto',
-    name: 'Nombre por confirmar',
-    project: 'Proyecto por confirmar',
-    description: 'La descripción oficial del proyecto se añadirá al publicarse los resultados.',
-    photo: '/fotos/ganador-2.webp',
-    linkedinUrl: '',
-  },
-  {
-    place: '3.er puesto',
-    name: 'Nombre por confirmar',
-    project: 'Proyecto por confirmar',
-    description: 'La descripción oficial del proyecto se añadirá al publicarse los resultados.',
-    photo: '/fotos/ganador-3.webp',
-    linkedinUrl: '',
-  },
-] as const
+export const WINNERS_EDITION = 2026
 
 export const CONTACT_CHANNELS = {
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '',
@@ -104,7 +79,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: '¿Puedo postular si todavía no tengo equipo?',
-    a: 'Sí. Puedes participar de forma individual y encontrar personas con intereses y habilidades complementarias en el grupo de WhatsApp que habilitará la organización. Consulta el apartado «Encuentra tu equipo» para conocer su disponibilidad.',
+    a: 'Sí. Inscríbete de forma individual para entrar a la lista de espera. El sistema asigna equipos de hasta cuatro personas, con al menos un estudiante UNI que haya verificado su correo institucional.',
   },
   {
     q: '¿Quiénes pueden participar?',

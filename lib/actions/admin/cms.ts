@@ -9,9 +9,8 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/actions/types";
 import { HOME_CONTENT_KEY } from "@/lib/cms/keys";
-import { removePublicAsset, uploadPublicAsset } from "@/lib/supabase/public-assets";
+import { removePublicAsset, uploadCmsImage } from "@/lib/supabase/public-assets";
 import {
-  checkLogo,
   fieldErrors,
   homeContentSchema,
   partnerSchema,
@@ -135,23 +134,13 @@ function partnerFields(formData: FormData) {
   });
 }
 
-async function uploadLogo(formData: FormData): Promise<{ url?: string; error?: string }> {
-  const logo = formData.get("logo");
-  if (!(logo instanceof File) || logo.size === 0) return {};
-  const bytes = await logo.arrayBuffer();
-  const check = checkLogo({ name: logo.name, size: logo.size, head: new Uint8Array(bytes.slice(0, 8)) });
-  if (!check.ok) return { error: check.message };
-  const path = `logos/${crypto.randomUUID()}.${check.extension}`;
-  return { url: await uploadPublicAsset(path, bytes, check.contentType) };
-}
-
 export async function createPartnerAction(formData: FormData): Promise<ActionResult<{ id: string }>> {
   await requireRole("ADMIN");
   const parsed = partnerFields(formData);
   if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
   let logoUrl: string | undefined;
   try {
-    const logo = await uploadLogo(formData);
+    const logo = await uploadCmsImage(formData.get("logo"), "logos");
     if (logo.error) return { success: false, message: logo.error, errors: { logo: [logo.error] } };
     if (!logo.url) return { success: false, message: "Sube el logo del aliado.", errors: { logo: ["Sube el logo del aliado."] } };
     logoUrl = logo.url;
@@ -176,7 +165,7 @@ export async function updatePartnerAction(id: string, formData: FormData): Promi
   try {
     const current = await prisma.partner.findUnique({ where: { id: String(id) }, select: { logoUrl: true } });
     if (!current) return { success: false, message: "El aliado ya no existe." };
-    const logo = await uploadLogo(formData);
+    const logo = await uploadCmsImage(formData.get("logo"), "logos");
     if (logo.error) return { success: false, message: logo.error, errors: { logo: [logo.error] } };
     newLogo = logo.url;
     await prisma.partner.update({

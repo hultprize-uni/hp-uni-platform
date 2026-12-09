@@ -7,13 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Countdown } from '@/components/countdown'
 import { REGISTRATION_CLOSE_ISO, REGISTRATION_CLOSE_LABEL } from '@/lib/site-config'
 import type { HomeContent } from '@/lib/validations/cms-schema'
-
-const HERO_IMAGES = [
-  { src: '/fotos/hero-3.webp', alt: 'Participantes de un evento en la UNI saludan juntos frente al escenario', caption: 'Aquí empieza tu equipo.' },
-  { src: '/fotos/proyecto-3.webp', alt: 'Una participante comparte su propuesta ante el público', caption: 'Tu idea merece escucharse.' },
-  { src: '/fotos/hero-2.webp', alt: 'Participantes comparten un momento de celebración con música en la UNI', caption: 'Ideas que nos reúnen.' },
-  { src: '/fotos/hero-1.webp', alt: 'La comunidad reunida frente al escenario de la UNI', caption: 'Una comunidad. Muchas posibilidades.' },
-]
+import type { HeroImage } from '@/lib/cms/hero-images'
 
 const SLIDE_DURATION = 8500
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
@@ -24,9 +18,11 @@ function subscribeToMotionPreference(onChange: () => void) {
   return () => query.removeEventListener('change', onChange)
 }
 
-export function HeroSection({ content, registrationHref }: {
+export function HeroSection({ content, registrationHref, slides, background }: {
   content: HomeContent | null
   registrationHref: string | null
+  slides: HeroImage[]
+  background: string
 }) {
   const [{ activeImage, previousImage }, setSlide] = useState({ activeImage: 0, previousImage: -1 })
   const [rotationOverride, setRotationOverride] = useState<boolean | null>(null)
@@ -41,15 +37,15 @@ export function HeroSection({ content, registrationHref }: {
     if (!rotating) return
     const timer = window.setInterval(() => {
       setSlide(({ activeImage }) => ({
-        activeImage: (activeImage + 1) % HERO_IMAGES.length,
+        activeImage: (activeImage + 1) % slides.length,
         previousImage: activeImage,
       }))
     }, SLIDE_DURATION)
     return () => window.clearInterval(timer)
-  }, [rotating])
+  }, [rotating, slides.length])
 
   return <section id="inicio" className="relative overflow-hidden bg-brand-ink pb-8 pt-24 sm:pb-10 sm:pt-24">
-      <div aria-hidden="true" className="hero-campus"><Image src="/campus/uni-edificio-principal.png" alt="" fill sizes="(max-width: 1023px) 100vw, 85vw" className="hero-campus-photo" /></div>
+      <div aria-hidden="true" className="hero-campus"><Image src={background} unoptimized={!background.startsWith('/')} alt="" fill sizes="(max-width: 1023px) 100vw, 85vw" className="hero-campus-photo" /></div>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.14]"
@@ -77,10 +73,11 @@ export function HeroSection({ content, registrationHref }: {
         {registrationHref && REGISTRATION_CLOSE_ISO && <div className="mt-6 border-t border-white/15 pt-5"><p className="text-sm font-semibold text-brand-pink-3">Cierre de inscripciones</p><p className="mt-1 text-sm text-white/80">{REGISTRATION_CLOSE_LABEL} · hora de Perú</p><div className="mt-3"><Countdown targetIso={REGISTRATION_CLOSE_ISO} /></div></div>}
       </div>
       <div role="region" aria-roledescription="carrusel" aria-label="Imágenes de la comunidad Hult Prize at UNI" className="relative isolate aspect-[4/3] overflow-hidden border border-white/15 bg-[#201d2e]">
-        {HERO_IMAGES.map((image, index) => (
+        {slides.map((image, index) => (
           <Image
-            key={image.src}
+            key={index}
             src={image.src}
+            unoptimized={!image.src.startsWith('/')}
             alt={image.alt}
             fill
             aria-hidden={activeImage !== index}
@@ -91,7 +88,7 @@ export function HeroSection({ content, registrationHref }: {
         ))}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-brand-ink/90 via-transparent to-transparent" />
         <div className="absolute inset-x-0 bottom-0 z-30 p-4 sm:p-5">
-          <p className="max-w-sm text-base font-medium leading-relaxed text-white sm:text-lg">{HERO_IMAGES[activeImage].caption}</p>
+          <p className="max-w-sm text-base font-medium leading-relaxed text-white sm:text-lg">{slides[activeImage].caption}</p>
           <button
             type="button"
             onClick={() => setRotationOverride(!rotating)}

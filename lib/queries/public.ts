@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "../prisma.ts";
-import { BOOTCAMP_CONTENT_KEY, HOME_CONTENT_KEY } from "../cms/keys.ts";
+import { BOOTCAMP_CONTENT_KEY, HERO_IMAGES_KEY, HOME_CONTENT_KEY } from "../cms/keys.ts";
+import { defaultHeroImages, heroImagesSchema } from "../cms/hero-images.ts";
 import { bootcampDetailsSchema, emptyBootcampDetails } from "../cms/bootcamp.ts";
 import { BOOTCAMP_SESSIONS, FINAL_STAGES } from "../competition-program.ts";
 import { homeContentSchema, type HomeContent } from "../validations/cms-schema.ts";
@@ -42,12 +43,13 @@ export async function listTimelineEvents(): Promise<TimelineEventView[]> {
   }));
 }
 
-export async function listAdditionalTimelineEvents(): Promise<TimelineEventView[]> {
+export async function listAdditionalTimelineEvents(bootcampSessions = BOOTCAMP_SESSIONS): Promise<TimelineEventView[]> {
   const events = await listTimelineEvents();
+  const bootcampProgram = [...BOOTCAMP_SESSIONS, ...bootcampSessions];
   return events.filter((event) => {
     const title = event.title.trim().toLocaleLowerCase('es-PE');
     const date = event.date.slice(0, 10);
-    const program = event.isBootcamp ? BOOTCAMP_SESSIONS : FINAL_STAGES;
+    const program = event.isBootcamp ? bootcampProgram : FINAL_STAGES;
     return !program.some((item) => {
       if (item.date !== date) return false;
       if (item.title.toLocaleLowerCase('es-PE') === title) return true;
@@ -82,6 +84,7 @@ export type PastWinnerView = {
   teamName: string;
   description: string;
   photoUrl: string | null;
+  linkedinUrl: string | null;
   order: number;
   members: { id: string; name: string; photoUrl: string | null; linkedinUrl: string | null; order: number }[];
 };
@@ -106,6 +109,7 @@ export async function listPastWinners(edition?: number): Promise<PastWinnerView[
       teamName: true,
       description: true,
       photoUrl: true,
+      linkedinUrl: true,
       order: true,
       members: {
         orderBy: [{ order: "asc" }, { name: "asc" }, { id: "asc" }],
@@ -132,4 +136,13 @@ export async function getBootcampDetails() {
     details: parsed.success ? parsed.data : emptyBootcampDetails,
     version: row?.updatedAt.toISOString() ?? '',
   };
+}
+
+export async function getHeroImages() {
+  const row = await prisma.siteContent.findUnique({
+    where: { key: HERO_IMAGES_KEY },
+    select: { value: true, updatedAt: true },
+  });
+  const parsed = heroImagesSchema.safeParse(row?.value);
+  return { images: parsed.success ? parsed.data : defaultHeroImages, version: row?.updatedAt.toISOString() ?? '' };
 }

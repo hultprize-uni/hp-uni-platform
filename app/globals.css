@@ -298,7 +298,7 @@ dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 @media (max-width: 1023px) { .hero-campus { inset: 0 0 36% 0; opacity: .35; } }
 
 /* A shared photographic grade keeps real photos aligned with the dark palette. */
-:is(.hero-slide, .photo-card img, #about img, #requisitos img, #matchmaking img, #ganadores img, #equipo img) { filter: saturate(.72) contrast(1.04) brightness(.92); }
+:is(.hero-slide, .photo-card img, #about img, #requisitos img:not([data-ods]), #matchmaking img, #ganadores img, #equipo img) { filter: saturate(.72) contrast(1.04) brightness(.92); }
 .about-spotlight { background: radial-gradient(ellipse at 18% 50%, #ea489913, transparent 58%), #191919; }
 .sponsors-spotlight {
   background:

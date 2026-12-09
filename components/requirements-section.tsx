@@ -16,7 +16,9 @@ const REQUIREMENTS = [
     body: 'Al menos una persona matriculada en la UNI.',
   },
   {
-    photo: '/fotos/DSC05401.webp', alt: 'Presentación de una solución para reducir residuos',
+    // Póster web oficial en español, sin emblema de la ONU.
+    photo: '/fotos/objetivos-desarrollo-sostenible.webp', alt: 'Iconos de los 17 Objetivos de Desarrollo Sostenible en español',
+    showFullImage: true,
     title: 'Alineado con los ODS',
     body: 'Una propuesta que aporte a los Objetivos de Desarrollo Sostenible.',
   },
@@ -39,7 +41,9 @@ export function RequirementsSection({ registrationHref }: { registrationHref: st
               className="interactive-card flex flex-col items-center text-center rounded-lg border border-white/10 bg-white/[0.03] p-7"
             >
               <div className="flex w-full justify-center">
-                <div className="photo-reveal relative aspect-[4/3] w-full max-w-sm overflow-hidden rounded-md"><Image src={req.photo} alt={req.alt} fill sizes="(max-width: 767px) 85vw, 360px" className="object-cover" /></div>
+                <div className={`photo-reveal relative aspect-[4/3] w-full max-w-sm overflow-hidden rounded-md ${req.showFullImage ? 'bg-white' : ''}`}>
+                  <Image src={req.photo} alt={req.alt} fill sizes="(max-width: 767px) 85vw, 360px" data-ods={req.showFullImage || undefined} className={req.showFullImage ? 'object-contain' : 'object-cover'} />
+                </div>
               </div>
               <h3 className="mt-5 text-lg font-semibold text-white">
                 {req.title}

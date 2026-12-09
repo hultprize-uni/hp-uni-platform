@@ -10,7 +10,7 @@ export function ProgramRows({ items, speakers, headingLevel = 3 }: {
   return (
     <ol className="border-y border-white/20">
       {items.map((item, index) => (
-        <li key={item.date} className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-white/15 py-5 first:border-t-0 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-x-8">
+        <li key={`${item.label}:${item.title}`} className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-white/15 py-5 first:border-t-0 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-x-8">
           <time dateTime={item.date} className="pt-0.5 font-semibold text-brand-pink-3">
             {formatProgramDate(item.date)}
           </time>

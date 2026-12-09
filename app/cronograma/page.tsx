@@ -6,15 +6,18 @@ import { StagesSection } from '@/components/stages-section'
 import { SiteFooter } from '@/components/site-footer'
 import { ProgramNavigation } from '@/components/program-navigation'
 import { ProgramRows } from '@/components/program-rows'
-import { BOOTCAMP_DATES, BOOTCAMP_SESSIONS, FINAL_STAGES, formatProgramDate } from '@/lib/competition-program'
+import { FINAL_STAGES, formatProgramDate } from '@/lib/competition-program'
+import { getBootcampProgram } from '@/lib/cms/bootcamp'
 import { getRegistrationHref } from '@/lib/public-content'
-import { getHomeContent, listAdditionalTimelineEvents } from '@/lib/queries/public'
+import { getBootcampDetails, getHomeContent, listAdditionalTimelineEvents } from '@/lib/queries/public'
 
 export const metadata: Metadata = { title: 'Cronograma 2027 | Hult Prize at UNI' }
 
 export default async function SchedulePage() {
   await connection()
-  const [home, events] = await Promise.all([getHomeContent(), listAdditionalTimelineEvents()])
+  const [home, { details }] = await Promise.all([getHomeContent(), getBootcampDetails()])
+  const program = getBootcampProgram(details)
+  const events = await listAdditionalTimelineEvents(program.sessions)
   const registrationHref = getRegistrationHref(home)
 
   return (
@@ -26,12 +29,12 @@ export default async function SchedulePage() {
         <h1 className="mt-8 text-4xl font-bold tracking-tight text-white sm:text-6xl">Cronograma 2027</h1>
         <section id="bootcamp" aria-labelledby="bootcamp-heading" className="mt-10 scroll-mt-24 border-y border-white/20 py-6">
           <p className="text-sm font-semibold text-brand-pink-3">
-            {BOOTCAMP_DATES}
+            {program.dateLabel}
           </p>
           <h2 id="bootcamp-heading" className="mt-2 text-2xl font-semibold text-white sm:text-3xl">Bootcamp de emprendimiento</h2>
           <ol className="mt-5 grid gap-x-8 sm:grid-cols-2">
-            {BOOTCAMP_SESSIONS.map(session => (
-              <li key={session.date} className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-3 border-t border-white/15 py-3 text-sm">
+            {program.sessions.map(session => (
+              <li key={session.label} className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-3 border-t border-white/15 py-3 text-sm">
                 <time dateTime={session.date} className="font-semibold text-brand-cyan">{formatProgramDate(session.date)}</time>
                 <span className="text-white/85">{session.title}</span>
               </li>
