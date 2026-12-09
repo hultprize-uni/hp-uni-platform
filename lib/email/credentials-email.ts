@@ -10,7 +10,8 @@ export type CredentialsEmailInput = {
   whatsappUrl: string | null;
 };
 
-const BRAND = { ink: "#191919", pink: "#ea4899", pinkSoft: "#f384bc", navy: "#292563", card: "#201d2e" };
+// Colores del diseño del correo de bienvenida. Los clientes de correo no admiten variables CSS.
+const BRAND = { ink: "#191919", pink: "#ea4899", cyan: "#12b1e7", panel: "#201d2e", raised: "#2b2740", line: "#3a3550" };
 
 export function escapeHtml(value: string): string {
   return value
@@ -28,46 +29,49 @@ export function credentialsEmail(input: CredentialsEmailInput): { subject: strin
   const password = escapeHtml(input.temporaryPassword);
   const portal = escapeHtml(input.portalUrl);
   const whatsapp = input.whatsappUrl ? escapeHtml(input.whatsappUrl) : null;
-  const subject = "Tu postulación a Hult Prize at UNI 2027 fue aceptada";
+  const logo = escapeHtml(new URL("/logos/ef-hult-uni-degradado.png", input.portalUrl).href);
+  const subject = "Ya eres parte de Hult Prize at UNI 2027";
 
   const button = (href: string, label: string, filled: boolean) =>
-    `<a href="${href}" style="display:inline-block;margin:6px 8px 6px 0;padding:14px 26px;border-radius:6px;font-size:15px;font-weight:700;text-decoration:none;${
+    `<a href="${href}" style="display:inline-block;margin:0 10px 10px 0;padding:13px 22px;border-radius:4px;font-size:15px;font-weight:700;text-decoration:none;${
       filled
-        ? `background:${BRAND.pink};color:${BRAND.ink};`
-        : `border:1px solid ${BRAND.pinkSoft};color:${BRAND.pinkSoft};`
+        ? `background:${BRAND.pink};border:1px solid ${BRAND.pink};color:${BRAND.ink};`
+        : `background:${BRAND.raised};border:1px solid ${BRAND.line};color:#ffffff;`
     }">${label}</a>`;
+  const field = (label: string, value: string, extra = "") =>
+    `<p style="margin:0;font-size:12px;line-height:1.5;color:#a9a5b8;">${label}</p><p style="margin:2px 0 0;font-size:16px;line-height:1.5;font-weight:700;color:#ffffff;word-break:break-all;${extra}">${value}</p>`;
 
   const html = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:0;background:${BRAND.ink};font-family:'Space Grotesk',Arial,Helvetica,sans-serif;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${BRAND.ink};"><tr><td align="center" style="padding:32px 16px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:${BRAND.card};border:1px solid #ffffff1f;border-radius:10px;">
-<tr><td style="padding:28px 32px 0;"><p style="margin:0;font-size:13px;letter-spacing:.18em;color:${BRAND.pinkSoft};font-weight:700;">HULT PRIZE AT UNI 2027</p></td></tr>
-<tr><td style="padding:14px 32px 0;"><h1 style="margin:0;font-size:26px;line-height:1.2;color:#ffffff;">Tu postulación fue aceptada</h1></td></tr>
-<tr><td style="padding:16px 32px 0;"><p style="margin:0;font-size:16px;line-height:1.6;color:#ffffffbf;">Hola ${name}, el equipo <strong style="color:#ffffff;">${team}</strong> ya forma parte de Hult Prize at UNI 2027. Estas son tus credenciales para ingresar al portal del participante.</p></td></tr>
-<tr><td style="padding:22px 32px 0;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${BRAND.ink};border:1px solid ${BRAND.pink};border-radius:8px;">
-<tr><td style="padding:16px 20px 4px;font-size:12px;letter-spacing:.12em;color:${BRAND.pinkSoft};font-weight:700;">USUARIO</td></tr>
-<tr><td style="padding:0 20px 12px;font-size:17px;color:#ffffff;word-break:break-all;">${email}</td></tr>
-<tr><td style="padding:4px 20px 4px;font-size:12px;letter-spacing:.12em;color:${BRAND.pinkSoft};font-weight:700;">CONTRASEÑA TEMPORAL</td></tr>
-<tr><td style="padding:0 20px 18px;font-size:20px;color:#ffffff;font-family:'Courier New',monospace;letter-spacing:.08em;">${password}</td></tr>
+<body style="margin:0;padding:0;background:#0f0f0f;font-family:'Space Grotesk',Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0f0f0f;"><tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:${BRAND.ink};border-radius:8px;overflow:hidden;">
+<tr><td bgcolor="#7f8bc8" style="padding:32px 36px;background-color:#7f8bc8;background-image:linear-gradient(90deg,${BRAND.cyan},${BRAND.pink});">
+<img src="${logo}" alt="Hult Prize at UNI" height="56" style="display:block;height:56px;width:auto;border:0;">
+<h1 style="margin:20px 0 0;font-size:28px;line-height:1.2;color:${BRAND.ink};">Ya eres parte de Hult Prize at UNI 2027</h1>
+</td></tr>
+<tr><td style="padding:30px 36px 0;"><p style="margin:0;font-size:16px;line-height:1.6;color:#d6d4de;">Hola ${name}, tu postulación fue admitida. Con estos datos entras a tu portal de participante, donde subirás los entregables de tu equipo <strong style="color:#ffffff;">${team}</strong>.</p></td></tr>
+<tr><td style="padding:22px 36px 0;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${BRAND.panel};border:1px solid ${BRAND.line};border-radius:4px;">
+<tr><td style="padding:18px 20px 12px;">${field("Usuario", email)}</td></tr>
+<tr><td style="padding:0 20px 18px;">${field("Contraseña temporal", password, "font-family:'Courier New',monospace;font-size:19px;letter-spacing:.06em;")}</td></tr>
 </table></td></tr>
-<tr><td style="padding:22px 32px 0;">${button(portal, "Ingresar al portal", true)}${whatsapp ? button(whatsapp, "Unirme al grupo de WhatsApp", false) : ""}</td></tr>
-<tr><td style="padding:22px 32px 30px;"><p style="margin:0;font-size:13px;line-height:1.6;color:#ffffff8c;">Por seguridad, cambia la contraseña la primera vez que ingreses y no compartas este correo. Si no esperabas este mensaje, ignóralo.</p></td></tr>
+<tr><td style="padding:22px 36px 0;">${button(portal, "Entrar al portal", true)}${whatsapp ? button(whatsapp, "Unirme al grupo de WhatsApp", false) : ""}</td></tr>
+<tr><td style="padding:14px 36px 34px;"><p style="margin:0;font-size:13px;line-height:1.6;color:#8f8c9b;">No compartas este correo. Si no te inscribiste en Hult Prize at UNI, ignóralo.</p></td></tr>
 </table></td></tr></table></body></html>`;
 
   const text = [
     `Hola ${input.memberName},`,
     "",
-    `Tu postulación con el equipo "${input.teamName}" a Hult Prize at UNI 2027 fue aceptada.`,
+    `Tu postulación con el equipo "${input.teamName}" a Hult Prize at UNI 2027 fue admitida.`,
     "",
-    "Credenciales del portal del participante:",
+    "Con estos datos entras a tu portal de participante:",
     `Usuario: ${input.loginEmail}`,
     `Contraseña temporal: ${input.temporaryPassword}`,
     "",
     `Portal: ${input.portalUrl}`,
     ...(input.whatsappUrl ? [`Grupo de WhatsApp: ${input.whatsappUrl}`] : []),
     "",
-    "Por seguridad, cambia la contraseña la primera vez que ingreses y no compartas este correo.",
+    "No compartas este correo. Si no te inscribiste en Hult Prize at UNI, ignóralo.",
   ].join("\n");
 
   return { subject, html, text };
