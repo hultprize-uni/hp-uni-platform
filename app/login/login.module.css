@@ -1,17 +1,10 @@
-/* Fondo del acceso. El degradado y la rejilla CSS son el respaldo cuando WebGL no está disponible o el movimiento está reducido. */
+/* Fondo del acceso. Este degradado es el respaldo cuando WebGL no está disponible o el movimiento está reducido. */
 .base {
-  background: linear-gradient(135deg, #191919 0%, #292563 38%, #4a1d52 62%, #191919 100%);
-  background-size: 240% 240%;
-  animation: shift 24s ease-in-out infinite alternate;
-}
-
-.grid {
-  background-image:
-    linear-gradient(to right, #fff 1px, transparent 1px),
-    linear-gradient(to bottom, #fff 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 78%);
-  opacity: 0.1;
+  background:
+    radial-gradient(55% 50% at 12% 18%, rgb(138 40 153 / 0.32), transparent 70%),
+    radial-gradient(50% 45% at 88% 82%, rgb(41 37 99 / 0.7), transparent 72%),
+    radial-gradient(35% 30% at 78% 20%, rgb(18 177 231 / 0.1), transparent 70%),
+    #0b0b0e;
 }
 
 .canvas {
@@ -27,17 +20,12 @@
   animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes shift {
-  from { background-position: 0% 20%; }
-  to { background-position: 100% 80%; }
-}
-
 @keyframes rise {
   from { opacity: 0; transform: translate3d(0, 14px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .base, .card { animation: none; }
+  .card { animation: none; }
   .canvas { display: none; }
 }
