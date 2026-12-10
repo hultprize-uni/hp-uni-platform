@@ -57,6 +57,7 @@ model User {
   // Team relationship
   teamId String?
   team   Team?   @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
+  waitlistEntry WaitlistEntry?
 
   // Relationships as Judge
   evaluationsGiven Evaluation[]      @relation("JudgeEvaluations")
@@ -67,6 +68,20 @@ model User {
 
   @@index([teamId])
   @@map("users")
+}
+
+model WaitlistEntry {
+  userId                  String    @id @db.Uuid
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  queuedAt                DateTime  @default(now())
+  assignedAt              DateTime?
+  uniVerifiedAt           DateTime?
+  verificationHash        String?   @unique
+  verificationExpiresAt   DateTime?
+  verificationRequestedAt DateTime?
+
+  @@index([assignedAt, queuedAt, userId])
+  @@map("registration_waitlist")
 }
 
 model Team {

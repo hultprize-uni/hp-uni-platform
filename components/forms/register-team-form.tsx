@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -14,9 +15,10 @@ import {
 } from "lucide-react";
 
 import {
+  MAX_TEAM_MEMBERS as MAX_MEMBERS,
   PROJECT_DESCRIPTION_MAX,
   teamRegistrationSchema,
-  TeamRegistrationFormValues,
+  type TeamRegistrationFormValues,
 } from "@/lib/validations/team-schema";
 import { registerTeamAction } from "@/lib/actions/team-registration";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -32,8 +34,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-
-const MAX_MEMBERS = 4;
 
 const emptyMember = { fullName: "", email: "", universityCode: "", phone: "" };
 
@@ -53,12 +53,13 @@ const memberFields = [
 
 type ServerFeedback = { success: boolean; message: string; details?: string[] };
 
-export function RegisterTeamForm() {
+export function RegisterTeamForm({ initialType }: { initialType: TeamRegistrationFormValues["registrationType"] }) {
   const [feedback, setFeedback] = useState<ServerFeedback | null>(null);
+  const initialValues = { ...defaultValues, registrationType: initialType };
 
   const form = useForm<TeamRegistrationFormValues>({
     resolver: zodResolver(teamRegistrationSchema),
-    defaultValues,
+    defaultValues: initialValues,
     // Valida al salir de cada campo y, desde ahí, en cada cambio (RF-21, RNF-03).
     mode: "onTouched",
   });
@@ -82,6 +83,7 @@ export function RegisterTeamForm() {
 
   function changeRegistrationType(value: TeamRegistrationFormValues["registrationType"]) {
     setValue("registrationType", value, { shouldValidate: false });
+    form.clearErrors("members");
     if (value === "INDIVIDUAL") {
       // Una inscripción individual es de una sola persona y no lleva nombre de equipo.
       if (fields.length > 1) remove(fields.slice(1).map((_, index) => index + 1));
@@ -108,7 +110,7 @@ export function RegisterTeamForm() {
 
     if (response.success) {
       setFeedback({ success: true, message: response.message });
-      reset(defaultValues);
+      reset(initialValues);
       return;
     }
 
@@ -122,7 +124,7 @@ export function RegisterTeamForm() {
         <CardHeader>
           <CardTitle className="text-lg">Tipo de inscripción</CardTitle>
           <CardDescription>
-            Puedes postular solo o con un equipo de hasta {MAX_MEMBERS} integrantes.
+            Entra a la lista de espera si todavía no tienes equipo. Si ya lo tienes, inscríbelo con hasta {MAX_MEMBERS} integrantes y al menos un estudiante UNI.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -143,7 +145,7 @@ export function RegisterTeamForm() {
                   checked={field.value === "INDIVIDUAL"}
                   icon={<User aria-hidden />}
                   title="Individual"
-                  description="Postulo por mi cuenta."
+                  description="Me anoto para que el sistema me asigne un equipo."
                 />
                 <TypeOption
                   value="TEAM"
@@ -202,8 +204,17 @@ export function RegisterTeamForm() {
             {isTeam ? `Integrantes (${fields.length} de ${MAX_MEMBERS})` : "Tus datos"}
           </CardTitle>
           <CardDescription>
-            Al menos un integrante debe ser de la UNI: con correo @uni.pe o @uni.edu.pe, o
-            con su código de alumno UNI.
+            {isTeam
+              ? "Al menos un integrante debe ingresar su correo @uni.pe o @uni.edu.pe, o su código de alumno UNI."
+              : "Si eres de la UNI, usa tu correo @uni.pe o @uni.edu.pe. Te enviaremos un enlace para confirmarlo."}
+            {!isTeam && (
+              <>
+                {" ¿Ya te inscribiste con correo UNI? "}
+                <Link href="/registro/verificar-uni" className="font-medium text-foreground underline underline-offset-2">
+                  Solicita otro enlace de verificación
+                </Link>.
+              </>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

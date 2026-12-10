@@ -9,7 +9,8 @@ export const metadata: Metadata = {
   description: "Inscríbete de forma individual o con tu equipo en Hult Prize at UNI.",
 };
 
-export default function RegistroPage() {
+export default async function RegistroPage({ searchParams }: PageProps<"/registro">) {
+  const { tipo } = await searchParams;
   return (
     <>
       <SiteHeader />
@@ -33,7 +34,7 @@ export default function RegistroPage() {
           </p>
         </header>
 
-        <RegisterTeamForm />
+        <RegisterTeamForm initialType={tipo === "individual" ? "INDIVIDUAL" : "TEAM"} />
       </main>
       <SiteFooter />
     </>

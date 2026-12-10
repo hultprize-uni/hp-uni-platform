@@ -1,6 +1,7 @@
 'use client'
 import { useRef } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { UsersRound, ArrowUpRight, X } from 'lucide-react'
 import { WHATSAPP_GROUP_URL } from '@/lib/public-content'
 
@@ -12,6 +13,9 @@ export function MatchmakingSection() {
       </div>
     <dialog ref={dialog} aria-labelledby="whatsapp-title" className="m-auto w-[calc(100%-2.5rem)] max-w-lg rounded-lg border border-white/20 bg-[#201d2e] p-7 text-white backdrop:bg-black/70"><div className="flex items-start justify-between gap-4"><h2 id="whatsapp-title" className="text-2xl font-semibold">Conecta con la comunidad.</h2><button type="button" onClick={() => dialog.current?.close()} aria-label="Cerrar información del grupo" className="flex size-11 shrink-0 items-center justify-center rounded border border-white/20"><X className="size-5" /></button></div>
       {WHATSAPP_GROUP_URL ? <><p className="mt-5 leading-relaxed text-white/70">El grupo de WhatsApp es un espacio para conocer participantes y formar equipo. Al abrirlo, continuarás en una plataforma externa.</p><a href={WHATSAPP_GROUP_URL} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-12 items-center gap-3 rounded-md bg-brand-pink px-5 font-semibold text-brand-ink">Abrir grupo de WhatsApp<ArrowUpRight className="size-5" aria-hidden="true" /><span className="sr-only"> (abre en una pestaña nueva)</span></a></> : <p className="mt-5 leading-relaxed text-white/70">El enlace oficial del grupo se publicará próximamente. Mientras tanto, puedes revisar los requisitos y las preguntas frecuentes de la convocatoria.</p>}
+      <Link href="/registro?tipo=individual" onClick={() => dialog.current?.close()} className="mt-5 block w-fit text-sm font-semibold text-brand-pink-3 underline underline-offset-4">
+        Inscribirme de forma individual
+      </Link>
     </dialog>
   </div></section>
 }
