@@ -51,7 +51,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ tea
       <header className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-balance break-words text-3xl font-bold leading-tight tracking-tight">{team.name}</h1>
+            <h1 className="min-w-0 text-balance [overflow-wrap:anywhere] text-3xl font-bold leading-tight tracking-tight">{team.name}</h1>
             <TeamStatusBadge status={team.status} />
           </div>
           <p className="mt-3 text-sm text-white/60">

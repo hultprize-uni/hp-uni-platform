@@ -18,20 +18,20 @@ export default async function PortalLayout({
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50 dark:bg-zinc-950">
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               href="/portal/entregables"
               className="flex items-center gap-2 font-semibold text-sm tracking-tight sm:text-base"
             >
-              <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+              <span className="whitespace-nowrap rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                 HULT PRIZE UNI
               </span>
-              <span>Portal de Postulante</span>
+              <span className="sr-only sm:not-sr-only">Portal de Postulante</span>
             </Link>
           </div>
-          <div className="flex items-center gap-4">
-            <nav className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex shrink-0 items-center gap-4">
+            <nav className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
               <Link
                 href="/portal/entregables"
                 className="font-medium text-foreground transition-colors hover:text-foreground"
@@ -39,7 +39,7 @@ export default async function PortalLayout({
                 Entregables
               </Link>
             </nav>
-            <div className="h-4 w-px bg-border" />
+            <div className="hidden h-4 w-px bg-border sm:block" />
             <LogoutButton />
           </div>
         </div>
