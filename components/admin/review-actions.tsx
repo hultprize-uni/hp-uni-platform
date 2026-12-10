@@ -8,6 +8,7 @@ import type { TeamStatusValue } from "@/lib/admin/team-review";
 import { acceptTeamAction, resendCredentialsAction } from "@/lib/actions/admin/teams";
 import { rejectTeamAction } from "@/lib/actions/admin/team-reject";
 import { DecisionDialog } from "./decision-dialog";
+import { useShowOutcome } from "./outcome-dialog";
 import { BUTTON } from "./ui";
 
 type Intent = "accept" | "reject" | "resend";
@@ -37,10 +38,9 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], inRow
   const [intent, setIntent] = useState<Intent | null>(null);
   const [running, setRunning] = useState<Intent | null>(null);
   const [pending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<Result | null>(null);
+  const showOutcome = useShowOutcome();
 
   function ask(next: Intent) {
-    setFeedback(null);
     setIntent(next);
     dialog.current?.showModal();
   }
@@ -48,15 +48,23 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], inRow
   function confirm() {
     const chosen = intent;
     dialog.current?.close();
-    if (!chosen) return;
+    if (chosen) run(chosen);
+  }
+
+  function run(chosen: Intent) {
+    const outcome = { intent: chosen, teamName, recipients };
+    const failed = (message: string) => showOutcome({ ...outcome, state: "error", message, onRetry: () => run(chosen) });
     setRunning(chosen);
+    // Fuera de la transición para que el aviso de envío aparezca de inmediato.
+    showOutcome({ ...outcome, state: "sending" });
     startTransition(async () => {
       try {
         const result = await ACTIONS[chosen]({ teamId });
-        setFeedback(result);
-        if (result.success) router.refresh();
+        if (!result.success) return failed(result.message);
+        showOutcome({ ...outcome, state: "success", detailHref: inRow ? `/admin/inscripciones/${teamId}` : undefined });
+        router.refresh();
       } catch {
-        setFeedback({ success: false, message: "No pudimos conectar con el servicio. Inténtalo de nuevo." });
+        failed("No pudimos conectar con el servicio. Inténtalo de nuevo.");
       } finally {
         setRunning(null);
       }
@@ -68,7 +76,7 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], inRow
   const showReject = status === "PENDIENTE" || (!inRow && status === "ACEPTADA");
 
   return (
-    <div className={`flex flex-col gap-2 ${inRow ? "items-end" : "items-start sm:items-end"}`}>
+    <div className={`flex flex-col ${inRow ? "items-end" : "items-start sm:items-end"}`}>
       <div className={`flex justify-end gap-2 ${inRow ? "[&>*]:px-3" : "flex-wrap"}`}>
         {showReject && (
           <button type="button" disabled={pending} onClick={() => ask("reject")} aria-label={`Rechazar a ${teamName}`} className={BUTTON.secondary}>
@@ -101,14 +109,6 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], inRow
           </button>
         )}
       </div>
-
-      <p
-        role="status"
-        aria-live="polite"
-        className={feedback ? `max-w-xs text-sm ${inRow ? "text-right" : ""} ${feedback.success ? "text-(--hp-success)" : "text-[#ff9aa0]"}` : "sr-only"}
-      >
-        {feedback?.message}
-      </p>
 
       <DecisionDialog
         dialogRef={dialog}
