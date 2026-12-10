@@ -2,7 +2,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ArrowRight, Users } from 'lucide-react'
+import { ArrowRight, Pause, Play, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Countdown } from '@/components/countdown'
 import { REGISTRATION_CLOSE_ISO, REGISTRATION_CLOSE_LABEL } from '@/lib/site-config'
@@ -32,7 +32,7 @@ export function HeroSection({ content, registrationHref, slides, background }: {
     () => window.matchMedia(REDUCED_MOTION).matches,
     () => true,
   )
-  const rotating = rotationOverride ?? !reducedMotion
+  const rotating = slides.length > 1 && (rotationOverride ?? !reducedMotion)
   const title = content?.heroTitle ?? DEFAULT_HOME_TEXT.heroTitle
 
   useEffect(() => {
@@ -91,14 +91,18 @@ export function HeroSection({ content, registrationHref, slides, background }: {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-brand-ink/90 via-transparent to-transparent" />
         <div className="absolute inset-x-0 bottom-0 z-30 p-4 sm:p-5">
           <p className="max-w-sm text-base font-medium leading-relaxed text-white sm:text-lg">{slides[activeImage].caption}</p>
+        </div>
+        {slides.length > 1 && (
           <button
             type="button"
             onClick={() => setRotationOverride(!rotating)}
-            className="sr-only focus:not-sr-only focus:mt-2 focus:bg-brand-ink focus:px-3 focus:py-2 focus:text-white"
+            aria-label={rotating ? 'Pausar carrusel' : 'Reproducir carrusel'}
+            className="absolute right-3 top-3 z-30 inline-flex min-h-11 items-center gap-2 border border-white/45 bg-brand-ink/90 px-3 text-sm font-semibold text-white hover:bg-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan sm:right-4 sm:top-4"
           >
-            {rotating ? 'Pausar carrusel' : 'Reproducir carrusel'}
+            {rotating ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
+            {rotating ? 'Pausar' : 'Reproducir'}
           </button>
-        </div>
+        )}
       </div>
     </div>
     </div>

@@ -4,7 +4,7 @@ import { PartnersEditor } from './partners-editor'
 
 export default async function AdminPartnersPage() {
   await requireRole('ADMIN')
-  const partners = await listPartners()
+  const partners = await listPartners({ includeExamples: true })
 
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8">
