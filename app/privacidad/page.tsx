@@ -88,8 +88,8 @@ export default function PrivacyPage() {
           <p>
             El equipo organizador y el jurado, en la medida en que lo necesiten para realizar el concurso. Para que la web
             funcione usamos servicios de terceros que procesan datos por encargo nuestro: Supabase (base de datos, cuentas y
-            archivos), Vercel (alojamiento de la web) y Google (envío de correos e inicio de sesión). Sus servidores pueden
-            estar fuera del Perú.
+            archivos), Vercel (alojamiento de la web), Resend (envío de correos) y Google (inicio de sesión y correo de
+            contacto). Sus servidores pueden estar fuera del Perú.
           </p>
         </Section>
 
