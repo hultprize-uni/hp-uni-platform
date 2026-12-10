@@ -21,6 +21,9 @@ test("credentials email escapes member data and includes what the participant ne
     assert.ok(mail.text.includes(part), `texto incluye ${part}`);
   }
   assert.equal(escapeHtml(`<>&"'`), "&lt;&gt;&amp;&quot;&#39;");
+  const [logo] = mail.attachments;
+  assert.ok(mail.html.includes(`src="cid:${logo.cid}"`), "el logo viaja dentro del correo");
+  assert.equal(Buffer.from(logo.content, "base64").subarray(1, 4).toString(), "PNG");
 });
 
 test("credentials email omits the WhatsApp button and the contact line when they are not configured", () => {

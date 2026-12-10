@@ -4,7 +4,9 @@ import nodemailer, { type Transporter } from "nodemailer";
 // Envío por Gmail con una contraseña de aplicación (no la contraseña de la cuenta).
 // Variables de entorno exclusivas del servidor: GMAIL_USER, GMAIL_APP_PASSWORD y, opcionalmente, MAIL_FROM_NAME.
 
-export type MailMessage = { to: string; subject: string; html: string; text: string };
+type InlineAttachment = { filename: string; cid: string; contentType: string; encoding: string; content: string };
+
+export type MailMessage = { to: string; subject: string; html: string; text: string; attachments?: InlineAttachment[] };
 
 export function isMailConfigured(): boolean {
   return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
