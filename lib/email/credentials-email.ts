@@ -1,6 +1,8 @@
 // Contenido del correo de aceptación (NEC-08, PTE-01): credenciales del portal, enlace del portal, grupo
 // de WhatsApp y correo de contacto. Función pura: no envía nada, solo construye asunto, HTML y texto plano.
 
+import { LOGO_ATTACHMENT, LOGO_CID } from "./logo.ts";
+
 export type CredentialsEmailInput = {
   memberName: string;
   teamName: string;
@@ -23,7 +25,7 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-export function credentialsEmail(input: CredentialsEmailInput): { subject: string; html: string; text: string } {
+export function credentialsEmail(input: CredentialsEmailInput) {
   const name = escapeHtml(input.memberName);
   const team = escapeHtml(input.teamName);
   const email = escapeHtml(input.loginEmail);
@@ -31,7 +33,6 @@ export function credentialsEmail(input: CredentialsEmailInput): { subject: strin
   const portal = escapeHtml(input.portalUrl);
   const whatsapp = input.whatsappUrl ? escapeHtml(input.whatsappUrl) : null;
   const contact = input.contactEmail ? escapeHtml(input.contactEmail) : null;
-  const logo = escapeHtml(new URL("/logos/ef-hult-uni-degradado.png", input.portalUrl).href);
   const subject = "Ya eres parte de Hult Prize at UNI 2027";
 
   const button = (href: string, label: string, filled: boolean) =>
@@ -49,7 +50,7 @@ export function credentialsEmail(input: CredentialsEmailInput): { subject: strin
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0f0f0f;"><tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:${BRAND.ink};border-radius:8px;overflow:hidden;">
 <tr><td bgcolor="#7f8bc8" style="padding:32px 36px;background-color:#7f8bc8;background-image:linear-gradient(90deg,${BRAND.cyan},${BRAND.pink});">
-<img src="${logo}" alt="Hult Prize at UNI" height="56" style="display:block;height:56px;width:auto;border:0;">
+<img src="cid:${LOGO_CID}" alt="Hult Prize at UNI" width="83" height="56" style="display:block;height:56px;width:83px;border:0;">
 <h1 style="margin:20px 0 0;font-size:28px;line-height:1.2;color:${BRAND.ink};">Ya eres parte de Hult Prize at UNI 2027</h1>
 </td></tr>
 <tr><td style="padding:30px 36px 0;"><p style="margin:0;font-size:16px;line-height:1.6;color:#d6d4de;">Hola ${name}, tu postulación fue admitida. Con estos datos entras a tu portal de participante, donde subirás los entregables de tu equipo <strong style="color:#ffffff;">${team}</strong>.</p></td></tr>
@@ -77,5 +78,5 @@ export function credentialsEmail(input: CredentialsEmailInput): { subject: strin
     ...(input.contactEmail ? [`Consultas: ${input.contactEmail}`] : []),
   ].join("\n");
 
-  return { subject, html, text };
+  return { subject, html, text, attachments: [LOGO_ATTACHMENT] };
 }
