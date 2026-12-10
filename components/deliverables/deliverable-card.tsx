@@ -140,12 +140,12 @@ export function DeliverableCard({
   return (
     <Card className="flex flex-col justify-between border-border/80 shadow-sm transition-all hover:shadow-md">
       <CardHeader>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex flex-col-reverse items-start gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               {isVideo ? <Video className="size-5" /> : <FileText className="size-5" />}
             </div>
-            <div>
+            <div className="min-w-0">
               <CardTitle className="text-lg font-semibold">{deliverable.title}</CardTitle>
               <CardDescription className="text-xs">
                 Acepta:{" "}
@@ -222,7 +222,7 @@ export function DeliverableCard({
             type="button"
             variant="outline"
             size="sm"
-            className="w-full gap-2 border-dashed"
+            className="h-11 w-full gap-2 border-dashed sm:h-7"
             onClick={() => setIsReplacing(true)}
             disabled={isUploading}
           >
@@ -306,7 +306,7 @@ export function DeliverableCard({
               <Button
                 type="submit"
                 size="sm"
-                className="flex-1 gap-1.5"
+                className="h-11 flex-1 gap-1.5 sm:h-7"
                 disabled={isUploading || (!isVideo && !selectedFile)}
               >
                 {isUploading ? (
@@ -327,6 +327,7 @@ export function DeliverableCard({
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className="h-11 sm:h-7"
                   onClick={() => {
                     setIsReplacing(false);
                     setSelectedFile(null);
