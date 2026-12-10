@@ -13,14 +13,9 @@ export function WinnersSection() {
     setMissingPhotos((current) => current.includes(src) ? current : [...current, src])
   }
 
-  const publishedWinners = WINNERS_2026.filter(winner => !winner.name.toLowerCase().includes('por confirmar') && !winner.project.toLowerCase().includes('por confirmar'))
-  const isExample = publishedWinners.length === 0
-  const winners = isExample ? WINNERS_2026.map((winner, index) => ({
-    ...winner,
-    name: ['Equipo del primer puesto', 'Equipo del segundo puesto', 'Equipo del tercer puesto'][index],
-    project: 'Nombre del proyecto',
-    description: 'Aquí irá una frase breve sobre la solución y el impacto del proyecto.',
-  })) : publishedWinners
+  // La sección se oculta mientras no haya nombres y proyectos confirmados en WINNERS_2026.
+  const winners = WINNERS_2026.filter(winner => !winner.name.toLowerCase().includes('por confirmar') && !winner.project.toLowerCase().includes('por confirmar'))
+  if (winners.length === 0) return null
 
   return (
     <section id="ganadores" className="bg-brand-ink py-12 sm:py-16">
@@ -28,7 +23,7 @@ export function WinnersSection() {
         <SectionHeading
           eyebrow="Edición 2026"
           title="Ganadores de la edición anterior."
-          description={isExample ? "Vista de ejemplo · nombres, proyectos y resultados por confirmar. Las fotos muestran el formato propuesto." : "Conoce las propuestas reconocidas en la edición anterior."}
+          description="Conoce las propuestas reconocidas en la edición anterior."
         />
         <ol className="mt-8 grid gap-5 md:grid-cols-3">
           {winners.map((winner) => (
@@ -42,7 +37,7 @@ export function WinnersSection() {
                   ) : (
                     <Image
                       src={winner.photo}
-                      alt={isExample ? `Foto de referencia para la tarjeta de ${winner.place}` : `Fotografía de ${winner.name}, ${winner.place}`}
+                      alt={`Fotografía de ${winner.name}, ${winner.place}`}
                       width={800}
                       height={600}
                       loading="lazy"
@@ -51,7 +46,7 @@ export function WinnersSection() {
                       onError={() => markPhotoMissing(winner.photo)}
                     />
                   )}
-                  <span className="absolute left-4 top-4 bg-brand-pink px-3 py-1 text-xs font-bold text-white">
+                  <span className="absolute left-4 top-4 bg-brand-pink px-3 py-1 text-xs font-bold text-brand-ink">
                     {winner.place}
                   </span>
                 </div>
@@ -69,9 +64,9 @@ export function WinnersSection() {
                       <Share2 className="size-4" aria-hidden="true" />
                       Ver perfil en LinkedIn
                     </a>
-                  ) : !isExample ? (
+                  ) : (
                     <p className="mt-5 text-xs text-white/45">Perfil de LinkedIn por confirmar</p>
-                  ) : null}
+                  )}
                 </div>
               </article>
             </li>

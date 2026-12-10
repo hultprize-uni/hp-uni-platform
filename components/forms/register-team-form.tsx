@@ -1,11 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CircleAlert,
-  CircleCheck,
   LoaderCircle,
   Plus,
   Trash2,
@@ -19,6 +19,7 @@ import {
   TeamRegistrationFormValues,
 } from "@/lib/validations/team-schema";
 import { registerTeamAction } from "@/lib/actions/team-registration";
+import { RegistrationConfirmation } from "@/components/forms/registration-confirmation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,10 +52,12 @@ const memberFields = [
   { name: "phone", label: "Celular", type: "tel", autoComplete: "tel", placeholder: "987654321" },
 ] as const;
 
-type ServerFeedback = { success: boolean; message: string; details?: string[] };
+type ServerError = { message: string; details?: string[] };
+type Confirmation = { message: string; emails: string[] };
 
 export function RegisterTeamForm() {
-  const [feedback, setFeedback] = useState<ServerFeedback | null>(null);
+  const [serverError, setServerError] = useState<ServerError | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
   const form = useForm<TeamRegistrationFormValues>({
     resolver: zodResolver(teamRegistrationSchema),
@@ -92,28 +95,31 @@ export function RegisterTeamForm() {
   }
 
   async function onSubmit(values: TeamRegistrationFormValues) {
-    setFeedback(null);
+    setServerError(null);
 
     let response: Awaited<ReturnType<typeof registerTeamAction>>;
     try {
       response = await registerTeamAction(values);
     } catch {
       // Falla de red o del servidor antes de que la acción pueda responder.
-      setFeedback({
-        success: false,
+      setServerError({
         message: "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
       });
       return;
     }
 
     if (response.success) {
-      setFeedback({ success: true, message: response.message });
+      setConfirmation({ message: response.message, emails: values.members.map((member) => member.email) });
       reset(defaultValues);
       return;
     }
 
     const details = response.errors ? Object.values(response.errors).flat() : undefined;
-    setFeedback({ success: false, message: response.message, details });
+    setServerError({ message: response.message, details });
+  }
+
+  if (confirmation) {
+    return <RegistrationConfirmation {...confirmation} onRestart={() => setConfirmation(null)} />;
   }
 
   return (
@@ -161,6 +167,7 @@ export function RegisterTeamForm() {
               <Label htmlFor="teamName">Nombre del equipo</Label>
               <Input
                 id="teamName"
+                className="min-h-11"
                 placeholder="Ej. Innovadores UNI"
                 aria-invalid={!!errors.teamName}
                 aria-describedby={errors.teamName ? "teamName-error" : undefined}
@@ -224,6 +231,7 @@ export function RegisterTeamForm() {
                     type="button"
                     variant="ghost"
                     size="sm"
+                    className="min-h-11"
                     onClick={() => remove(index)}
                     aria-label={`Quitar al integrante ${index + 1}`}
                   >
@@ -242,6 +250,7 @@ export function RegisterTeamForm() {
                       <Label htmlFor={id}>{input.label}</Label>
                       <Input
                         id={id}
+                        className="min-h-11"
                         type={input.type}
                         autoComplete={input.autoComplete}
                         placeholder={input.placeholder}
@@ -269,7 +278,7 @@ export function RegisterTeamForm() {
             <Button
               type="button"
               variant="outline"
-              className="self-start"
+              className="min-h-11 self-start px-4"
               onClick={() => append(emptyMember, { shouldFocus: true })}
               disabled={fields.length >= MAX_MEMBERS}
             >
@@ -282,15 +291,15 @@ export function RegisterTeamForm() {
         </CardContent>
 
         <CardFooter className="flex flex-col items-stretch gap-4">
-          {feedback && (
-            <Alert variant={feedback.success ? "default" : "destructive"} role="status">
-              {feedback.success ? <CircleCheck aria-hidden /> : <CircleAlert aria-hidden />}
-              <AlertTitle>{feedback.success ? "Inscripción enviada" : "No se pudo enviar"}</AlertTitle>
+          {serverError && (
+            <Alert variant="destructive">
+              <CircleAlert aria-hidden />
+              <AlertTitle>No se pudo enviar</AlertTitle>
               <AlertDescription>
-                <p>{feedback.message}</p>
-                {feedback.details && feedback.details.length > 0 && (
+                <p>{serverError.message}</p>
+                {serverError.details && serverError.details.length > 0 && (
                   <ul className="mt-1 list-disc pl-4">
-                    {feedback.details.map((detail) => (
+                    {serverError.details.map((detail) => (
                       <li key={detail}>{detail}</li>
                     ))}
                   </ul>
@@ -299,16 +308,36 @@ export function RegisterTeamForm() {
             </Alert>
           )}
 
-          <Button type="submit" size="lg" disabled={isSubmitting} className="sm:self-end">
-            {isSubmitting ? (
-              <>
-                <LoaderCircle className="animate-spin" aria-hidden />
-                Enviando…
-              </>
-            ) : (
-              "Enviar inscripción"
-            )}
-          </Button>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Antes de enviar, revisa la{" "}
+              {/* Se abre en otra pestaña para no perder lo escrito en el formulario. */}
+              <Link
+                href="/privacidad"
+                target="_blank"
+                className="text-brand-pink-3 underline underline-offset-4 hover:text-white"
+              >
+                política de privacidad
+                <span className="sr-only"> (abre en una pestaña nueva)</span>
+              </Link>
+              .
+            </p>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isSubmitting}
+              className="min-h-12 w-full shrink-0 bg-brand-pink px-6 text-base font-semibold text-brand-ink hover:bg-brand-pink-2 sm:w-auto"
+            >
+              {isSubmitting ? (
+                <>
+                  <LoaderCircle className="animate-spin" aria-hidden />
+                  Enviando…
+                </>
+              ) : (
+                "Enviar inscripción"
+              )}
+            </Button>
+          </div>
         </CardFooter>
       </Card>
     </form>
