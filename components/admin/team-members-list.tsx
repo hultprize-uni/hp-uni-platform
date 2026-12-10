@@ -13,7 +13,7 @@ export function TeamMembersList({ members }: { members: TeamMemberView[] }) {
           <li key={member.id} className={`${SURFACE} p-4 sm:p-5`}>
             <div className="flex flex-wrap items-center gap-2">
               <Avatar name={member.name} />
-              <p className="break-words font-semibold">{member.name}</p>
+              <p className="font-semibold [overflow-wrap:anywhere]">{member.name}</p>
               {member.isLeader && <span className={pillClass("brand")}>Líder</span>}
               {isUniMemberView(member) && <span className={pillClass("info")}>Alumno UNI</span>}
             </div>
