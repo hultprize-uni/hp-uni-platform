@@ -1,5 +1,5 @@
-// Contenido del correo de aceptación (NEC-08, PTE-01): credenciales del portal, enlace del portal y grupo
-// de WhatsApp. Función pura: no envía nada, solo construye asunto, HTML y texto plano.
+// Contenido del correo de aceptación (NEC-08, PTE-01): credenciales del portal, enlace del portal, grupo
+// de WhatsApp y correo de contacto. Función pura: no envía nada, solo construye asunto, HTML y texto plano.
 
 export type CredentialsEmailInput = {
   memberName: string;
@@ -8,6 +8,7 @@ export type CredentialsEmailInput = {
   temporaryPassword: string;
   portalUrl: string;
   whatsappUrl: string | null;
+  contactEmail: string | null;
 };
 
 // Colores del diseño del correo de bienvenida. Los clientes de correo no admiten variables CSS.
@@ -29,6 +30,7 @@ export function credentialsEmail(input: CredentialsEmailInput): { subject: strin
   const password = escapeHtml(input.temporaryPassword);
   const portal = escapeHtml(input.portalUrl);
   const whatsapp = input.whatsappUrl ? escapeHtml(input.whatsappUrl) : null;
+  const contact = input.contactEmail ? escapeHtml(input.contactEmail) : null;
   const logo = escapeHtml(new URL("/logos/ef-hult-uni-degradado.png", input.portalUrl).href);
   const subject = "Ya eres parte de Hult Prize at UNI 2027";
 
@@ -56,7 +58,7 @@ export function credentialsEmail(input: CredentialsEmailInput): { subject: strin
 <tr><td style="padding:0 20px 18px;">${field("Contraseña temporal", password, "font-family:'Courier New',monospace;font-size:19px;letter-spacing:.06em;")}</td></tr>
 </table></td></tr>
 <tr><td style="padding:22px 36px 0;">${button(portal, "Entrar al portal", true)}${whatsapp ? button(whatsapp, "Unirme al grupo de WhatsApp", false) : ""}</td></tr>
-<tr><td style="padding:14px 36px 34px;"><p style="margin:0;font-size:13px;line-height:1.6;color:#8f8c9b;">No compartas este correo. Si no te inscribiste en Hult Prize at UNI, ignóralo.</p></td></tr>
+<tr><td style="padding:14px 36px 34px;"><p style="margin:0;font-size:13px;line-height:1.6;color:#8f8c9b;">No compartas este correo. Si no te inscribiste en Hult Prize at UNI, ignóralo.${contact ? ` Consultas: <a href="mailto:${contact}" style="color:#d6d4de;">${contact}</a>` : ""}</p></td></tr>
 </table></td></tr></table></body></html>`;
 
   const text = [
@@ -72,6 +74,7 @@ export function credentialsEmail(input: CredentialsEmailInput): { subject: strin
     ...(input.whatsappUrl ? [`Grupo de WhatsApp: ${input.whatsappUrl}`] : []),
     "",
     "No compartas este correo. Si no te inscribiste en Hult Prize at UNI, ignóralo.",
+    ...(input.contactEmail ? [`Consultas: ${input.contactEmail}`] : []),
   ].join("\n");
 
   return { subject, html, text };

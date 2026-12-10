@@ -5,6 +5,7 @@ import { credentialsEmail } from "@/lib/email/credentials-email";
 import { sendMail } from "@/lib/email/mailer";
 import { createCredentialsAuthAdmin } from "@/lib/supabase/admin";
 import { WHATSAPP_GROUP_URL } from "@/lib/public-content";
+import { CONTACT_CHANNELS } from "@/lib/site-config";
 
 // Entrega de credenciales a los integrantes de un equipo aceptado (NEC-08, PTE-01).
 // Archivo sin "use server": solo lo importan las Server Actions de lib/actions/admin/teams.ts.
@@ -35,6 +36,7 @@ export async function deliverCredentials(team: TeamForDelivery): Promise<string[
         temporaryPassword: password,
         portalUrl: portalUrl(),
         whatsappUrl: WHATSAPP_GROUP_URL,
+        contactEmail: CONTACT_CHANNELS.email || null,
       });
       await sendMail({ to: member.email, ...message });
     } catch {
