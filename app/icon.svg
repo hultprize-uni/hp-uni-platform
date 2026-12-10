@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
-<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="258" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a2463"/><stop offset="0.27" stop-color="#5f277c"/><stop offset="0.5" stop-color="#922991"/><stop offset="0.73" stop-color="#dc2f98"/><stop offset="0.82" stop-color="#f6319a"/><stop offset="0.88" stop-color="#fe297f"/><stop offset="1" stop-color="#fa030b"/></linearGradient></defs>
-<rect width="400" height="400" rx="84" fill="#fff"/>
-<g transform="translate(16 73) scale(.981)">
-<path d="M0 1C82 19 131 106 131 258H0Z" fill="#000"/>
-<path d="M131 1H375C285 23 243 106 243 258H131Z" fill="url(#g)"/>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2463"/><stop offset="0.45" stop-color="#7a2788"/><stop offset="0.8" stop-color="#f6319a"/><stop offset="1" stop-color="#fa1a3c"/></linearGradient></defs>
+<rect width="400" height="400" rx="84" fill="url(#bg)"/>
+<g transform="translate(32 91) scale(.896)">
+<path d="M0 1C82 19 131 106 131 258H0Z" fill="#0f0d17"/>
+<path d="M131 1H375C285 23 243 106 243 258H131Z" fill="#ffffff"/>
 </g>
 </svg>
