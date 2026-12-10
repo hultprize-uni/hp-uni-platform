@@ -1,15 +1,30 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Lock } from "lucide-react";
 
 import { RegisterTeamForm } from "@/components/forms/register-team-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { getRegistrationStatus } from "@/lib/registration/status";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Inscripción | Hult Prize at UNI",
   description: "Inscríbete de forma individual o con tu equipo en Hult Prize at UNI.",
 };
 
-export default function RegistroPage() {
+export default async function RegistroPage() {
+  const status = await getRegistrationStatus();
+
   return (
     <>
       <SiteHeader />
@@ -29,11 +44,37 @@ export default function RegistroPage() {
             Inscripción y postulación
           </h1>
           <p className="text-muted-foreground">
-            Completa los datos de cada integrante. Validamos la información mientras escribes.
+            {status.open
+              ? "Completa los datos de cada integrante. Validamos la información mientras escribes."
+              : "Consulta el estado actual de la convocatoria."}
           </p>
         </header>
 
-        <RegisterTeamForm />
+        {status.open ? (
+          <RegisterTeamForm />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-xl">
+                <Lock className="size-5 text-muted-foreground" aria-hidden="true" />
+                Inscripciones cerradas
+              </CardTitle>
+              <CardDescription>{status.message}</CardDescription>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              Cuando la organización habilite la convocatoria oficial, podrás registrar aquí tu
+              postulación individual o en equipo.
+            </CardContent>
+            <CardFooter>
+              <Link
+                href="/"
+                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                Volver al inicio
+              </Link>
+            </CardFooter>
+          </Card>
+        )}
       </main>
       <SiteFooter />
     </>

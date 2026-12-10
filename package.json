@@ -15,6 +15,7 @@
     "test:deliverables": "node --test tests/deliverables.test.mjs",
     "test:admin": "node --test \"tests/admin-*.test.mjs\"",
     "test:cms": "node --test tests/cms-evaluations.test.mjs",
+    "test:registration": "node --test tests/registration-protection.test.mjs",
     "test:queries": "node --conditions=react-server --test tests/queries.test.mjs",
     "db:admins": "node --env-file-if-exists=.env prisma/create-admins.mjs",
     "db:seed": "node --env-file-if-exists=.env prisma/seed.mjs"
