@@ -201,6 +201,7 @@ model PastWinner {
   teamName    String
   description String  @db.Text
   photoUrl    String?
+  linkedinUrl String?
   order       Int     @default(0)
 
   members PastWinnerMember[]
