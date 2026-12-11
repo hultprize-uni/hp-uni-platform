@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartColumn, FileText, IdCard, LayoutTemplate, Trophy, Users } from "lucide-react";
+import { ChartColumn, FileText, IdCard, LayoutTemplate, Trophy, UserPlus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CMS_ADMIN_PATH, CMS_SECTIONS } from "./cms-sections";
 
@@ -10,6 +10,7 @@ const SECTIONS = [
   { href: "/admin/dashboard", label: "Métricas", icon: ChartColumn },
   { href: CMS_ADMIN_PATH, label: "Contenido", icon: LayoutTemplate },
   { href: "/admin/inscripciones", label: "Inscripciones", icon: Users },
+  { href: "/admin/matchmaking", label: "Formar equipos", icon: UserPlus },
   { href: "/admin/entregables", label: "Entregables", icon: FileText },
   { href: "/admin/scoring", label: "Puntajes", icon: Trophy },
   { href: "/admin/credenciales", label: "Credenciales", icon: IdCard },

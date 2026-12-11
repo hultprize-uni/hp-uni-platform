@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Qué datos personales recoge la web de Hult Prize at UNI, para qué se usan y cómo ejercer tus derechos.",
 };
 
-const UPDATED = "9 de diciembre de 2026";
+const UPDATED = "11 de diciembre de 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -59,6 +59,12 @@ export default function PrivacyPage() {
               integrante, nombre completo, correo, número de celular y código UNI si lo tiene.
             </li>
             <li>
+              <strong className="text-white">Búsqueda de equipo:</strong> si te inscribes de forma individual y pides
+              ayuda para formar equipo, qué se te da mejor, los temas que te interesan y cuándo puedes reunirte. Cuando
+              te proponemos un equipo, las demás personas de la propuesta ven tu nombre de pila y esas respuestas. Tu
+              correo y celular se comparten con ellas solo si el equipo llega a formarse.
+            </li>
+            <li>
               <strong className="text-white">Participación:</strong> los archivos y enlaces que tu equipo entrega, y sus
               calificaciones.
             </li>
@@ -77,6 +83,7 @@ export default function PrivacyPage() {
         <Section title="Para qué los usamos">
           <ul>
             <li>Gestionar las inscripciones y confirmar la participación de cada equipo.</li>
+            <li>Ayudarte a formar equipo si te inscribes por tu cuenta y lo pides.</li>
             <li>Enviarte tus credenciales de acceso y comunicaciones sobre el concurso.</li>
             <li>Recibir y evaluar las entregas, y definir a los equipos finalistas.</li>
             <li>Conocer cuántas personas visitan la web.</li>
@@ -86,7 +93,8 @@ export default function PrivacyPage() {
 
         <Section title="Quién puede verlos">
           <p>
-            El equipo organizador y el jurado, en la medida en que lo necesiten para realizar el concurso. Para que la web
+            El equipo organizador y el jurado, en la medida en que lo necesiten para realizar el concurso, y tus
+            compañeros de equipo según lo descrito en «Búsqueda de equipo». Para que la web
             funcione usamos servicios de terceros que procesan datos por encargo nuestro: Supabase (base de datos, cuentas y
             archivos), Vercel (alojamiento de la web), Resend (envío de correos) y Google (inicio de sesión y correo de
             contacto). Sus servidores pueden estar fuera del Perú.
