@@ -4,6 +4,11 @@ import { z } from "zod";
 export const UNI_CODE_PATTERN = /^\d{8}[A-Za-z]$/;
 export const PROJECT_DESCRIPTION_MAX = 1000;
 const UNI_EMAIL_DOMAINS = ["@uni.pe", "@uni.edu.pe"];
+// Admite letras de cualquier idioma, espacios, puntos, apóstrofos y guiones.
+const PERSON_NAME_PATTERN = /^\p{L}[\p{L}\p{M}'’. -]*$/u;
+// Admite un "+" inicial para el código de país; el resto son dígitos y espacios.
+const PHONE_PATTERN = /^\+?[0-9 ]+$/;
+const countDigits = (value: string) => value.replace(/\D/g, "").length;
 
 export function isUniMember(member: { email: string; universityCode?: string }): boolean {
   const email = member.email.trim().toLowerCase();
@@ -17,7 +22,8 @@ export const memberSchema = z.object({
     .string()
     .trim()
     .min(3, "El nombre completo debe tener al menos 3 caracteres")
-    .max(120, "El nombre es demasiado largo"),
+    .max(120, "El nombre es demasiado largo")
+    .regex(PERSON_NAME_PATTERN, "El nombre solo puede tener letras, espacios, apóstrofos y guiones"),
   email: z
     .string()
     .trim()
@@ -34,9 +40,11 @@ export const memberSchema = z.object({
   phone: z
     .string()
     .trim()
-    .min(9, "El número de celular debe tener al menos 9 dígitos")
-    .max(20)
-    .regex(/^[0-9+ ]+$/, "El celular solo debe contener números"),
+    .max(20, "El número de celular es demasiado largo")
+    .regex(PHONE_PATTERN, "El celular solo debe contener números")
+    .refine((value) => countDigits(value) >= 9, "El número de celular debe tener al menos 9 dígitos")
+    // 15 dígitos es el máximo de un número internacional (E.164).
+    .refine((value) => countDigits(value) <= 15, "El número de celular no puede tener más de 15 dígitos"),
 });
 
 export const teamRegistrationSchema = z
@@ -46,6 +54,7 @@ export const teamRegistrationSchema = z
       .trim()
       .min(3, "El nombre del equipo debe tener al menos 3 caracteres")
       .max(80, "El nombre del equipo es demasiado largo")
+      .regex(/\p{L}/u, "El nombre del equipo debe incluir al menos una letra")
       .optional()
       .or(z.literal("")),
     // Opcional y solo para equipos (NEC-03).
@@ -62,6 +71,16 @@ export const teamRegistrationSchema = z
       .array(memberSchema)
       .min(1, "Debe registrarse al menos 1 integrante")
       .max(4, "Un equipo no puede tener más de 4 integrantes"),
+    // Posición del líder en `members`. Si se omite, lidera el primer integrante.
+    leaderIndex: z.number().int().min(0).optional(),
+  })
+  .refine((data) => data.registrationType !== "INDIVIDUAL" || data.members.length === 1, {
+    message: "La inscripción individual es de una sola persona",
+    path: ["members"],
+  })
+  .refine((data) => (data.leaderIndex ?? 0) < data.members.length, {
+    message: "Elige como líder a uno de los integrantes",
+    path: ["leaderIndex"],
   })
   .refine(
     (data) => {
@@ -76,9 +95,23 @@ export const teamRegistrationSchema = z
     }
   )
   .refine(
-    (data) => new Set(data.members.map((member) => member.email.trim().toLowerCase())).size === data.members.length,
+    (data) => {
+      // Los correos vacíos no cuentan como repetidos: ya fallan en la validación de cada campo.
+      const emails = data.members.flatMap((member) => member.email.trim().toLowerCase() || []);
+      return new Set(emails).size === emails.length;
+    },
     {
       message: "Cada integrante debe usar un correo distinto",
+      path: ["members"],
+    }
+  )
+  .refine(
+    (data) => {
+      const codes = data.members.flatMap((member) => member.universityCode?.trim().toUpperCase() || []);
+      return new Set(codes).size === codes.length;
+    },
+    {
+      message: "Cada integrante debe tener un código UNI distinto",
       path: ["members"],
     }
   )

@@ -18,7 +18,7 @@ const HERO_IMAGES = [
 export function HeroSection() {
   const [activeImage, setActiveImage] = useState(0)
   return <section id="inicio" className="relative overflow-hidden bg-brand-ink pb-8 pt-24 sm:pb-10 sm:pt-24">
-      <div aria-hidden="true" className="hero-campus"><Image src="/campus/uni-edificio-principal.png" alt="" fill sizes="(max-width: 1023px) 100vw, 85vw" className="hero-campus-photo" /></div>
+      <div aria-hidden="true" className="hero-campus"><Image src="/campus/uni-dron.webp" alt="" fill quality={90} loading="eager" sizes="(max-width: 1023px) 1400px, (max-width: 1799px) 1800px, 100vw" className="hero-campus-photo" /></div>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.14]"

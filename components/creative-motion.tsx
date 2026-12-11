@@ -17,7 +17,7 @@ export function CreativeMotion() {
           }
         })
       }, { threshold: .12 })
-      const targets = [...document.querySelectorAll<HTMLElement>('.photo-card, .stage-card, main section h2')]
+      const targets = [...document.querySelectorAll<HTMLElement>('.photo-card, main section h2')]
       targets.forEach((element, index) => {
         element.style.setProperty('--reveal-delay', `${index % 3 * 65}ms`)
         observer.observe(element)
