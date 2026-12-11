@@ -13,13 +13,13 @@ export function TeamCard({ team }: { team: TeamRowView }) {
       <div className="flex items-start gap-3">
         <Avatar name={leader?.name ?? team.name} />
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-base font-semibold leading-snug">
+          <h3 className="text-base font-semibold leading-snug [overflow-wrap:anywhere]">
             <Link href={`/admin/inscripciones/${team.id}`} className="inline-block py-0.5 underline-offset-4 hover:underline">
               {team.name}
             </Link>
           </h3>
           {leader && (
-            <p className="break-words text-sm text-white/65">
+            <p className="text-sm text-white/65 [overflow-wrap:anywhere]">
               {leader.name}
               {team.members.length > 1 && ` y ${team.members.length - 1} más`}
             </p>

@@ -70,7 +70,7 @@ export default async function JuryDashboardPage() {
         >
           <dl className="contents">
             {metrics.map((metric) => (
-              <div className="flex items-center justify-between gap-2 px-4 py-4 first:pl-0 sm:px-5 sm:py-5 sm:first:pl-0" key={metric.label}>
+              <div className="flex items-center justify-between gap-2 px-4 py-4 max-sm:odd:pl-0 sm:px-5 sm:py-5 sm:first:pl-0" key={metric.label}>
                 <dt className="text-xs leading-5 text-white/55 sm:text-sm">{metric.label}</dt>
                 <dd className={`text-xl font-semibold tabular-nums ${metric.tone}`}>
                   {metric.value}

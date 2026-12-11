@@ -124,11 +124,11 @@ export function ScoringView({ scoring, filter }: { scoring: ScoringData; filter:
                   {rows.map((row, index) => (
                     <Fragment key={row.id}>
                       <tr className={`transition-colors hover:bg-white/[0.04] ${row.qualified ? "" : "text-white/60"}`}>
-                        <td className={`px-4 py-3 text-sm font-semibold tabular-nums ${row.rank !== null && row.rank <= 3 ? "text-brand-pink-3" : ""}`}>
+                        <td className={`px-3 py-3 text-sm font-semibold tabular-nums sm:px-4 ${row.rank !== null && row.rank <= 3 ? "text-brand-pink-3" : ""}`}>
                           {row.rank === null ? "—" : String(row.rank).padStart(2, "0")}
                         </td>
-                        <th scope="row" className="px-4 py-3 text-left text-sm font-medium">
-                          <Link href={`/admin/inscripciones/${row.id}`} className="inline-block break-words py-0.5 underline-offset-4 hover:text-brand-pink-3 hover:underline">
+                        <th scope="row" className="px-2 py-3 text-left text-sm font-medium sm:px-4">
+                          <Link href={`/admin/inscripciones/${row.id}`} className="inline-block py-0.5 [overflow-wrap:anywhere] underline-offset-4 hover:text-brand-pink-3 hover:underline">
                             {row.name}
                           </Link>
                           {/* En el celular las notas y el estado van bajo el nombre para que el promedio quede a la vista. */}
@@ -144,7 +144,7 @@ export function ScoringView({ scoring, filter }: { scoring: ScoringData; filter:
                             {grade(row.grades[slot.key])}
                           </td>
                         ))}
-                        <td className="px-4 py-3 text-right text-base font-semibold tabular-nums sm:text-left">{average(row.average)}</td>
+                        <td className="px-3 py-3 text-right text-base font-semibold tabular-nums sm:px-4 sm:text-left">{average(row.average)}</td>
                         <td className="hidden px-4 py-3 sm:table-cell">
                           <State row={row} />
                         </td>
