@@ -11,7 +11,7 @@ import {
   timelineEventSchema,
 } from "../lib/validations/cms-schema.ts";
 import { isUniMember, teamRegistrationSchema } from "../lib/validations/team-schema.ts";
-import { DuplicateEmailError, registerTeam } from "../lib/registration/team-registration-service.ts";
+import { DuplicateEmailError, DuplicateUniversityCodeError, registerTeam } from "../lib/registration/team-registration-service.ts";
 
 const criteria = [
   { id: "c1", name: "Impacto", maxScore: 10, weight: 2 },
@@ -106,7 +106,7 @@ test("registro: rechaza correos repetidos dentro del mismo equipo", () => {
 });
 
 // ----------------------------------- Deuda Sprint 1: persistencia con compensación
-function fakes({ existing = [], failAuthAt = -1, failStore = false } = {}) {
+function fakes({ existing = [], existingCodes = [], failAuthAt = -1, failStore = false } = {}) {
   const created = [];
   const deleted = [];
   const auth = {
@@ -124,6 +124,9 @@ function fakes({ existing = [], failAuthAt = -1, failStore = false } = {}) {
   const store = {
     async findExistingEmails(emails) {
       return emails.filter((email) => existing.includes(email));
+    },
+    async findExistingUniversityCodes(codes) {
+      return codes.filter((code) => existingCodes.includes(code));
     },
     async createTeamWithMembers(input) {
       if (failStore) throw new Error("db down");
@@ -147,6 +150,30 @@ test("registro: si un correo ya existe no se crea nada", async () => {
   const f = fakes({ existing: ["b@gmail.com"] });
   assert.equal((await registerTeam(teamData, f.store, f.auth)).code, "DUPLICATE");
   assert.equal(f.created.length, 0);
+});
+
+test("registro: si un código UNI ya está registrado no se crea nada, aunque el correo sea nuevo", async () => {
+  const f = fakes({ existingCodes: ["20231234A"] });
+  const result = await registerTeam(
+    { ...teamData, members: [member("a@uni.pe"), member("nuevo@gmail.com", "20231234a")] },
+    f.store,
+    f.auth,
+  );
+  assert.deepEqual(result, { ok: false, code: "DUPLICATE_CODE" });
+  assert.equal(f.created.length, 0);
+  assert.equal(f.saved, null);
+});
+
+test("registro: si otro envío ocupa el código UNI al guardar, se informa y se borran las cuentas", async () => {
+  const f = fakes();
+  const store = {
+    ...f.store,
+    async createTeamWithMembers() {
+      throw new DuplicateUniversityCodeError();
+    },
+  };
+  assert.deepEqual(await registerTeam(teamData, store, f.auth), { ok: false, code: "DUPLICATE_CODE" });
+  assert.deepEqual(f.deleted, ["auth-0", "auth-1"]);
 });
 
 test("registro: si falla Auth o la BD se borran las cuentas creadas (nunca éxito sin guardar)", async () => {
@@ -181,4 +208,33 @@ test("registro: la descripción del proyecto es opcional y admite hasta 1000 car
   assert.equal(teamRegistrationSchema.safeParse(teamData).success, true);
   assert.equal(teamRegistrationSchema.safeParse({ ...teamData, projectDescription: "a".repeat(1000) }).success, true);
   assert.equal(teamRegistrationSchema.safeParse({ ...teamData, projectDescription: "a".repeat(1001) }).success, false);
+});
+
+test("registro: rechaza datos que no corresponden al tipo de cada campo", () => {
+  const valid = (patch) =>
+    teamRegistrationSchema.safeParse({ ...teamData, members: [{ ...member("a@uni.pe"), ...patch }] }).success;
+  for (const fullName of ["123456", "Ana 2000", "@@@@@"]) assert.equal(valid({ fullName }), false, fullName);
+  for (const phone of ["+++++++++", "98765432a", "9 8 7 6 5", "9".repeat(16)])
+    assert.equal(valid({ phone }), false, phone);
+  assert.equal(valid({ fullName: "María-José O'Connor Ñahui", phone: "+51 987 654 321" }), true);
+  assert.equal(teamRegistrationSchema.safeParse({ ...teamData, teamName: "!!!!!" }).success, false);
+});
+
+test("registro: exige un alumno UNI, códigos distintos y una sola persona si es individual", () => {
+  const parse = (patch) => teamRegistrationSchema.safeParse({ ...teamData, ...patch }).success;
+  assert.equal(parse({ members: [member("a@gmail.com"), member("b@gmail.com")] }), false);
+  assert.equal(parse({ members: [member("a@gmail.com", "20231234A"), member("b@gmail.com", "20231234a")] }), false);
+  assert.equal(parse({ registrationType: "INDIVIDUAL" }), false);
+});
+
+test("registro: dos correos vacíos no se informan como repetidos", () => {
+  const result = teamRegistrationSchema.safeParse({ ...teamData, members: [member(""), member("")] });
+  assert.equal(result.error.issues.some((issue) => issue.message.includes("correo distinto")), false);
+});
+
+test("registro: guarda como líder al integrante elegido", async () => {
+  const f = fakes();
+  await registerTeam({ ...teamData, leaderIndex: 1 }, f.store, f.auth);
+  assert.deepEqual(f.saved.members.map((m) => m.isLeader), [false, true]);
+  assert.equal(teamRegistrationSchema.safeParse({ ...teamData, leaderIndex: 2 }).success, false);
 });

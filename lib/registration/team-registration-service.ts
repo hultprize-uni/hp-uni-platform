@@ -13,6 +13,8 @@ export interface PostulanteAuthAdmin {
 
 export interface TeamRegistrationStore {
   findExistingEmails(emails: string[]): Promise<string[]>;
+  // Compara sin distinguir mayúsculas.
+  findExistingUniversityCodes(codes: string[]): Promise<string[]>;
   // Debe ser atómico (una sola escritura anidada o transacción).
   createTeamWithMembers(input: {
     teamName: string;
@@ -22,11 +24,12 @@ export interface TeamRegistrationStore {
 }
 
 export class DuplicateEmailError extends Error {}
+export class DuplicateUniversityCodeError extends Error {}
 
 export type TeamRegistrationResult =
   | { ok: true; teamId: string; teamName: string }
   | { ok: false; code: "DUPLICATE"; emails: string[] }
-  | { ok: false; code: "UNAVAILABLE" | "ROLLED_BACK" | "RECONCILIATION_REQUIRED" };
+  | { ok: false; code: "DUPLICATE_CODE" | "UNAVAILABLE" | "ROLLED_BACK" | "RECONCILIATION_REQUIRED" };
 
 export function teamNameFor(data: TeamRegistrationFormValues): string {
   return data.registrationType === "TEAM" && data.teamName
@@ -55,6 +58,11 @@ export async function registerTeam(
   try {
     const existing = await store.findExistingEmails(members.map((member) => member.email));
     if (existing.length) return { ok: false, code: "DUPLICATE", emails: existing };
+
+    // Un código UNI identifica a una sola persona, aunque se inscriba con otro correo.
+    const codes = members.flatMap((member) => member.universityCode ?? []);
+    if (codes.length && (await store.findExistingUniversityCodes(codes)).length)
+      return { ok: false, code: "DUPLICATE_CODE" };
   } catch {
     return { ok: false, code: "UNAVAILABLE" };
   }
@@ -74,7 +82,7 @@ export async function registerTeam(
     try {
       const { id } = await auth.createPostulante(member);
       created.push(id);
-      linked.push({ ...member, authUserId: id, isLeader: index === 0 });
+      linked.push({ ...member, authUserId: id, isLeader: index === (data.leaderIndex ?? 0) });
     } catch (error) {
       const cleaned = await rollback();
       if (!cleaned) return { ok: false, code: "RECONCILIATION_REQUIRED" };
@@ -96,6 +104,7 @@ export async function registerTeam(
     const cleaned = await rollback();
     if (!cleaned) return { ok: false, code: "RECONCILIATION_REQUIRED" };
     if (error instanceof DuplicateEmailError) return { ok: false, code: "DUPLICATE", emails: [] };
+    if (error instanceof DuplicateUniversityCodeError) return { ok: false, code: "DUPLICATE_CODE" };
     return { ok: false, code: "ROLLED_BACK" };
   }
 }

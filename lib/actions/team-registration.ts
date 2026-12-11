@@ -48,13 +48,14 @@ export async function registerTeamAction(
 
     const messages = {
       DUPLICATE: "Uno de los correos ya se encuentra registrado.",
+      DUPLICATE_CODE: "Uno de los códigos UNI ya se encuentra registrado. Si crees que es un error, escríbenos.",
       UNAVAILABLE: "El servicio no está disponible en este momento. Inténtalo más tarde.",
       ROLLED_BACK: "No se completó la inscripción y no se guardó ningún dato. Inténtalo nuevamente.",
       RECONCILIATION_REQUIRED:
         "No pudimos confirmar tu inscripción. No vuelvas a enviarla: escríbenos para revisarla.",
     };
     if (result.code === "RECONCILIATION_REQUIRED") console.error("[REGISTER_TEAM_RECONCILIATION_REQUIRED]");
-    // Mensaje genérico: no se indica qué correo existe (evita enumeración de cuentas).
+    // Mensaje genérico: no se indica qué correo o código existe (evita enumeración de cuentas).
     return { success: false, message: messages[result.code] };
   } catch (error) {
     // Configuración faltante (p. ej. SUPABASE_SERVICE_ROLE_KEY): no se creó nada.

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function RegistroPage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader showCta={false} />
       <a className="skip-link" href="#contenido">
         Saltar al contenido
       </a>
@@ -35,7 +35,7 @@ export default function RegistroPage() {
 
         <RegisterTeamForm />
       </main>
-      <SiteFooter />
+      <SiteFooter showCta={false} />
     </>
   );
 }
