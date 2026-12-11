@@ -1,7 +1,5 @@
 // Reglas puras para formar equipos con inscripciones individuales (ADR 0003). Las usan la vista de la
-// directiva, la Server Action y las pruebas.
-import { z } from "zod";
-import { teamNameSchema } from "../validations/team-schema.ts";
+// directiva, el motor de sugerencias y las pruebas.
 import type { StoredMatchProfile } from "./profile.ts";
 
 export const MIN_TEAM_SIZE = 2;
@@ -73,23 +71,3 @@ export function canJoinNewTeam(team: {
   );
 }
 
-export const formTeamSchema = z
-  .object({
-    teamName: teamNameSchema,
-    userIds: z
-      .array(z.string().uuid())
-      .min(MIN_TEAM_SIZE, `Elige al menos ${MIN_TEAM_SIZE} personas`)
-      .max(MAX_TEAM_SIZE, `Un equipo admite hasta ${MAX_TEAM_SIZE} personas`),
-    leaderId: z.string().uuid("Elige quién lidera el equipo"),
-    consent: z.literal(true, { message: "Confirma que todas las personas están de acuerdo" }),
-  })
-  .refine((data) => new Set(data.userIds).size === data.userIds.length, {
-    message: "Hay una persona repetida",
-    path: ["userIds"],
-  })
-  .refine((data) => data.userIds.includes(data.leaderId), {
-    message: "Elige como líder a una de las personas del equipo",
-    path: ["leaderId"],
-  });
-
-export type FormTeamInput = z.infer<typeof formTeamSchema>;

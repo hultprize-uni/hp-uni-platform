@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { matchProfileSchema, storedProfile } from "../lib/matchmaking/profile.ts";
+import { sendProposalSchema } from "../lib/matchmaking/proposal.ts";
 import {
   canJoinNewTeam,
-  formTeamSchema,
   seekState,
   sortIndividuals,
   summarizeSelection,
@@ -91,17 +91,17 @@ test("solo se disuelve una postulación individual sin trabajo asociado", () => 
     assert.equal(canJoinNewTeam({ ...free, ...patch }), false);
 });
 
-test("formar un equipo exige de 2 a 4 personas, un líder del grupo y la conformidad", () => {
+test("una propuesta exige de 2 a 4 personas, un líder del grupo y un nombre válido", () => {
   const ids = Array.from({ length: 5 }, () => crypto.randomUUID());
-  const valid = { teamName: "Los Andes", userIds: ids.slice(0, 2), leaderId: ids[0], consent: true };
-  assert.equal(formTeamSchema.safeParse(valid).success, true);
+  const valid = { teamName: "Los Andes", userIds: ids.slice(0, 2), leaderId: ids[0], origin: "ACORDADA" };
+  assert.equal(sendProposalSchema.safeParse(valid).success, true);
   for (const patch of [
     { userIds: ids.slice(0, 1) },
     { userIds: ids },
     { userIds: [ids[0], ids[0]] },
     { leaderId: ids[3] },
-    { consent: false },
+    { origin: "OTRA" },
     { teamName: "!!" },
   ])
-    assert.equal(formTeamSchema.safeParse({ ...valid, ...patch }).success, false, JSON.stringify(patch));
+    assert.equal(sendProposalSchema.safeParse({ ...valid, ...patch }).success, false, JSON.stringify(patch));
 });

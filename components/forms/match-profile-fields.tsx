@@ -29,7 +29,7 @@ export function MatchProfileFields({ control }: Props) {
               <span className="font-semibold">Ayúdenme a encontrar equipo</span>
               <span className="text-sm text-muted-foreground">
                 {field.value
-                  ? "Responde con tres toques. Solo el equipo organizador verá tus respuestas."
+                  ? "Responde con tres toques. Solo las verán la organización y quienes te propongamos como equipo."
                   : "Participarás por tu cuenta."}
               </span>
             </span>

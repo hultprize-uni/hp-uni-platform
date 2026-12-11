@@ -1,5 +1,5 @@
-// Formación de un equipo a partir de inscripciones individuales, en una sola transacción.
-import type { Prisma, PrismaClient } from "@prisma/client";
+// Formación de un equipo a partir de inscripciones individuales. Se ejecuta dentro de una transacción.
+import type { Prisma } from "@prisma/client";
 import { canJoinNewTeam } from "./team-formation.ts";
 
 /** Alguna persona ya no está libre: cambió de equipo, fue rechazada o tiene entregas registradas. */
@@ -7,18 +7,8 @@ export class UnavailableMemberError extends Error {}
 
 export type NewTeam = { teamName: string; userIds: string[]; leaderId: string };
 
-/**
- * Crea el equipo (pendiente de admisión), traslada a las personas y elimina las postulaciones individuales
- * que quedan vacías. Serializable: dos personas de la directiva no pueden repartir a la misma persona.
- */
-export function createTeamFromIndividuals(db: PrismaClient, input: NewTeam): Promise<{ teamId: string }> {
-  return db.$transaction((tx) => moveIntoNewTeam(tx, input), { isolationLevel: "Serializable" });
-}
-
-export async function moveIntoNewTeam(
-  tx: Prisma.TransactionClient,
-  { teamName, userIds, leaderId }: NewTeam,
-): Promise<{ teamId: string }> {
+/** De las personas indicadas, las que siguen solas en una postulación que se puede disolver. */
+export async function findFreeMembers(tx: Prisma.TransactionClient, userIds: string[]) {
   const users = await tx.user.findMany({
     where: { id: { in: userIds }, role: "POSTULANTE" },
     select: {
@@ -33,9 +23,17 @@ export async function moveIntoNewTeam(
       },
     },
   });
-  const free = users.flatMap(({ id, team }) =>
+  return users.flatMap(({ id, team }) =>
     team && canJoinNewTeam({ status: team.status, ...team._count }) ? [{ id, team }] : [],
   );
+}
+
+/** Crea el equipo (pendiente de admisión), traslada a las personas y elimina las postulaciones que quedan vacías. */
+export async function moveIntoNewTeam(
+  tx: Prisma.TransactionClient,
+  { teamName, userIds, leaderId }: NewTeam,
+): Promise<{ teamId: string }> {
+  const free = await findFreeMembers(tx, userIds);
   if (free.length !== userIds.length) throw new UnavailableMemberError();
 
   // Si alguien ya había descrito su proyecto, se conserva; tiene prioridad quien lidera.
