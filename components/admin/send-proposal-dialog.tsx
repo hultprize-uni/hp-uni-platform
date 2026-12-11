@@ -2,22 +2,24 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
-import { formTeamAction } from "@/lib/actions/admin/matchmaking";
-import { formTeamSchema, type Individual } from "@/lib/matchmaking/team-formation";
+import { sendProposalAction, type SentProposal } from "@/lib/actions/admin/matchmaking";
+import { firstName, RESPONSE_HOURS, sendProposalSchema, type SendProposalInput } from "@/lib/matchmaking/proposal";
+import { MIN_TEAM_SIZE, type Individual } from "@/lib/matchmaking/team-formation";
 import { BUTTON, FIELD } from "./ui";
 
 type Props = {
   members: Individual[];
+  origin: SendProposalInput["origin"];
   onClose: () => void;
-  onCreated: (team: { teamId: string; teamName: string }) => void;
+  onSent: (result: SentProposal & { teamName: string }) => void;
 };
 
-/** Último paso: nombre del equipo, quién lo lidera y la conformidad de todos. */
-export function FormTeamDialog({ members, onClose, onCreated }: Props) {
+/** Último paso antes de enviar: nombre del equipo y quién lo lidera. */
+export function SendProposalDialog({ members, origin, onClose, onSent }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [teamName, setTeamName] = useState("");
   const [leaderId, setLeaderId] = useState(members[0].userId);
-  const [consent, setConsent] = useState(false);
+  // Una sugerencia llega con un nombre ya escrito para poder enviarla con un solo clic.
+  const [teamName, setTeamName] = useState(origin === "SUGERIDA" ? `Equipo de ${firstName(members[0].name)}` : "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -27,15 +29,15 @@ export function FormTeamDialog({ members, onClose, onCreated }: Props) {
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    const input = { teamName, leaderId, consent, userIds: members.map((member) => member.userId) };
-    const parsed = formTeamSchema.safeParse(input);
+    const input = { teamName, leaderId, origin, userIds: members.map((member) => member.userId) };
+    const parsed = sendProposalSchema.safeParse(input);
     if (!parsed.success) return setError(parsed.error.issues[0].message);
     setError(null);
     startTransition(async () => {
       try {
-        const result = await formTeamAction(parsed.data);
+        const result = await sendProposalAction(parsed.data);
         if (!result.success || !result.data) return setError(result.message);
-        onCreated({ teamId: result.data.teamId, teamName: parsed.data.teamName });
+        onSent({ ...result.data, teamName: parsed.data.teamName });
       } catch {
         setError("No pudimos conectar con el servicio. Inténtalo de nuevo.");
       }
@@ -45,18 +47,19 @@ export function FormTeamDialog({ members, onClose, onCreated }: Props) {
   return (
     <dialog
       ref={dialog}
-      aria-labelledby="form-team-title"
+      aria-labelledby="send-proposal-title"
       onClose={onClose}
       onCancel={(event) => pending && event.preventDefault()}
       className="m-auto w-[calc(100%-2rem)] max-w-md overscroll-contain rounded-md border border-white/15 bg-(--hp-panel) p-0 text-left text-white shadow-2xl backdrop:bg-black/70"
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-5 p-5 sm:p-6">
         <div>
-          <h2 id="form-team-title" className="text-xl font-semibold leading-snug">
-            Crear equipo
+          <h2 id="send-proposal-title" className="text-xl font-semibold leading-snug">
+            Enviar propuesta
           </h2>
           <p className="mt-1 text-sm leading-6 text-white/65">
-            Quedará pendiente: las credenciales se envían cuando lo admitas en Inscripciones.
+            Cada persona recibirá un correo y tendrá {RESPONSE_HOURS} horas para responder. El equipo se forma con
+            quienes acepten, si son al menos {MIN_TEAM_SIZE}.
           </p>
         </div>
 
@@ -93,19 +96,9 @@ export function FormTeamDialog({ members, onClose, onCreated }: Props) {
           </div>
         </fieldset>
 
-        <label className="flex cursor-pointer items-start gap-3 text-sm leading-6">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(event) => setConsent(event.target.checked)}
-            className="mt-1 size-4 shrink-0 accent-brand-pink"
-          />
-          <span>Confirmo que todas estas personas están de acuerdo en formar el equipo.</span>
-        </label>
-
         {members.some((member) => member.accepted) && (
           <p className="text-sm leading-6 text-brand-yellow">
-            Quienes ya tienen acceso recibirán una contraseña nueva al admitir el equipo.
+            Quienes ya tienen acceso recibirán una contraseña nueva cuando admitas el equipo.
           </p>
         )}
 
@@ -120,7 +113,7 @@ export function FormTeamDialog({ members, onClose, onCreated }: Props) {
             Cancelar
           </button>
           <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON.primary}>
-            {pending ? "Creando..." : "Crear equipo"}
+            {pending ? "Enviando..." : "Enviar invitaciones"}
             {pending && <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
           </button>
         </div>

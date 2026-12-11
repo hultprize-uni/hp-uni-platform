@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, CircleCheck, Search, UsersRound, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Search, UsersRound, X } from "lucide-react";
+import type { SentProposal } from "@/lib/actions/admin/matchmaking";
+import type { Suggestion } from "@/lib/matchmaking/engine";
 import { AVAILABILITY, INTERESTS, labelFor, SKILLS } from "@/lib/matchmaking/profile";
+import type { SendProposalInput } from "@/lib/matchmaking/proposal";
 import {
   MAX_TEAM_SIZE,
   MIN_TEAM_SIZE,
@@ -12,13 +14,18 @@ import {
   type Individual,
   type SeekState,
 } from "@/lib/matchmaking/team-formation";
+import type { ProposalSummary } from "@/lib/queries/matchmaking";
 import { Avatar } from "./avatar";
-import { FormTeamDialog } from "./form-team-dialog";
 import { PageHeader } from "./page-header";
+import { ProposalList } from "./proposal-list";
+import { SendProposalDialog } from "./send-proposal-dialog";
+import { SuggestionList } from "./suggestion-list";
 import { BUTTON, chipClass, FIELD, PAGE, pillClass, SURFACE } from "./ui";
 import motion from "./motion.module.css";
 
 type Filter = "TODOS" | SeekState;
+type Tab = "SUGERENCIAS" | "PERSONAS" | "INVITACIONES";
+type Draft = { members: Individual[]; origin: SendProposalInput["origin"] };
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "TODOS", label: "Todos" },
@@ -30,18 +37,29 @@ const FILTERS: { value: Filter; label: string }[] = [
 // Permite buscar "nunez" y encontrar "Núñez".
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Pestaña Formar equipos: elegir de 2 a 4 personas de la lista y crear su equipo. */
-export function MatchmakingView({ people }: { people: Individual[] }) {
+type Props = { people: Individual[]; suggestions: Suggestion[]; proposals: ProposalSummary[] };
+
+/** Pestaña Formar equipos: enviar los grupos sugeridos, armar uno a mano y seguir las respuestas. */
+export function MatchmakingView({ people, suggestions, proposals }: Props) {
+  const [tab, setTab] = useState<Tab>(suggestions.length ? "SUGERENCIAS" : "PERSONAS");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("TODOS");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [creating, setCreating] = useState(false);
-  const [created, setCreated] = useState<{ teamId: string; teamName: string } | null>(null);
+  // Distingue un grupo sugerido que se ajustó a mano de uno que las personas acordaron por su cuenta.
+  const [selectionOrigin, setSelectionOrigin] = useState<SendProposalInput["origin"]>("ACORDADA");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [sent, setSent] = useState<(SentProposal & { teamName: string }) | null>(null);
 
   // En el orden en que se eligieron; quien ya no está en la lista deja de contar.
   const selected = selectedIds.flatMap((id) => people.find((person) => person.userId === id) ?? []);
   const full = selected.length >= MAX_TEAM_SIZE;
   const ready = selected.length >= MIN_TEAM_SIZE;
+  const open = proposals.filter((proposal) => proposal.status === "ENVIADA").length;
+  const tabs: { value: Tab; label: string; count: number }[] = [
+    { value: "SUGERENCIAS", label: "Sugerencias", count: suggestions.length },
+    { value: "PERSONAS", label: "Personas", count: people.length },
+    { value: "INVITACIONES", label: "Invitaciones", count: open },
+  ];
 
   const term = plain(query.trim());
   const visible = people.filter(
@@ -53,35 +71,61 @@ export function MatchmakingView({ people }: { people: Individual[] }) {
     value === "TODOS" ? people.length : people.filter((person) => seekState(person.profile) === value).length;
 
   function toggle(id: string) {
-    setCreated(null);
+    setSent(null);
+    if (selected.length === 0) setSelectionOrigin("ACORDADA");
     setSelectedIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   }
+
+  function adjust(members: Individual[]) {
+    setSent(null);
+    setQuery("");
+    setFilter("TODOS");
+    setSelectedIds(members.map((member) => member.userId));
+    setSelectionOrigin("SUGERIDA");
+    setTab("PERSONAS");
+  }
+
+  const send = () => setDraft({ members: selected, origin: selectionOrigin });
 
   return (
     <main className={`${PAGE} ${motion.enter}`}>
       <PageHeader
         title="Formar equipos"
-        description={`Personas inscritas por su cuenta. Elige de ${MIN_TEAM_SIZE} a ${MAX_TEAM_SIZE} que quieran trabajar juntas y crea su equipo.`}
+        description="Personas inscritas por su cuenta. Propón grupos y cada participante decide si se une."
       />
 
-      <div role="status">
-        {created && (
-          <div className="mt-6 flex flex-col gap-3 rounded border border-(--hp-success)/40 bg-(--hp-success)/10 p-4 sm:flex-row sm:items-center">
-            <CircleCheck aria-hidden="true" className="hidden size-6 shrink-0 text-(--hp-success) sm:block" />
-            <p className="min-w-0 flex-1 text-sm leading-6">
-              <span className="block break-words font-semibold">Equipo {created.teamName} creado</span>
-              <span className="text-white/70">Falta admitirlo para enviar las credenciales.</span>
-            </p>
-            <Link href={`/admin/inscripciones/${created.teamId}`} className={BUTTON.secondary}>
-              Revisar y admitir
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </div>
-        )}
+      <div role="status">{sent && <SentBanner {...sent} />}</div>
+
+      <div role="group" aria-label="Secciones" className="mt-6 flex gap-1 overflow-x-auto border-b border-white/10">
+        {tabs.map(({ value, label, count }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={tab === value}
+            onClick={() => setTab(value)}
+            className={`-mb-px flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-1 text-[0.8125rem] font-semibold transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-sm ${
+              tab === value ? "border-brand-pink text-white" : "border-transparent text-white/60 hover:text-white"
+            }`}
+          >
+            {label}
+            <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-xs tabular-nums text-white/75 sm:px-2">{count}</span>
+          </button>
+        ))}
       </div>
 
-      {people.length === 0 ? (
-        <div className={`${SURFACE} mt-6 px-6 py-12 text-center`}>
+      {tab === "SUGERENCIAS" && (
+        <SuggestionList
+          suggestions={suggestions}
+          people={people}
+          onSend={(members) => setDraft({ members, origin: "SUGERIDA" })}
+          onAdjust={adjust}
+        />
+      )}
+
+      {tab === "INVITACIONES" && <ProposalList proposals={proposals} />}
+
+      {tab === "PERSONAS" && (people.length === 0 ? (
+        <div className={`${SURFACE} mt-4 px-6 py-12 text-center`}>
           <UsersRound aria-hidden="true" className="mx-auto size-8 text-white/40" />
           <h2 className="mt-3 text-base font-semibold">No hay personas sin equipo</h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-white/65">
@@ -89,7 +133,7 @@ export function MatchmakingView({ people }: { people: Individual[] }) {
           </p>
         </div>
       ) : (
-        <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-5">
+        <div className="mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-5">
           <section aria-labelledby="people-heading" className="min-w-0">
             <h2 id="people-heading" className="sr-only">
               Personas sin equipo
@@ -179,8 +223,8 @@ export function MatchmakingView({ people }: { people: Individual[] }) {
               })}
             </ol>
             {ready && <Compatibility people={selected} />}
-            <button type="button" disabled={!ready} onClick={() => setCreating(true)} className={`${BUTTON.primary} mt-4 w-full`}>
-              Crear equipo
+            <button type="button" disabled={!ready} onClick={send} className={`${BUTTON.primary} mt-4 w-full`}>
+              Enviar propuesta
             </button>
             {!ready && (
               <p className="mt-2 text-center text-xs text-white/55">Elige al menos {MIN_TEAM_SIZE} personas de la lista.</p>
@@ -200,27 +244,52 @@ export function MatchmakingView({ people }: { people: Individual[] }) {
               <button type="button" onClick={() => setSelectedIds([])} className={`${BUTTON.ghost} px-2`} aria-label="Quitar la selección">
                 <X aria-hidden="true" />
               </button>
-              <button type="button" disabled={!ready} onClick={() => setCreating(true)} className={BUTTON.primary}>
-                Crear equipo
+              <button type="button" disabled={!ready} onClick={send} className={BUTTON.primary}>
+                Enviar propuesta
               </button>
             </div>
           )}
         </div>
-      )}
+      ))}
 
-      {creating && ready && (
-        <FormTeamDialog
-          members={selected}
-          onClose={() => setCreating(false)}
-          onCreated={(team) => {
-            setCreating(false);
+      {draft && (
+        <SendProposalDialog
+          members={draft.members}
+          origin={draft.origin}
+          onClose={() => setDraft(null)}
+          onSent={(result) => {
+            setDraft(null);
             setSelectedIds([]);
-            setCreated(team);
+            setSent(result);
+            setTab("INVITACIONES");
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
         />
       )}
     </main>
+  );
+}
+
+function SentBanner({ teamName, sent, failed }: SentProposal & { teamName: string }) {
+  const Icon = failed.length ? CircleAlert : CircleCheck;
+  return (
+    <div
+      className={`mt-6 flex gap-3 rounded border p-4 ${
+        failed.length ? "border-brand-yellow/40 bg-brand-yellow/10" : "border-(--hp-success)/40 bg-(--hp-success)/10"
+      }`}
+    >
+      <Icon aria-hidden="true" className={`size-6 shrink-0 ${failed.length ? "text-brand-yellow" : "text-(--hp-success)"}`} />
+      <p className="min-w-0 text-sm leading-6">
+        <span className="block break-words font-semibold">
+          Propuesta «{teamName}» enviada a {sent === 1 ? "1 persona" : `${sent} personas`}
+        </span>
+        <span className="text-white/70">
+          {failed.length
+            ? `No pudimos escribir a ${failed.join(", ")}. Usa «Reenviar correo» en la propuesta.`
+            : "Cuando respondan, el equipo se formará solo y aparecerá en Inscripciones."}
+        </span>
+      </p>
+    </div>
   );
 }
 

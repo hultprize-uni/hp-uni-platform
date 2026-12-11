@@ -1,6 +1,6 @@
 # ADR 0003: Matchmaking de participantes individuales
 
-* **Estado:** Aceptado; fase 1 implementada
+* **Estado:** Aceptado; fases 1 y 2 implementadas
 * **Fecha:** 2026-12-11
 * **Autores:** Diego Pinedo
 
@@ -44,8 +44,8 @@ flowchart TD
 
 ### Camino 1: grupo sugerido por el sistema
 
-1. En `/admin/matchmaking`, la directiva pulsa "Generar sugerencias".
-2. Cada sugerencia muestra sus integrantes, un puntaje de compatibilidad y los motivos (perfiles cubiertos, horarios en común, intereses compartidos).
+1. La pestaña "Sugerencias" de `/admin/matchmaking` muestra los grupos calculados con las inscripciones del momento.
+2. Cada sugerencia muestra sus integrantes, un puntaje de compatibilidad y los motivos (perfiles cubiertos, horarios en común, temas compartidos).
 3. La directiva puede quitar o intercambiar personas y luego enviar la propuesta.
 4. Cada integrante recibe un correo con un enlace personal. La página muestra el nombre de pila, el perfil y los intereses de los demás, sin correo ni celular.
 5. Cada integrante acepta o rechaza. El plazo es de 72 horas.
@@ -53,7 +53,7 @@ flowchart TD
 ### Camino 2: grupo acordado por los participantes
 
 1. Un integrante del grupo comunica a la organización quiénes lo forman, el nombre del equipo y quién lo lidera.
-2. En `/admin/matchmaking`, la directiva selecciona de 2 a 4 personas de la bolsa y registra el grupo.
+2. En la pestaña "Personas", la directiva selecciona de 2 a 4 personas y envía la propuesta.
 3. Cada integrante recibe el mismo correo de confirmación. Esto evita que alguien quede en un equipo sin saberlo.
 
 ### Resolución de una propuesta
@@ -62,7 +62,7 @@ flowchart TD
 |---|---|
 | Todos aceptan | El equipo se forma de inmediato. |
 | Al menos 2 aceptan y el resto rechaza o no responde | El equipo se forma con quienes aceptan. El correo lo advierte desde el inicio. |
-| Menos de 2 aceptan | La propuesta se cierra y todos vuelven a la bolsa. |
+| Ya no es posible llegar a 2, o vence el plazo sin lograrlo | La propuesta se cierra y todos vuelven a la bolsa. |
 
 Quien rechaza no vuelve a ser sugerido con las mismas personas. El equipo formado queda en estado `PENDIENTE` y sigue la revisión que ya existe, incluido el envío de credenciales.
 
@@ -124,10 +124,9 @@ model MatchProfile {
 
 model MatchProposal {
   id           String              @id @default(uuid())
+  teamName     String
   origin       MatchOrigin         // SUGERIDA | ACORDADA
   status       MatchProposalStatus @default(ENVIADA) // ENVIADA | CONFORMADA | CERRADA
-  teamName     String?
-  score        Float?
   expiresAt    DateTime
   resultTeamId String?
   invitations  MatchInvitation[]
@@ -143,6 +142,7 @@ model MatchInvitation {
   tokenHash   String        @unique
   response    MatchResponse @default(PENDIENTE) // PENDIENTE | ACEPTADA | RECHAZADA
   respondedAt DateTime?
+  sentAt      DateTime?     // Vacío si el correo no salió
 
   @@unique([proposalId, userId])
 }
@@ -155,12 +155,17 @@ Las tres tablas activan RLS sin políticas y revocan privilegios a `anon` y `aut
 | Archivo | Contenido |
 |---|---|
 | `lib/matchmaking/engine.ts` | Funciones puras de puntaje y armado de grupos |
-| `lib/actions/admin/matchmaking.ts` | Generar, enviar, registrar grupo acordado y cancelar |
-| `lib/actions/matchmaking-response.ts` | Registrar la respuesta y formar el equipo |
-| `app/admin/matchmaking/page.tsx` | Bolsa, sugerencias y propuestas enviadas |
+| `lib/matchmaking/proposal.ts` | Reglas puras de resolución de una propuesta |
+| `lib/matchmaking/proposal-store.ts` | Transacciones: crear, responder, vencer, reenviar y cancelar |
+| `lib/matchmaking/notify.ts` | Envío de los correos |
+| `lib/actions/admin/matchmaking.ts` | Enviar, reenviar y cancelar propuestas |
+| `lib/actions/matchmaking-response.ts` | Registrar la respuesta de un participante |
+| `app/admin/matchmaking/page.tsx` | Sugerencias, personas e invitaciones |
 | `app/propuesta/[token]/page.tsx` | Página pública para aceptar o rechazar |
-| `lib/email/match-proposal-email.ts` | Correo de invitación |
-| `tests/matchmaking.test.mjs` | Pruebas del motor y de la resolución de propuestas |
+| `app/api/cron/resolve-proposals/route.ts` | Tarea diaria de propuestas vencidas |
+| `lib/email/match-proposal-email.ts` | Correos de invitación, equipo formado y propuesta sin completar |
+| `tests/admin-matchmaking-engine.test.mjs` | Pruebas del motor, la resolución y los correos |
+| `tests/matchmaking-db.test.mjs` | Pruebas de las transacciones contra un PostgreSQL local |
 
 ### Formación del equipo
 
@@ -170,8 +175,8 @@ En una sola transacción: crear el `Team`, mover a los integrantes que aceptaron
 
 * El enlace usa un token aleatorio; la base guarda solo su hash y el token vence con la propuesta.
 * Abrir el enlace no registra nada: la respuesta requiere pulsar un botón. Así, los filtros de correo que visitan enlaces no aceptan por la persona.
-* El formulario informa que el perfil y el nombre se muestran a posibles compañeros y pide consentimiento.
-* La política de privacidad se actualiza en la misma entrega que el perfil.
+* El formulario informa que las respuestas se muestran a posibles compañeros; la casilla "Ayúdenme a encontrar equipo" permite no participar.
+* La política de privacidad describe qué ven los compañeros propuestos y cuándo se comparten los contactos.
 
 ### Plazos vencidos
 
