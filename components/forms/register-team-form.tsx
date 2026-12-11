@@ -6,6 +6,7 @@ import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CircleAlert,
+  Crown,
   LoaderCircle,
   Plus,
   Trash2,
@@ -43,13 +44,14 @@ const defaultValues: TeamRegistrationFormValues = {
   teamName: "",
   projectDescription: "",
   members: [emptyMember],
+  leaderIndex: 0,
 };
 
 const memberFields = [
-  { name: "fullName", label: "Nombre completo", type: "text", autoComplete: "name", placeholder: "Ana Torres Quispe" },
-  { name: "email", label: "Correo electrónico", type: "email", autoComplete: "email", placeholder: "ana.torres@uni.pe" },
-  { name: "universityCode", label: "Código UNI (opcional)", type: "text", autoComplete: "off", placeholder: "20231234A" },
-  { name: "phone", label: "Celular", type: "tel", autoComplete: "tel", placeholder: "987654321" },
+  { name: "fullName", label: "Nombre completo", type: "text", autoComplete: "name", placeholder: "Ana Torres Quispe", maxLength: 120 },
+  { name: "email", label: "Correo electrónico", type: "email", autoComplete: "email", placeholder: "ana.torres@uni.pe", maxLength: 254 },
+  { name: "universityCode", label: "Código UNI (opcional)", type: "text", autoComplete: "off", placeholder: "20231234A", maxLength: 9 },
+  { name: "phone", label: "Celular", type: "tel", autoComplete: "tel", placeholder: "987654321", maxLength: 20 },
 ] as const;
 
 type ServerError = { message: string; details?: string[] };
@@ -72,26 +74,46 @@ export function RegisterTeamForm() {
     handleSubmit,
     reset,
     setValue,
-    formState: { errors, isSubmitting },
+    trigger,
+    formState: { errors, isSubmitting, isSubmitted },
   } = form;
 
   const { fields, append, remove } = useFieldArray({ control, name: "members" });
 
   const registrationType = useWatch({ control, name: "registrationType" });
   const isTeam = registrationType === "TEAM";
+  const members = useWatch({ control, name: "members" });
+  const leaderIndex = useWatch({ control, name: "leaderIndex" }) ?? 0;
+  const canChooseLeader = isTeam && fields.length > 1;
 
-  // La regla UNI y el límite de integrantes llegan como error del arreglo completo.
-  const membersError = errors.members?.root?.message ?? errors.members?.message;
+  // La regla UNI y el límite de integrantes llegan como error del arreglo completo. Se muestran
+  // desde el primer intento de envío, para no advertir sobre integrantes que aún no se completan.
+  const membersError = isSubmitted ? (errors.members?.root?.message ?? errors.members?.message) : undefined;
 
   function changeRegistrationType(value: TeamRegistrationFormValues["registrationType"]) {
     setValue("registrationType", value, { shouldValidate: false });
     if (value === "INDIVIDUAL") {
       // Una inscripción individual es de una sola persona y no lleva nombre de equipo.
       if (fields.length > 1) remove(fields.slice(1).map((_, index) => index + 1));
+      setValue("leaderIndex", 0);
       setValue("teamName", "", { shouldValidate: false });
       setValue("projectDescription", "", { shouldValidate: false });
       form.clearErrors(["teamName", "projectDescription"]);
     }
+  }
+
+  // El liderazgo sigue a la misma persona al quitar a otra; si se quita al líder, pasa al primero.
+  function removeMember(index: number) {
+    remove(index);
+    if (index === leaderIndex) setValue("leaderIndex", 0);
+    else if (index < leaderIndex) setValue("leaderIndex", leaderIndex - 1);
+    revalidateMembers();
+  }
+
+  // Las reglas sobre el conjunto de integrantes (UNI, repetidos) no se recalculan al editar un solo
+  // campo: mientras el aviso esté visible, se revalida todo el arreglo para retirarlo al corregir.
+  function revalidateMembers() {
+    if (membersError) void trigger("members");
   }
 
   async function onSubmit(values: TeamRegistrationFormValues) {
@@ -123,7 +145,14 @@ export function RegisterTeamForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      onBlur={(event) => {
+        if (event.target instanceof HTMLInputElement) revalidateMembers();
+      }}
+      noValidate
+      className="flex flex-col gap-6"
+    >
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">Tipo de inscripción</CardTitle>
@@ -217,14 +246,24 @@ export function RegisterTeamForm() {
           {fields.map((member, index) => (
             <fieldset
               key={member.id}
-              className="flex flex-col gap-4 rounded-lg border border-border p-4"
+              className={`flex flex-col gap-4 rounded-lg border p-4 transition-colors ${
+                canChooseLeader && index === leaderIndex ? "border-brand-pink/60" : "border-border"
+              }`}
             >
               <legend className="sr-only">
                 {isTeam ? `Integrante ${index + 1}` : "Participante"}
               </legend>
               <div className="flex items-center justify-between gap-2">
-                <span aria-hidden className="text-sm font-semibold">
-                  {isTeam ? `Integrante ${index + 1}` : "Participante"}
+                <span className="flex flex-wrap items-center gap-2">
+                  <span aria-hidden className="text-sm font-semibold">
+                    {isTeam ? `Integrante ${index + 1}` : "Participante"}
+                  </span>
+                  {canChooseLeader && index === leaderIndex && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-pink px-2 py-0.5 text-xs font-semibold text-brand-ink">
+                      <Crown className="size-3" aria-hidden />
+                      Líder
+                    </span>
+                  )}
                 </span>
                 {isTeam && fields.length > 1 && (
                   <Button
@@ -232,7 +271,7 @@ export function RegisterTeamForm() {
                     variant="ghost"
                     size="sm"
                     className="min-h-11"
-                    onClick={() => remove(index)}
+                    onClick={() => removeMember(index)}
                     aria-label={`Quitar al integrante ${index + 1}`}
                   >
                     <Trash2 aria-hidden />
@@ -254,6 +293,7 @@ export function RegisterTeamForm() {
                         type={input.type}
                         autoComplete={input.autoComplete}
                         placeholder={input.placeholder}
+                        maxLength={input.maxLength}
                         aria-invalid={!!message}
                         aria-describedby={message ? `${id}-error` : undefined}
                         {...register(`members.${index}.${input.name}`)}
@@ -287,6 +327,47 @@ export function RegisterTeamForm() {
                 ? `Máximo ${MAX_MEMBERS} integrantes`
                 : "Agregar integrante"}
             </Button>
+          )}
+
+          {canChooseLeader && (
+            <div className="flex flex-col gap-3 border-t border-border pt-4">
+              <div>
+                <h3 id="leader-title" className="text-sm font-semibold">
+                  ¿Quién lidera el equipo?
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">Puedes cambiarlo antes de enviar.</p>
+              </div>
+              <Controller
+                control={control}
+                name="leaderIndex"
+                render={({ field }) => (
+                  <RadioGroup
+                    ref={field.ref}
+                    value={String(field.value ?? 0)}
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    aria-labelledby="leader-title"
+                    className="grid gap-2 sm:grid-cols-2"
+                  >
+                    {fields.map((member, index) => {
+                      const name = members?.[index]?.fullName?.trim();
+                      const checked = index === leaderIndex;
+                      return (
+                        <Label
+                          key={member.id}
+                          className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2 leading-snug transition-colors hover:bg-muted ${
+                            checked ? "border-primary bg-muted" : "border-border"
+                          }`}
+                        >
+                          <RadioGroupItem value={String(index)} />
+                          <span className="min-w-0 break-words">{name || `Integrante ${index + 1}`}</span>
+                        </Label>
+                      );
+                    })}
+                  </RadioGroup>
+                )}
+              />
+              <FieldError id="leader-error" message={errors.leaderIndex?.message} />
+            </div>
           )}
         </CardContent>
 
