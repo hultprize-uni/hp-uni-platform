@@ -12,11 +12,17 @@ import {
   SheetTrigger,
   SheetClose,
 } from '@/components/ui/sheet'
-import { REGISTRATION_URL } from '@/lib/public-content'
+import { DEFAULT_HOME_TEXT, REGISTRATION_URL } from '@/lib/public-content'
 import { NAV_LINKS } from '@/lib/site-config'
 
 /** `showCta` se desactiva en la página de inscripción, donde el botón apuntaría a la página actual. */
-export function SiteHeader({ showCta = true }: { showCta?: boolean }) {
+export function SiteHeader({ showCta = true, registrationHref = REGISTRATION_URL, registrationLabel }: {
+  showCta?: boolean
+  registrationHref?: string | null
+  registrationLabel?: string
+}) {
+  const ctaHref = showCta ? registrationHref : null
+
   return (
     <header className="fixed top-0 left-0 z-50 w-full border-b border-white/10 bg-[#191919]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
@@ -43,13 +49,13 @@ export function SiteHeader({ showCta = true }: { showCta?: boolean }) {
                 </a>
               </li>
             ))}
-            {showCta && <li><Button render={<Link href={REGISTRATION_URL} />} nativeButton={false} className="ml-3 min-h-12 min-w-40 bg-brand-pink px-7 text-base font-semibold text-brand-ink hover:bg-brand-pink-2">Inscríbete</Button></li>}
+            {ctaHref && <li><Button render={<Link href={ctaHref} />} nativeButton={false} className="ml-3 min-h-12 min-w-40 bg-brand-pink px-7 text-base font-semibold text-brand-ink hover:bg-brand-pink-2">{registrationLabel ?? DEFAULT_HOME_TEXT.headerCtaLabel}</Button></li>}
           </ul>
         </nav>
 
         {/* Mobile */}
         <div className="flex items-center gap-2 lg:hidden">
-          {showCta && <Button render={<Link href={REGISTRATION_URL} />} nativeButton={false} className="min-h-11 bg-brand-pink px-4 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2">Inscríbete</Button>}
+          {ctaHref && <Button render={<Link href={ctaHref} />} nativeButton={false} className="min-h-11 bg-brand-pink px-4 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2">{registrationLabel ?? DEFAULT_HOME_TEXT.headerCtaLabel}</Button>}
           <Sheet>
             <SheetTrigger
               render={
@@ -98,18 +104,18 @@ export function SiteHeader({ showCta = true }: { showCta?: boolean }) {
                   ))}
                 </ul>
               </nav>
-              {showCta && <div className="mt-auto flex flex-col gap-3 p-4">
+              {ctaHref && <div className="mt-auto flex flex-col gap-3 p-4">
                 <Button
                   render={
                     <SheetClose
                       nativeButton={false}
-                      render={<Link href={REGISTRATION_URL} />}
+                      render={<Link href={ctaHref} />}
                     />
                   }
                   nativeButton={false}
                   className="min-h-16 w-full bg-brand-pink text-lg font-semibold text-brand-ink hover:bg-brand-pink-2"
                 >
-                  Inscríbete aquí
+                  {registrationLabel ?? DEFAULT_HOME_TEXT.footerCtaLabel}
                 </Button>
               </div>}
             </SheetContent>
