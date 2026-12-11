@@ -41,7 +41,9 @@ export async function registerTeamAction(
         message:
           data.registrationType === "TEAM"
             ? `¡El equipo "${result.teamName}" se ha registrado exitosamente!`
-            : "¡Tu inscripción individual ha sido registrada con éxito!",
+            : data.matchProfile?.lookingForTeam
+              ? "¡Te inscribiste! Con tus respuestas buscaremos un equipo para ti."
+              : "¡Tu inscripción individual ha sido registrada con éxito!",
         data: { teamId: result.teamId, teamName: result.teamName },
       };
     }

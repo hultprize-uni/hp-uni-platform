@@ -24,7 +24,7 @@ export const prismaTeamRegistrationStore: TeamRegistrationStore = {
     return rows.flatMap((row) => row.universityCode ?? []);
   },
 
-  async createTeamWithMembers({ teamName, projectDescription, members }) {
+  async createTeamWithMembers({ teamName, projectDescription, matchProfile, members }) {
     try {
       // Escritura anidada: Prisma la ejecuta en una sola transacción.
       const team = await prisma.team.create({
@@ -40,6 +40,8 @@ export const prismaTeamRegistrationStore: TeamRegistrationStore = {
               phone: member.phone,
               role: "POSTULANTE",
               isLeader: member.isLeader,
+              // Solo llega en inscripciones individuales, que tienen un único integrante.
+              ...(matchProfile ? { matchProfile: { create: matchProfile } } : {}),
             })),
           },
         },
