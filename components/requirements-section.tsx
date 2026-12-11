@@ -22,12 +22,12 @@ export function RequirementsSection({ registrationHref, projectExample, content,
           description={content.requirementsIntro}
         />
 
-        <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="mt-8 grid gap-5">
+          <ul className="grid gap-4 sm:grid-cols-2">
             {requirements.map((req, index) => (
-              <li key={index} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden border border-white/10 bg-white/[0.03] sm:grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                <div className="relative min-h-32 overflow-hidden bg-brand-ink sm:aspect-video lg:aspect-auto">
-                  <Image src={req.src} alt={req.alt} unoptimized={!req.src.startsWith('/')} fill sizes="(max-width: 639px) 40vw, (max-width: 1023px) 47vw, 240px" className="object-cover" />
+              <li key={index} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden border border-white/10 bg-white/[0.03] sm:grid-cols-1">
+                <div className="relative min-h-32 overflow-hidden bg-brand-ink sm:aspect-video lg:aspect-[2/1]">
+                  <Image src={req.src} alt={req.alt} unoptimized={!req.src.startsWith('/')} fill sizes="(max-width: 639px) 40vw, (max-width: 1279px) 47vw, 600px" className="object-cover" />
                 </div>
                 <div className="flex min-w-0 flex-col justify-center p-4 sm:p-5">
                   <h3 className="text-lg font-semibold leading-tight text-white">{req.title}</h3>
