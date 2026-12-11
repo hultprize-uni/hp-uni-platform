@@ -62,7 +62,8 @@ export default function PrivacyPage() {
               <strong className="text-white">Búsqueda de equipo:</strong> si te inscribes de forma individual y pides
               ayuda para formar equipo, qué se te da mejor, los temas que te interesan y cuándo puedes reunirte. Cuando
               te proponemos un equipo, las demás personas de la propuesta ven tu nombre de pila y esas respuestas. Tu
-              correo y celular se comparten con ellas solo si el equipo llega a formarse.
+              correo y celular se comparten con ellas solo si el equipo llega a formarse. Lo mismo ocurre si te
+              proponemos sumar a alguien a tu equipo o si una persona inscrita te invita escribiendo tu correo.
             </li>
             <li>
               <strong className="text-white">Participación:</strong> los archivos y enlaces que tu equipo entrega, y sus

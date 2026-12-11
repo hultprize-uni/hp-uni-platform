@@ -6,7 +6,11 @@ import { PrismaClient } from "@prisma/client";
 import { UnavailableMemberError } from "../lib/matchmaking/form-team.ts";
 import {
   cancelProposal,
+  createAgreedProposal,
+  createJoinProposal,
   createProposal,
+  createStartLink,
+  findStartLinkOwner,
   hashToken,
   renewPendingInvitations,
   respondToInvitation,
@@ -148,3 +152,99 @@ test("reenviar cambia el enlace y cancelar lo invalida", { skip }, async () => {
   assert.equal(await cancelProposal(db, proposal.proposalId), false);
   assert.equal((await answer(renewed, ana, "ACEPTADA")).accepted, false);
 });
+
+async function team(names, extra = {}) {
+  const created = await db.team.create({
+    data: {
+      name: "Equipo base",
+      ...extra,
+      members: {
+        create: names.map((name, index) => {
+          const id = crypto.randomUUID();
+          return { id, name, email: `${id}@uni.pe`, isLeader: index === 0 };
+        }),
+      },
+    },
+    include: { members: true },
+  });
+  return { id: created.id, leader: created.members.find((member) => member.isLeader) };
+}
+
+test("una persona se suma a un equipo cuando ella y el líder aceptan", { skip }, async () => {
+  const base = await team(["Marta", "Pablo"], { status: "ACEPTADA" });
+  const eva = await individual("Eva");
+  const proposal = await createJoinProposal(db, { teamId: base.id, userId: eva.id });
+  assert.equal(proposal.invites.length, 2);
+
+  assert.equal((await answer(proposal, eva, "ACEPTADA")).settlement, null);
+  const { settlement } = await answer(proposal, base.leader, "ACEPTADA");
+
+  assert.equal(settlement.teamId, base.id);
+  assert.equal(settlement.members.length, 3);
+  assert.deepEqual(settlement.newMember.needsCredentials, true);
+  const joined = await db.user.findUnique({ where: { id: eva.id } });
+  assert.equal(joined.teamId, base.id);
+  assert.equal(joined.isLeader, false);
+  assert.equal(await db.team.count(), 1);
+});
+
+test("si el líder dice que no, nadie cambia de equipo", { skip }, async () => {
+  const base = await team(["Marta", "Pablo"]);
+  const eva = await individual("Eva");
+  const proposal = await createJoinProposal(db, { teamId: base.id, userId: eva.id });
+  await answer(proposal, eva, "ACEPTADA");
+  const { settlement } = await answer(proposal, base.leader, "RECHAZADA");
+
+  assert.equal(settlement.kind, "CERRADO");
+  assert.equal(settlement.accepted.length, 1);
+  assert.equal((await db.user.findUnique({ where: { id: eva.id } })).teamId, eva.teamId);
+});
+
+test("no se ofrece un lugar en un equipo completo ni dos veces a la vez", { skip }, async () => {
+  const full = await team(["A", "B", "C", "D"]);
+  const base = await team(["Marta", "Pablo"]);
+  const [eva, luis] = [await individual("Eva"), await individual("Luis")];
+  await assert.rejects(createJoinProposal(db, { teamId: full.id, userId: eva.id }), UnavailableMemberError);
+  await createJoinProposal(db, { teamId: base.id, userId: eva.id });
+  await assert.rejects(createJoinProposal(db, { teamId: base.id, userId: luis.id }), UnavailableMemberError);
+});
+
+const emailOf = async (person) => (await db.user.findUnique({ where: { id: person.id } })).email;
+
+test("una persona arma su equipo con su enlace y no necesita aceptar de nuevo", { skip }, async () => {
+  const [ana, luis] = [await individual("Ana"), await individual("Luis")];
+  const link = await createStartLink(db, (await emailOf(ana)).toUpperCase());
+  assert.equal((await findStartLinkOwner(db, link.token)).name, "Ana");
+
+  const result = await createAgreedProposal(db, { token: link.token, teamName: "Nosotros", emails: [await emailOf(luis)] });
+  assert.equal(result.status, "ENVIADA");
+  assert.deepEqual(result.invites.map((invite) => invite.userId), [luis.id]);
+  assert.equal(await findStartLinkOwner(db, link.token), null);
+
+  const { settlement } = await answer(result, luis, "ACEPTADA");
+  assert.equal(settlement.kind, "FORMADO");
+  assert.equal(settlement.members.find((member) => member.isLeader).name, "Ana");
+});
+
+test("el enlace no se envía a desconocidos ni se repite enseguida, y vence", { skip }, async () => {
+  const ana = await individual("Ana");
+  const email = await emailOf(ana);
+  assert.equal(await createStartLink(db, "nadie@uni.pe"), null);
+  const link = await createStartLink(db, email);
+  assert.equal(await createStartLink(db, email), null);
+  const tomorrow = new Date(Date.now() + 25 * 60 * 60 * 1000);
+  assert.equal(await findStartLinkOwner(db, link.token, tomorrow), null);
+  assert.ok(await createStartLink(db, email, tomorrow));
+});
+
+test("no se puede invitar a quien no está disponible", { skip }, async () => {
+  const ana = await individual("Ana");
+  const base = await team(["Marta", "Pablo"]);
+  const link = await createStartLink(db, await emailOf(ana));
+  const emails = ["nadie@uni.pe", base.leader.email, await emailOf(ana)];
+
+  const result = await createAgreedProposal(db, { token: link.token, teamName: "Nosotros", emails });
+  assert.deepEqual(result, { status: "NO_DISPONIBLES", emails });
+  assert.equal(await db.matchProposal.count(), 0);
+});
+
