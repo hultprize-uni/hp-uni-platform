@@ -19,6 +19,8 @@ import {
   teamRegistrationSchema,
   TeamRegistrationFormValues,
 } from "@/lib/validations/team-schema";
+import { emptyMatchProfile } from "@/lib/matchmaking/profile";
+import { MatchProfileFields } from "@/components/forms/match-profile-fields";
 import { registerTeamAction } from "@/lib/actions/team-registration";
 import { RegistrationConfirmation } from "@/components/forms/registration-confirmation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -99,6 +101,10 @@ export function RegisterTeamForm() {
       setValue("teamName", "", { shouldValidate: false });
       setValue("projectDescription", "", { shouldValidate: false });
       form.clearErrors(["teamName", "projectDescription"]);
+      setValue("matchProfile", { ...emptyMatchProfile });
+    } else {
+      setValue("matchProfile", undefined);
+      form.clearErrors("matchProfile");
     }
   }
 
@@ -178,7 +184,7 @@ export function RegisterTeamForm() {
                   checked={field.value === "INDIVIDUAL"}
                   icon={<User aria-hidden />}
                   title="Individual"
-                  description="Postulo por mi cuenta."
+                  description="Voy solo o aún no tengo equipo."
                 />
                 <TypeOption
                   value="TEAM"
@@ -313,6 +319,8 @@ export function RegisterTeamForm() {
               <AlertDescription>{membersError}</AlertDescription>
             </Alert>
           )}
+
+          {!isTeam && <MatchProfileFields control={control} />}
 
           {isTeam && (
             <Button

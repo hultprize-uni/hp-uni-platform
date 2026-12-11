@@ -2,6 +2,7 @@
 // User.id debe ser el UUID de Supabase Auth (lib/auth/AGENTS.md §3.3): por eso primero se crean las
 // cuentas en Auth y luego Team + Users en una sola escritura de Prisma, con compensación si algo falla.
 import type { TeamRegistrationFormValues } from "../validations/team-schema.ts";
+import { storedProfile, type StoredMatchProfile } from "../matchmaking/profile.ts";
 
 export type RegistrationMember = { name: string; email: string; universityCode?: string; phone: string };
 
@@ -19,6 +20,7 @@ export interface TeamRegistrationStore {
   createTeamWithMembers(input: {
     teamName: string;
     projectDescription: string | null;
+    matchProfile: StoredMatchProfile | null;
     members: (RegistrationMember & { authUserId: string; isLeader: boolean })[];
   }): Promise<{ teamId: string }>;
 }
@@ -41,6 +43,10 @@ export function teamNameFor(data: TeamRegistrationFormValues): string {
 export function projectDescriptionFor(data: TeamRegistrationFormValues): string | null {
   if (data.registrationType !== "TEAM") return null;
   return data.projectDescription?.trim() || null;
+}
+
+export function matchProfileFor(data: TeamRegistrationFormValues): StoredMatchProfile | null {
+  return data.registrationType === "INDIVIDUAL" && data.matchProfile ? storedProfile(data.matchProfile) : null;
 }
 
 export async function registerTeam(
@@ -97,6 +103,7 @@ export async function registerTeam(
     const { teamId } = await store.createTeamWithMembers({
       teamName,
       projectDescription: projectDescriptionFor(data),
+      matchProfile: matchProfileFor(data),
       members: linked,
     });
     return { ok: true, teamId, teamName };
