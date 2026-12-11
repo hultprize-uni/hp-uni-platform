@@ -1,6 +1,6 @@
 # ADR 0003: Matchmaking de participantes individuales
 
-* **Estado:** Aceptado; fases 1 y 2 implementadas
+* **Estado:** Aceptado; fases 1 a 3 implementadas
 * **Fecha:** 2026-12-11
 * **Autores:** Diego Pinedo
 
@@ -55,6 +55,16 @@ flowchart TD
 1. Un integrante del grupo comunica a la organización quiénes lo forman, el nombre del equipo y quién lo lidera.
 2. En la pestaña "Personas", la directiva selecciona de 2 a 4 personas y envía la propuesta.
 3. Cada integrante recibe el mismo correo de confirmación. Esto evita que alguien quede en un equipo sin saberlo.
+
+### Camino 3: la persona arma su equipo
+
+1. En `/formar-equipo`, la persona escribe el correo con el que se inscribió y recibe un enlace válido por 24 horas. La respuesta de la página es la misma exista o no el correo, y no se envía más de un enlace cada 5 minutos.
+2. Con el enlace, escribe el nombre del equipo y los correos de hasta 3 compañeros inscritos de forma individual.
+3. Cada compañero recibe la invitación habitual. Quien arma el equipo queda como líder y no necesita confirmar de nuevo.
+
+### Completar un equipo con lugar libre
+
+La pestaña "Sugerencias" propone, para cada equipo de 2 o 3 personas, a quien mejor encaja entre quienes no entran en un grupo nuevo. Si nadie del equipo respondió las preguntas, se ofrece a quien más tiempo lleva esperando, sin puntaje. La persona se suma solo si ella y quien lidera el equipo aceptan. Si el equipo ya estaba admitido, quien se suma recibe sus credenciales automáticamente.
 
 ### Resolución de una propuesta
 
@@ -129,6 +139,7 @@ model MatchProposal {
   status       MatchProposalStatus @default(ENVIADA) // ENVIADA | CONFORMADA | CERRADA
   expiresAt    DateTime
   resultTeamId String?
+  targetTeamId String?             // Equipo al que se propone sumar una persona
   invitations  MatchInvitation[]
   createdAt    DateTime            @default(now())
 }
@@ -148,7 +159,9 @@ model MatchInvitation {
 }
 ```
 
-Las tres tablas activan RLS sin políticas y revocan privilegios a `anon` y `authenticated`, igual que `site_visits`.
+`MatchStartLink` guarda, por persona, el hash y el vencimiento del enlace de `/formar-equipo`.
+
+Las tablas activan RLS sin políticas y revocan privilegios a `anon` y `authenticated`, igual que `site_visits`.
 
 ### Código
 
@@ -162,6 +175,8 @@ Las tres tablas activan RLS sin políticas y revocan privilegios a `anon` y `aut
 | `lib/actions/matchmaking-response.ts` | Registrar la respuesta de un participante |
 | `app/admin/matchmaking/page.tsx` | Sugerencias, personas e invitaciones |
 | `app/propuesta/[token]/page.tsx` | Página pública para aceptar o rechazar |
+| `lib/actions/matchmaking-self-service.ts` | Pedir el enlace y crear el equipo propio |
+| `app/formar-equipo/` | Páginas para que una persona arme su equipo |
 | `app/api/cron/resolve-proposals/route.ts` | Tarea diaria de propuestas vencidas |
 | `lib/email/match-proposal-email.ts` | Correos de invitación, equipo formado y propuesta sin completar |
 | `tests/admin-matchmaking-engine.test.mjs` | Pruebas del motor, la resolución y los correos |
@@ -188,7 +203,7 @@ La resolución de propuestas vencidas ocurre al abrir `/admin/matchmaking` y en 
 |---|---|---|
 | 1 | Perfil en la inscripción, bolsa en el panel y registro manual de grupos acordados (sin correo de confirmación; la directiva verifica la conformidad) | Resuelve los grupos ya acordados y empieza a reunir datos |
 | 2 | Motor de sugerencias, envío de propuestas y página de respuesta; el camino 2 pasa a usar la confirmación por correo | Matchmaking completo |
-| 3 (opcional) | Registro del grupo acordado por los propios participantes y sugerencias para completar equipos de 2 o 3 | Menos trabajo para la directiva |
+| 3 | Registro del grupo acordado por los propios participantes y sugerencias para completar equipos de 2 o 3 | Menos trabajo para la directiva |
 
 Se recomienda publicar la fase 1 cuanto antes: cada inscripción sin perfil obliga a pedirlo después.
 
