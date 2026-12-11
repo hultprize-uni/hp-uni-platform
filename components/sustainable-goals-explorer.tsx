@@ -31,7 +31,7 @@ function iconPath(goal: Goal) {
 }
 
 export function SustainableGoalsExplorer() {
-  const [selected, setSelected] = useState(goals[11])
+  const [selected, setSelected] = useState<Goal | null>(null)
   const [hovered, setHovered] = useState<Goal | null>(null)
   const [focused, setFocused] = useState<Goal | null>(null)
   const active = hovered ?? focused ?? selected
@@ -40,17 +40,26 @@ export function SustainableGoalsExplorer() {
   return (
     <div className="mt-5">
       <div id="ods-detail" className="grid min-h-36 grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 border border-white/15 bg-brand-ink/60 p-3 sm:grid-cols-[4rem_minmax(0,1fr)] sm:gap-4 sm:p-4">
-        <Image src={iconPath(active)} alt="" width={128} height={128} data-ods className="size-full max-h-16 object-contain" />
+        <Image
+          src={active ? iconPath(active) : '/fotos/ods/rueda.png'}
+          alt=""
+          width={128}
+          height={128}
+          data-ods
+          className={active ? 'size-full max-h-16 object-contain' : 'aspect-square w-full max-w-16 rounded-full object-contain'}
+        />
         <div>
-          <p className="text-xs font-semibold text-brand-cyan">Objetivo {active.number}</p>
-          <h4 className="mt-1 text-base leading-tight font-semibold text-white">{active.title}</h4>
-          <p className="mt-1 text-sm leading-snug text-white/80">{active.description}</p>
+          <p className="text-xs font-semibold text-brand-cyan">{active ? 'Objetivo ' + active.number : 'Agenda 2030'}</p>
+          <h4 className="mt-1 text-base leading-tight font-semibold text-white">{active?.title ?? 'Objetivos de Desarrollo Sostenible'}</h4>
+          <p className="mt-1 text-sm leading-snug text-white/80">
+            {active?.description ?? 'Son 17 objetivos para mejorar la vida de las personas, proteger el planeta y promover un desarrollo sostenible.'}
+          </p>
         </div>
       </div>
-      <span className="sr-only" role="status">{announced.title}. {announced.description}</span>
+      <span className="sr-only" role="status">{announced ? announced.title + '. ' + announced.description : ''}</span>
 
       <p className="mt-3 text-xs text-white/75">Elige una tarjeta para explorar su objetivo.</p>
-      <ul aria-label="Explora los 17 Objetivos de Desarrollo Sostenible" className="mt-2 grid grid-cols-4 gap-2 min-[430px]:grid-cols-5 sm:grid-cols-6">
+      <ul aria-label="Explora los 17 Objetivos de Desarrollo Sostenible" className="mt-2 grid grid-cols-4 gap-2 min-[430px]:grid-cols-5 sm:grid-cols-6 lg:grid-cols-[repeat(17,minmax(0,1fr))]">
         {goals.map(goal => (
           <li key={goal.number}>
             <button
@@ -71,6 +80,7 @@ export function SustainableGoalsExplorer() {
         ))}
       </ul>
       <a href="https://sdgs.un.org/es/goals" className="mt-3 inline-block text-xs text-white/70 underline underline-offset-4 hover:text-white">Ver los objetivos en la ONU</a>
+      <p className="mt-2 text-xs text-white/55">El contenido de esta página no ha sido aprobado por las Naciones Unidas y no refleja las opiniones de la organización, sus funcionarios ni sus Estados Miembros.</p>
     </div>
   )
 }
