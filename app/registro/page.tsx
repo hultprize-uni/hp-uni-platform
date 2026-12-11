@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { RegisterTeamForm } from "@/components/forms/register-team-form";
 import { SiteFooter } from "@/components/site-footer";
@@ -30,6 +31,12 @@ export default function RegistroPage() {
           </h1>
           <p className="text-muted-foreground">
             Completa los datos de cada integrante. Validamos la información mientras escribes.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            ¿Ya te inscribiste por tu cuenta y encontraste con quién competir?{" "}
+            <Link href="/formar-equipo" className="font-medium text-brand-pink-3 underline underline-offset-4 hover:text-white">
+              Armen su equipo
+            </Link>
           </p>
         </header>
 

@@ -159,3 +159,54 @@ function swapWhileBetter(groups: Candidate[][], excluded: ReadonlySet<string>) {
     }
   }
 }
+
+/** Equipo con lugar libre. `profiles` contiene solo a los integrantes que respondieron las preguntas. */
+export type OpenTeam = { teamId: string; teamName: string; memberIds: string[]; profiles: Candidate[] };
+
+export type Completion = {
+  teamId: string;
+  teamName: string;
+  size: number;
+  userId: string;
+  /** `null` cuando nadie del equipo respondió las preguntas y no hay con qué comparar. */
+  score: number | null;
+  commonAvailability: string[];
+};
+
+/** Para cada equipo con lugar libre, la persona sola que mejor encaja. Nadie se sugiere a dos equipos. */
+export function suggestCompletions(
+  teams: OpenTeam[],
+  candidates: Candidate[],
+  excluded: ReadonlySet<string> = new Set(),
+): Completion[] {
+  const waiting = [...candidates].sort(byWaitingTime);
+  const completions: Completion[] = [];
+  // Primero los equipos más pequeños, que son los que más necesitan gente.
+  for (const team of [...teams].sort((a, b) => a.memberIds.length - b.memberIds.length)) {
+    let best = -1;
+    let bestFit: GroupFit | null = null;
+    for (const [index, candidate] of waiting.entries()) {
+      if (team.memberIds.some((id) => excluded.has(pairKey(id, candidate.userId)))) continue;
+      if (!team.profiles.length) {
+        best = index;
+        break;
+      }
+      const result = scoreGroup([...team.profiles, candidate]);
+      if (result && result.score > (bestFit?.score ?? -1)) {
+        best = index;
+        bestFit = result;
+      }
+    }
+    if (best < 0) continue;
+    const [chosen] = waiting.splice(best, 1);
+    completions.push({
+      teamId: team.teamId,
+      teamName: team.teamName,
+      size: team.memberIds.length,
+      userId: chosen.userId,
+      score: bestFit?.score ?? null,
+      commonAvailability: bestFit?.commonAvailability ?? [],
+    });
+  }
+  return completions;
+}

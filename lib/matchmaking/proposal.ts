@@ -20,6 +20,33 @@ export function proposalOutcome(answers: MatchAnswer[], expired: boolean): Propo
   return pending ? "ESPERAR" : "FORMAR";
 }
 
+/** Sumar una persona a un equipo existente exige el sí de las dos partes: quien entra y quien lidera. */
+export function joinOutcome(answers: MatchAnswer[], expired: boolean): ProposalOutcome {
+  if (answers.includes("RECHAZADA")) return "CERRAR";
+  if (answers.every((answer) => answer === "ACEPTADA")) return "FORMAR";
+  return expired ? "CERRAR" : "ESPERAR";
+}
+
+/**
+ * Qué se le está pidiendo a quien recibe la invitación: aceptar un grupo sugerido o acordado, unirse a un equipo
+ * que ya existe, o recibir a alguien en el suyo.
+ */
+export type InvitationKind = "SUGERIDA" | "ACORDADA" | "UNIRSE" | "SUMAR";
+
+export function invitationKind(
+  proposal: { origin: "SUGERIDA" | "ACORDADA"; targetTeamId: string | null },
+  isLeader: boolean,
+): InvitationKind {
+  if (!proposal.targetTeamId) return proposal.origin;
+  return isLeader ? "SUMAR" : "UNIRSE";
+}
+
+export const joinProposalSchema = z.object({ teamId: z.string().uuid(), userId: z.string().uuid() });
+
+const email = z.string().trim().toLowerCase().email("Escribe un correo válido");
+
+export const startRequestSchema = z.object({ email });
+
 export const sendProposalSchema = z
   .object({
     teamName: teamNameSchema,
@@ -43,6 +70,17 @@ export type SendProposalInput = z.infer<typeof sendProposalSchema>;
 
 /** Token de 32 bytes en base64url, el formato que genera el servidor. */
 export const invitationTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+/** Equipo que una persona arma por su cuenta: el nombre y los correos de quienes quiere sumar. */
+export const agreedTeamSchema = z.object({
+  token: invitationTokenSchema,
+  teamName: teamNameSchema,
+  emails: z
+    .array(email)
+    .min(MIN_TEAM_SIZE - 1, "Agrega el correo de al menos una persona")
+    .max(MAX_TEAM_SIZE - 1, `Un equipo admite hasta ${MAX_TEAM_SIZE} personas`)
+    .refine((list) => new Set(list).size === list.length, "Hay un correo repetido"),
+});
 
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? "";

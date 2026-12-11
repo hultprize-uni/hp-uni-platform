@@ -9,8 +9,14 @@ import type { ActionResult } from "@/lib/actions/types";
 import { isMailConfigured } from "@/lib/email/mailer";
 import { UnavailableMemberError } from "@/lib/matchmaking/form-team";
 import { sendInvitations } from "@/lib/matchmaking/notify";
-import { sendProposalSchema } from "@/lib/matchmaking/proposal";
-import { cancelProposal, createProposal, renewPendingInvitations } from "@/lib/matchmaking/proposal-store";
+import { joinProposalSchema, sendProposalSchema } from "@/lib/matchmaking/proposal";
+import {
+  cancelProposal,
+  createJoinProposal,
+  createProposal,
+  renewPendingInvitations,
+  type CreatedProposal,
+} from "@/lib/matchmaking/proposal-store";
 import { fail } from "./team-action-utils";
 
 const NO_MAIL = "El envío de correo no está configurado, así que no se pueden mandar las invitaciones.";
@@ -19,32 +25,42 @@ const proposalIdSchema = z.string().uuid();
 
 export type SentProposal = { sent: number; failed: string[] };
 
+async function deliver(proposal: CreatedProposal, message: string): Promise<ActionResult<SentProposal>> {
+  const failed = await sendInvitations(proposal.proposalId, proposal.invites);
+  revalidatePath("/admin", "layout");
+  return { success: true, message, data: { sent: proposal.invites.length - failed.length, failed } };
+}
+
+function unavailable(error: unknown, tag: string): ActionResult<never> {
+  if (!(error instanceof UnavailableMemberError)) return fail(error, tag);
+  revalidatePath("/admin", "layout");
+  return {
+    success: false,
+    message: "Alguna de estas personas ya no está disponible. Revisa la lista actualizada e inténtalo de nuevo.",
+  };
+}
+
 export async function sendProposalAction(input: unknown): Promise<ActionResult<SentProposal>> {
   await requireRole("ADMIN");
   const parsed = sendProposalSchema.safeParse(input);
   if (!parsed.success) return { success: false, message: parsed.error.issues[0].message };
   if (!isMailConfigured()) return { success: false, message: NO_MAIL };
   try {
-    const proposal = await createProposal(prisma, parsed.data);
-    const failed = await sendInvitations(
-      { ...proposal, teamName: parsed.data.teamName, origin: parsed.data.origin },
-      proposal.invites,
-    );
-    revalidatePath("/admin", "layout");
-    return {
-      success: true,
-      message: "Invitaciones enviadas.",
-      data: { sent: proposal.invites.length - failed.length, failed },
-    };
+    return await deliver(await createProposal(prisma, parsed.data), "Invitaciones enviadas.");
   } catch (error) {
-    if (error instanceof UnavailableMemberError) {
-      revalidatePath("/admin", "layout");
-      return {
-        success: false,
-        message: "Alguna de estas personas ya no está disponible. Revisa la lista actualizada e inténtalo de nuevo.",
-      };
-    }
-    return fail(error, "SEND_PROPOSAL_ERROR");
+    return unavailable(error, "SEND_PROPOSAL_ERROR");
+  }
+}
+
+export async function sendJoinProposalAction(input: unknown): Promise<ActionResult<SentProposal>> {
+  await requireRole("ADMIN");
+  const parsed = joinProposalSchema.safeParse(input);
+  if (!parsed.success) return { success: false, message: "La sugerencia ya no es válida." };
+  if (!isMailConfigured()) return { success: false, message: NO_MAIL };
+  try {
+    return await deliver(await createJoinProposal(prisma, parsed.data), "Invitaciones enviadas.");
+  } catch (error) {
+    return unavailable(error, "SEND_JOIN_PROPOSAL_ERROR");
   }
 }
 
@@ -56,13 +72,7 @@ export async function resendProposalAction(proposalId: unknown): Promise<ActionR
   try {
     const proposal = await renewPendingInvitations(prisma, parsed.data);
     if (!proposal) return { success: false, message: CLOSED };
-    const failed = await sendInvitations({ ...proposal, proposalId: parsed.data }, proposal.invites);
-    revalidatePath("/admin", "layout");
-    return {
-      success: true,
-      message: "Correos reenviados.",
-      data: { sent: proposal.invites.length - failed.length, failed },
-    };
+    return await deliver(proposal, "Correos reenviados.");
   } catch (error) {
     return fail(error, "RESEND_PROPOSAL_ERROR");
   }

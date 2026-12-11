@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { CircleCheck, Clock, Link2Off, UsersRound } from "lucide-react";
+import { Message, PublicShell } from "@/components/matchmaking/public-shell";
 import { ResponseButtons } from "@/components/matchmaking/response-buttons";
 import { AVAILABILITY, INTERESTS, labelFor, SKILLS } from "@/lib/matchmaking/profile";
-import { formatDeadline } from "@/lib/matchmaking/proposal";
+import { formatDeadline, type InvitationKind } from "@/lib/matchmaking/proposal";
 import { getInvitation, type InvitationView } from "@/lib/queries/matchmaking";
-import { CONTACT_CHANNELS } from "@/lib/site-config";
 
 // El token de la dirección es la credencial de la persona: la página no se indexa ni envía su URL a otros sitios.
 export const metadata: Metadata = {
@@ -15,38 +13,40 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
+const COPY: Record<InvitationKind, { title: string; list: string; accept: string; privacy: string }> = {
+  SUGERIDA: {
+    title: "Te proponemos un equipo",
+    list: "Tus posibles compañeros",
+    accept: "Sí, me uno",
+    privacy: "Tu correo y celular se comparten solo si el equipo llega a formarse.",
+  },
+  ACORDADA: {
+    title: "Confirma tu equipo",
+    list: "Tus compañeros",
+    accept: "Sí, me uno",
+    privacy: "Tu correo y celular se comparten solo si el equipo llega a formarse.",
+  },
+  UNIRSE: {
+    title: "Un equipo tiene un lugar para ti",
+    list: "Quienes ya están en el equipo",
+    accept: "Sí, me uno",
+    privacy: "Tu correo y celular se comparten solo si llegas a unirte.",
+  },
+  SUMAR: {
+    title: "¿Sumas a esta persona a tu equipo?",
+    list: "Quién se sumaría",
+    accept: "Sí, que se sume",
+    privacy: "Los datos de contacto se comparten solo si ambas partes aceptan.",
+  },
+};
+
 export default async function ProposalPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const invitation = await getInvitation(token);
-  const email = CONTACT_CHANNELS.email;
-
   return (
-    <div className="flex min-h-dvh flex-col bg-brand-ink text-white">
-      <header className="mx-auto w-full max-w-md px-5 pt-6">
-        <Link href="/" aria-label="Hult Prize at UNI, ir al inicio">
-          <Image
-            src="/logos/ef-hult-uni-degradado.png"
-            alt="Hult Prize at UNI 2027"
-            width={381}
-            height={258}
-            priority
-            className="h-14 w-auto object-contain"
-          />
-        </Link>
-      </header>
-
-      <main className="mx-auto w-full max-w-md flex-1 px-5 pb-12 pt-8">
-        <Content invitation={invitation} token={token} />
-        {email && (
-          <p className="mt-10 text-center text-sm text-white/55">
-            ¿Dudas? Escríbenos a{" "}
-            <a href={`mailto:${email}`} className="break-all text-brand-pink-3 underline underline-offset-4 hover:text-white">
-              {email}
-            </a>
-          </p>
-        )}
-      </main>
-    </div>
+    <PublicShell>
+      <Content invitation={invitation} token={token} />
+    </PublicShell>
   );
 }
 
@@ -58,26 +58,30 @@ function Content({ invitation, token }: { invitation: InvitationView | null; tok
       </Message>
     );
   }
-  const { state, name, teamName } = invitation;
+  const { state, kind, name, teamName } = invitation;
+  const leading = kind === "SUMAR";
+  const copy = COPY[kind];
 
   if (state === "FORMADA") {
     return (
-      <Message icon={CircleCheck} tone="success" title="Tu equipo está formado">
-        Ya eres parte de «{teamName}». Te enviamos por correo los datos de contacto de tu equipo.
+      <Message icon={CircleCheck} tone="success" title={leading ? "Tu equipo creció" : "Ya tienes equipo"}>
+        «{teamName}» quedó confirmado. Te enviamos por correo los datos de contacto.
       </Message>
     );
   }
   if (state === "RECHAZADA") {
     return (
       <Message icon={UsersRound} title="Entendido">
-        No te unirás a «{teamName}». Sigues en la lista y podemos proponerte otro equipo.
+        {leading
+          ? `No se sumará nadie a «${teamName}» por ahora.`
+          : `No te unirás a «${teamName}». Sigues en la lista y podemos proponerte otro equipo.`}
       </Message>
     );
   }
   if (state === "CERRADA") {
     return (
       <Message icon={Clock} title="Esta propuesta ya se cerró">
-        No tienes que hacer nada. Si sigues sin equipo, te escribiremos con otra propuesta.
+        No tienes que hacer nada.{leading ? "" : " Si sigues sin equipo, te escribiremos con otra propuesta."}
       </Message>
     );
   }
@@ -85,9 +89,9 @@ function Content({ invitation, token }: { invitation: InvitationView | null; tok
     return (
       <>
         <Message icon={CircleCheck} tone="success" title="¡Aceptaste!">
-          Te avisaremos por correo cuando respondan los demás, a más tardar el {formatDeadline(invitation.expiresAt)}.
+          Te avisaremos por correo cuando haya respuesta, a más tardar el {formatDeadline(invitation.expiresAt)}.
         </Message>
-        <Teammates teammates={invitation.teammates} />
+        <Teammates title={copy.list} teammates={invitation.teammates} />
       </>
     );
   }
@@ -95,29 +99,26 @@ function Content({ invitation, token }: { invitation: InvitationView | null; tok
   return (
     <>
       <p className="text-sm text-white/65">Hola {name},</p>
-      <h1 className="mt-1 text-balance text-3xl font-bold leading-tight">
-        {invitation.suggested ? "Te proponemos un equipo" : "Confirma tu equipo"}
-      </h1>
+      <h1 className="mt-1 text-balance text-3xl font-bold leading-tight">{copy.title}</h1>
       <p className="mt-2 break-words text-lg text-brand-pink-3">{teamName}</p>
 
-      <Teammates teammates={invitation.teammates} />
+      <Teammates title={copy.list} teammates={invitation.teammates} />
 
       <div className="mt-6">
-        <ResponseButtons token={token} />
+        <ResponseButtons token={token} acceptLabel={copy.accept} />
       </div>
       <p className="mt-4 text-center text-sm leading-6 text-white/55">
-        Responde antes del {formatDeadline(invitation.expiresAt)}. Tu correo y celular se comparten solo si el equipo
-        llega a formarse.
+        Responde antes del {formatDeadline(invitation.expiresAt)}. {copy.privacy}
       </p>
     </>
   );
 }
 
-function Teammates({ teammates }: { teammates: InvitationView["teammates"] }) {
+function Teammates({ title, teammates }: { title: string; teammates: InvitationView["teammates"] }) {
   return (
     <section aria-labelledby="teammates-heading" className="mt-6">
       <h2 id="teammates-heading" className="text-sm font-semibold text-white/70">
-        Tus posibles compañeros
+        {title}
       </h2>
       <ul className="mt-2 divide-y divide-white/10 rounded border border-white/10 bg-[#201d2e]">
         {teammates.map((mate, index) => (
@@ -144,25 +145,5 @@ function Teammates({ teammates }: { teammates: InvitationView["teammates"] }) {
         ))}
       </ul>
     </section>
-  );
-}
-
-function Message({
-  icon: Icon,
-  title,
-  tone,
-  children,
-}: {
-  icon: typeof Clock;
-  title: string;
-  tone?: "success";
-  children: React.ReactNode;
-}) {
-  return (
-    <div role="status" className="text-center">
-      <Icon aria-hidden="true" className={`mx-auto size-12 ${tone === "success" ? "text-[#4ade9a]" : "text-white/45"}`} />
-      <h1 className="mt-4 text-balance text-2xl font-bold leading-tight">{title}</h1>
-      <p className="mt-3 break-words leading-7 text-white/70">{children}</p>
-    </div>
   );
 }

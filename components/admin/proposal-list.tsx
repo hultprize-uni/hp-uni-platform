@@ -85,6 +85,7 @@ function ProposalCard({ proposal }: { proposal: ProposalSummary }) {
         <h2 className="min-w-0 break-words text-base font-semibold">{proposal.teamName}</h2>
         <span className={pillClass(status.tone)}>{status.label}</span>
       </div>
+      {proposal.completion && <p className="mt-1 text-xs text-white/55">Sumar una persona al equipo</p>}
       {open && <p className="mt-1 text-xs text-white/55">Vence el {formatDeadline(proposal.expiresAt)}</p>}
       <ul className="mt-3 space-y-2.5">
         {proposal.members.map((member) => {

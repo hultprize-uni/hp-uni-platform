@@ -1,8 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { invitationEmail, teamFormedEmail } from "../lib/email/match-proposal-email.ts";
-import { pairKey, scoreGroup, suggestGroups, toCandidates } from "../lib/matchmaking/engine.ts";
-import { firstName, invitationTokenSchema, proposalOutcome } from "../lib/matchmaking/proposal.ts";
+import { pairKey, scoreGroup, suggestCompletions, suggestGroups, toCandidates } from "../lib/matchmaking/engine.ts";
+import {
+  agreedTeamSchema,
+  firstName,
+  invitationKind,
+  invitationTokenSchema,
+  joinOutcome,
+  proposalOutcome,
+} from "../lib/matchmaking/proposal.ts";
 
 const candidate = (userId, { skill = "DISENO", interests = ["SALUD"], availability = ["NOCHES"], day = 1 } = {}) => ({
   userId,
@@ -94,7 +101,7 @@ test("la invitación no incluye datos de contacto de los compañeros y escapa el
   const message = invitationEmail({
     memberName: "Ana",
     teamName: "<b>Equipo</b>",
-    origin: "SUGERIDA",
+    kind: "SUGERIDA",
     teammates: [{ firstName: "Luis", detail: "Tecnología" }],
     url: "https://example.org/propuesta/abc",
     deadline: "lunes",
@@ -116,3 +123,53 @@ test("el correo de equipo formado comparte los contactos", () => {
   });
   assert.ok(message.text.includes("Luis Núñez (lidera): luis@uni.pe · 987654321"));
 });
+
+const openTeam = (teamId, memberIds, profiles = []) => ({ teamId, teamName: teamId, memberIds, profiles });
+
+test("completa cada equipo con quien mejor encaja, sin repetir personas", () => {
+  const teams = [
+    openTeam("trio", ["a", "b", "c"], [candidate("a")]),
+    openTeam("duo", ["d", "e"], [candidate("d", { availability: ["MANANAS"] })]),
+  ];
+  const people = [
+    candidate("noche", { skill: "NEGOCIOS", day: 1 }),
+    candidate("mañana", { availability: ["MANANAS"], day: 2 }),
+  ];
+  assert.deepEqual(
+    suggestCompletions(teams, people).map((item) => [item.teamId, item.userId, item.size]),
+    [["duo", "mañana", 2], ["trio", "noche", 3]],
+  );
+});
+
+test("sin respuestas del equipo se ofrece a quien más espera, sin puntaje", () => {
+  const [completion] = suggestCompletions([openTeam("duo", ["a", "b"])], [candidate("nueva", { day: 5 }), candidate("antigua", { day: 2 })]);
+  assert.equal(completion.userId, "antigua");
+  assert.equal(completion.score, null);
+});
+
+test("no completa un equipo sin horario común ni con quien ya hubo un rechazo", () => {
+  const team = openTeam("duo", ["a", "b"], [candidate("a")]);
+  assert.deepEqual(suggestCompletions([team], [candidate("x", { availability: ["MANANAS"] })]), []);
+  assert.deepEqual(suggestCompletions([team], [candidate("x")], new Set([pairKey("b", "x")])), []);
+});
+
+test("sumar a alguien exige el sí de las dos partes", () => {
+  assert.equal(joinOutcome(["ACEPTADA", "PENDIENTE"], false), "ESPERAR");
+  assert.equal(joinOutcome(["ACEPTADA", "ACEPTADA"], false), "FORMAR");
+  assert.equal(joinOutcome(["RECHAZADA", "PENDIENTE"], false), "CERRAR");
+  assert.equal(joinOutcome(["ACEPTADA", "PENDIENTE"], true), "CERRAR");
+});
+
+test("el tipo de invitación depende de si el equipo ya existe", () => {
+  assert.equal(invitationKind({ origin: "ACORDADA", targetTeamId: null }, true), "ACORDADA");
+  assert.equal(invitationKind({ origin: "SUGERIDA", targetTeamId: "t" }, true), "SUMAR");
+  assert.equal(invitationKind({ origin: "SUGERIDA", targetTeamId: "t" }, false), "UNIRSE");
+});
+
+test("armar un equipo propio pide de 1 a 3 correos distintos", () => {
+  const valid = { token: "a".repeat(43), teamName: "Los Andes", emails: [" Luis@UNI.pe "] };
+  assert.deepEqual(agreedTeamSchema.parse(valid).emails, ["luis@uni.pe"]);
+  for (const emails of [[], ["a@uni.pe", "A@uni.pe"], ["a@uni.pe", "b@uni.pe", "c@uni.pe", "d@uni.pe"], ["no es correo"]])
+    assert.equal(agreedTeamSchema.safeParse({ ...valid, emails }).success, false, emails.join());
+});
+
