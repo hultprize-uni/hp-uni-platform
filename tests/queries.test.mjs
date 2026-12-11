@@ -259,19 +259,24 @@ test("público: cronograma y aliados respetan el orden del CMS", { skip }, async
   const events = await prisma.$transaction([
     prisma.timelineEvent.create({ data: { title: `${tag} B`, description: "b", date: new Date("2027-03-01T00:00:00Z"), order: 2 } }),
     prisma.timelineEvent.create({ data: { title: `${tag} A`, description: "a", date: new Date("2027-04-01T00:00:00Z"), order: 1, isBootcamp: true } }),
+    prisma.timelineEvent.create({ data: { title: `${tag} (ejemplo)`, description: "demo", date: new Date("2027-02-01T00:00:00Z"), order: 0 } }),
   ]);
   ids.events.push(...events.map((event) => event.id));
   const partners = await prisma.$transaction([
     prisma.partner.create({ data: { name: `${tag} Y`, logoUrl: "/y.png", order: 2 } }),
     prisma.partner.create({ data: { name: `${tag} X`, logoUrl: "/x.png", order: 1, type: "ALIADO" } }),
+    prisma.partner.create({ data: { name: `${tag} de ejemplo`, logoUrl: "/logos/ejemplo.png", order: 0 } }),
   ]);
   ids.partners.push(...partners.map((partner) => partner.id));
 
   const timeline = (await publicContent.listTimelineEvents()).filter((event) => event.title.startsWith(tag));
-  assert.deepEqual(timeline.map((event) => event.title), [`${tag} A`, `${tag} B`]);
-  assert.equal(timeline[0].isBootcamp, true);
+  assert.deepEqual(timeline.map((event) => event.id), [events[2].id, events[1].id, events[0].id]);
+  assert.equal(timeline[1].isBootcamp, true);
+  const published = (await publicContent.listAdditionalTimelineEvents()).filter((event) => event.title.startsWith(tag));
+  assert.deepEqual(published.map(event => event.id), [events[1].id, events[0].id]);
   const list = (await publicContent.listPartners()).filter((partner) => partner.name.startsWith(tag));
   assert.deepEqual(list.map((partner) => partner.name), [`${tag} X`, `${tag} Y`]);
+  assert.ok((await publicContent.listPartners({ includeExamples: true })).some(partner => partner.id === partners[2].id));
 });
 
 test("público: organizadores con campus primero y ganadores por edición y puesto", { skip }, async () => {
@@ -288,7 +293,10 @@ test("público: organizadores con campus primero y ganadores por edición y pues
     data: { edition, place: 2, teamName: `${tag} segundo`, description: "d", members: { create: [{ name: "Beta", order: 2 }, { name: "Alfa", order: 1 }] } },
   });
   const first = await prisma.pastWinner.create({ data: { edition, place: 1, teamName: `${tag} primero`, description: "d" } });
-  ids.winners.push(first.id, second.id);
+  const demo = await prisma.pastWinner.create({
+    data: { edition, place: 3, teamName: `${tag} (ejemplo)`, description: "Descripción de ejemplo." },
+  });
+  ids.winners.push(first.id, second.id, demo.id);
   const winners = await publicContent.listPastWinners(edition);
   assert.deepEqual(winners.map((winner) => winner.place), [1, 2]);
   assert.deepEqual(winners[1].members.map((member) => member.name), ["Alfa", "Beta"]);

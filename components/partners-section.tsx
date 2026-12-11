@@ -1,28 +1,89 @@
-'use client'
 import Image from 'next/image'
-import { useRef } from 'react'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { PARTNERS, httpsUrl } from '@/lib/public-content'
+import { SectionHeading } from '@/components/section-heading'
+import { publicImageSource } from '@/lib/cms/image-source'
+import { httpsUrl } from '@/lib/public-content'
+import type { PartnerView } from '@/lib/queries/public'
 
-export function PartnersSection({ kind }: { kind: 'community' | 'sponsor' }) {
-  const track = useRef<HTMLUListElement>(null)
-  const items = PARTNERS.filter(p => p.kind === kind)
-  const isCommunity = kind === 'community'
-  const title = isCommunity ? 'Aliados que comparten nuestra visión.' : 'Nuestros patrocinadores.'
-  function scroll(direction: number) {
-    const el = track.current
-    if (el) el.scrollBy({ left: direction * el.clientWidth * .8, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+function PartnerList({ partners }: { partners: PartnerView[] }) {
+  return (
+    <ul className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),14rem))] justify-center gap-x-6 gap-y-8">
+      {partners.map(partner => {
+        const website = httpsUrl(partner.websiteUrl)
+        const logo = publicImageSource(partner.logoUrl)
+        const card = (
+          <>
+            {logo && <div className="partner-logo flex size-36 items-center justify-center rounded-full p-5 sm:size-40">
+              <Image
+                src={logo}
+                alt=""
+                width={180}
+                height={80}
+                loading="lazy"
+                unoptimized={!logo.startsWith('/')}
+                className="size-full object-contain"
+              />
+            </div>}
+            <span className="mx-auto block max-w-full break-words text-sm font-semibold text-white sm:text-base">{partner.name}</span>
+          </>
+        )
+
+        return (
+          <li key={partner.id} className="min-w-0 text-center">
+            {website ? (
+              <a href={website} target="_blank" rel="noopener noreferrer" className="partner-card mx-auto flex size-fit max-w-full flex-col items-center gap-4 p-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">
+                {card}
+                <span className="sr-only"> (abre en una pestaña nueva)</span>
+              </a>
+            ) : <div className="partner-card mx-auto flex size-fit max-w-full flex-col items-center gap-4 p-2">{card}</div>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+export function PartnersSection({ partners }: { partners: PartnerView[] }) {
+  const communities: PartnerView[] = []
+  const sponsorGroups = new Map<string | null, PartnerView[]>()
+
+  for (const partner of partners) {
+    if (partner.type === 'ALIADO') {
+      communities.push(partner)
+    } else {
+      const category = partner.category?.trim() || null
+      const group = sponsorGroups.get(category)
+      if (group) group.push(partner)
+      else sponsorGroups.set(category, [partner])
+    }
   }
-  // Cada franja se oculta mientras no haya entidades confirmadas en PARTNERS.
-  if (!items.length) return null
-  return <section id={isCommunity ? 'aliados' : 'patrocinadores'} aria-label={title} className="border-y border-white/10 bg-brand-ink py-10 sm:py-12"><div className="mx-auto max-w-7xl px-5 sm:px-8">
-    <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">{title}</h2>
-      {items.length > 1 && <div className="flex gap-2"><button type="button" className="flex size-11 items-center justify-center border border-white/20 text-white hover:border-brand-pink" aria-label="Ver aliados anteriores" onClick={() => scroll(-1)}><ArrowLeft className="size-4" /></button><button type="button" className="flex size-11 items-center justify-center border border-white/20 text-white hover:border-brand-pink" aria-label="Ver siguientes aliados" onClick={() => scroll(1)}><ArrowRight className="size-4" /></button></div>}
-    </div>
-    <ul ref={track} tabIndex={0} aria-label={isCommunity ? 'Comunidades aliadas' : 'Patrocinadores'} className="mt-6 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-3">{items.map(p => {
-      const url = httpsUrl(p.url)
-      const content = <><Image src={p.logo} alt="" width={180} height={80} sizes="180px" className="h-16 w-44 object-contain" /><span className="mt-4 block text-sm text-white/75">{p.name}</span></>
-      return <li key={p.id} className="w-56 shrink-0 snap-start border border-white/10 p-5">{url ? <a href={url} target="_blank" rel="noopener noreferrer" className="block">{content}<span className="sr-only"> (abre en una pestaña nueva)</span></a> : content}</li>
-    })}</ul>
-  </div></section>
+
+  // La sección y cada franja se ocultan mientras no haya entidades publicadas.
+  if (partners.length === 0) return null
+
+  return (
+    <section id="aliados" aria-label="Aliados" className="sponsors-spotlight relative isolate scroll-mt-16 border-y border-white/10 py-12 sm:py-16">
+      <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
+        <SectionHeading title="Aliados" />
+        {sponsorGroups.size > 0 && (
+          <div id="patrocinadores" className="partners-sponsors mt-10 scroll-mt-24 text-center">
+            <h3 className="text-xl font-semibold text-brand-pink-3 sm:text-2xl">Patrocinadores</h3>
+            <div className="mx-auto mt-7 max-w-5xl space-y-10 divide-y divide-white/10">
+              {Array.from(sponsorGroups, ([category, sponsors]) => (
+                <div key={category === null ? 'uncategorized' : `category:${category}`} className="not-last:pb-10">
+                  {category && <h4 className="break-words text-center text-base font-semibold text-white/80">{category}</h4>}
+                  <PartnerList partners={sponsors} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {communities.length > 0 && (
+          <div className="partners-communities mx-auto mt-16 max-w-5xl border-t border-brand-cyan/25 pt-12 text-center sm:mt-24 sm:pt-16">
+            <h3 className="text-xl font-semibold text-brand-cyan sm:text-2xl">Comunidades aliadas</h3>
+            <PartnerList partners={communities} />
+          </div>
+        )}
+      </div>
+    </section>
+  )
 }
