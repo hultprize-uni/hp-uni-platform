@@ -82,6 +82,7 @@ model User {
   // Relationships as participant looking for a team
   matchProfile     MatchProfile?
   matchInvitations MatchInvitation[]
+  matchStartLink   MatchStartLink?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -128,7 +129,8 @@ model MatchProfile {
   @@map("match_profiles")
 }
 
-// Propuesta de equipo enviada por correo (ADR 0003). `resultTeamId` es el equipo creado al conformarse.
+// Propuesta de equipo enviada por correo (ADR 0003). `resultTeamId` es el equipo creado al conformarse y
+// `targetTeamId`, el equipo existente al que se propone sumar una persona.
 model MatchProposal {
   id           String              @id @default(uuid())
   teamName     String
@@ -136,6 +138,7 @@ model MatchProposal {
   status       MatchProposalStatus @default(ENVIADA)
   expiresAt    DateTime
   resultTeamId String?
+  targetTeamId String?
   invitations  MatchInvitation[]
   createdAt    DateTime            @default(now())
   updatedAt    DateTime            @updatedAt
@@ -160,6 +163,18 @@ model MatchInvitation {
   @@unique([proposalId, userId])
   @@index([userId])
   @@map("match_invitations")
+}
+
+// Enlace de un solo uso para que una persona invite por su cuenta a quienes quiere en su equipo. Una fila por
+// persona, lo que también limita la frecuencia de envío.
+model MatchStartLink {
+  userId    String   @id @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  sentAt    DateTime
+
+  @@map("match_start_links")
 }
 
 // ==========================================

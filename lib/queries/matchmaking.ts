@@ -1,9 +1,15 @@
 import "server-only";
 import { prisma } from "../prisma.ts";
-import { pairKey } from "../matchmaking/engine.ts";
-import { firstName, invitationTokenSchema, type MatchAnswer } from "../matchmaking/proposal.ts";
+import { pairKey, toCandidates, type OpenTeam } from "../matchmaking/engine.ts";
+import { firstName, invitationKind, invitationTokenSchema, type InvitationKind, type MatchAnswer } from "../matchmaking/proposal.ts";
 import { hashToken } from "../matchmaking/proposal-store.ts";
-import { canJoinNewTeam, sortIndividuals, type Individual } from "../matchmaking/team-formation.ts";
+import {
+  canJoinNewTeam,
+  MAX_TEAM_SIZE,
+  MIN_TEAM_SIZE,
+  sortIndividuals,
+  type Individual,
+} from "../matchmaking/team-formation.ts";
 
 // Salvo getInvitation, que se autoriza con el token del enlace, cada página que invoque estas lecturas debe
 // llamar antes a requireRole("ADMIN").
@@ -55,6 +61,48 @@ export async function listIndividuals(): Promise<Individual[]> {
   );
 }
 
+/** Equipos de 2 o 3 personas que no tienen una propuesta de integrante esperando respuesta. */
+export async function listOpenTeams(): Promise<OpenTeam[]> {
+  const [teams, pending] = await Promise.all([
+    prisma.team.findMany({
+      where: { status: { not: "RECHAZADA" } },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        name: true,
+        members: {
+          where: { role: "POSTULANTE" },
+          select: {
+            id: true,
+            createdAt: true,
+            matchProfile: { select: { lookingForTeam: true, skill: true, interests: true, availability: true } },
+            matchInvitations: { where: { proposal: { status: "ENVIADA" } }, select: { id: true } },
+          },
+        },
+      },
+    }),
+    prisma.matchProposal.findMany({ where: { status: "ENVIADA", targetTeamId: { not: null } }, select: { targetTeamId: true } }),
+  ]);
+  const taken = new Set(pending.map((proposal) => proposal.targetTeamId));
+
+  return teams.flatMap(({ id, name, members }) => {
+    const busy = members.some((member) => member.matchInvitations.length > 0);
+    if (busy || taken.has(id) || members.length < MIN_TEAM_SIZE || members.length >= MAX_TEAM_SIZE) return [];
+    const profiles = toCandidates(
+      members.map((member) => ({
+        userId: member.id,
+        registeredAt: member.createdAt.toISOString(),
+        profile: member.matchProfile,
+        name: "",
+        email: "",
+        phone: null,
+        accepted: false,
+      })),
+    );
+    return [{ teamId: id, teamName: name, memberIds: members.map((member) => member.id), profiles }];
+  });
+}
+
 /** Parejas que no se deben volver a sugerir porque una de las dos personas rechazó compartir equipo. */
 export async function listRejectedPairs(): Promise<Set<string>> {
   const proposals = await prisma.matchProposal.findMany({
@@ -78,6 +126,8 @@ export type ProposalSummary = {
   status: "ENVIADA" | "CONFORMADA" | "CERRADA";
   expiresAt: string;
   resultTeamId: string | null;
+  /** Propuesta para sumar una persona a un equipo que ya existe. */
+  completion: boolean;
   members: { userId: string; name: string; answer: MatchAnswer; sent: boolean }[];
 };
 
@@ -106,6 +156,7 @@ export async function listProposals(): Promise<ProposalSummary[]> {
     status: proposal.status,
     expiresAt: proposal.expiresAt.toISOString(),
     resultTeamId: proposal.resultTeamId && existing.has(proposal.resultTeamId) ? proposal.resultTeamId : null,
+    completion: proposal.targetTeamId !== null,
     members: proposal.invitations.map((invitation) => ({
       userId: invitation.userId,
       name: invitation.user.name,
@@ -117,13 +168,17 @@ export async function listProposals(): Promise<ProposalSummary[]> {
 
 export type InvitationView = {
   state: "ABIERTA" | "ACEPTADA" | "RECHAZADA" | "FORMADA" | "CERRADA";
+  kind: InvitationKind;
   name: string;
   teamName: string;
-  suggested: boolean;
   expiresAt: string;
-  /** Compañeros propuestos, sin datos de contacto. Vacío cuando la propuesta ya no está abierta. */
+  /** Personas de la propuesta, sin datos de contacto. Vacío cuando ya no está abierta. */
   teammates: { name: string; skill: string | null; interests: string[]; availability: string[] }[];
 };
+
+const profiledUser = {
+  select: { name: true, matchProfile: { select: { skill: true, interests: true, availability: true } } },
+} as const;
 
 export async function getInvitation(token: string): Promise<InvitationView | null> {
   if (!invitationTokenSchema.safeParse(token).success) return null;
@@ -131,23 +186,17 @@ export async function getInvitation(token: string): Promise<InvitationView | nul
     where: { tokenHash: hashToken(token) },
     select: {
       userId: true,
+      isLeader: true,
       response: true,
       user: { select: { name: true } },
       proposal: {
         select: {
           teamName: true,
           origin: true,
+          targetTeamId: true,
           status: true,
           expiresAt: true,
-          invitations: {
-            orderBy: { user: { createdAt: "asc" } },
-            select: {
-              userId: true,
-              user: {
-                select: { name: true, matchProfile: { select: { skill: true, interests: true, availability: true } } },
-              },
-            },
-          },
+          invitations: { orderBy: { user: { createdAt: "asc" } }, select: { userId: true, user: profiledUser } },
         },
       },
     },
@@ -160,22 +209,27 @@ export async function getInvitation(token: string): Promise<InvitationView | nul
   else if (proposal.status === "ENVIADA" && proposal.expiresAt > new Date())
     state = response === "PENDIENTE" ? "ABIERTA" : response;
   const open = state === "ABIERTA" || state === "ACEPTADA";
+  const kind = invitationKind(proposal, invitation.isLeader);
+
+  let others: { name: string; matchProfile: { skill: string | null; interests: string[]; availability: string[] } | null }[] = [];
+  if (open) {
+    others =
+      kind === "UNIRSE" && proposal.targetTeamId
+        ? await prisma.user.findMany({ where: { teamId: proposal.targetTeamId, role: "POSTULANTE" }, ...profiledUser })
+        : proposal.invitations.filter((item) => item.userId !== invitation.userId).map((item) => item.user);
+  }
 
   return {
     state,
+    kind,
     name: firstName(invitation.user.name),
     teamName: proposal.teamName,
-    suggested: proposal.origin === "SUGERIDA",
     expiresAt: proposal.expiresAt.toISOString(),
-    teammates: open
-      ? proposal.invitations
-          .filter((item) => item.userId !== invitation.userId)
-          .map(({ user }) => ({
-            name: firstName(user.name),
-            skill: user.matchProfile?.skill ?? null,
-            interests: user.matchProfile?.interests ?? [],
-            availability: user.matchProfile?.availability ?? [],
-          }))
-      : [],
+    teammates: others.map((user) => ({
+      name: firstName(user.name),
+      skill: user.matchProfile?.skill ?? null,
+      interests: user.matchProfile?.interests ?? [],
+      availability: user.matchProfile?.availability ?? [],
+    })),
   };
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CircleAlert, CircleCheck, Search, UsersRound, X } from "lucide-react";
 import type { SentProposal } from "@/lib/actions/admin/matchmaking";
-import type { Suggestion } from "@/lib/matchmaking/engine";
+import type { Completion, Suggestion } from "@/lib/matchmaking/engine";
 import { AVAILABILITY, INTERESTS, labelFor, SKILLS } from "@/lib/matchmaking/profile";
 import type { SendProposalInput } from "@/lib/matchmaking/proposal";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@/lib/matchmaking/team-formation";
 import type { ProposalSummary } from "@/lib/queries/matchmaking";
 import { Avatar } from "./avatar";
+import { CompletionList } from "./completion-list";
 import { PageHeader } from "./page-header";
 import { ProposalList } from "./proposal-list";
 import { SendProposalDialog } from "./send-proposal-dialog";
@@ -37,11 +38,17 @@ const FILTERS: { value: Filter; label: string }[] = [
 // Permite buscar "nunez" y encontrar "Núñez".
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-type Props = { people: Individual[]; suggestions: Suggestion[]; proposals: ProposalSummary[] };
+type Props = {
+  people: Individual[];
+  suggestions: Suggestion[];
+  completions: Completion[];
+  proposals: ProposalSummary[];
+};
 
 /** Pestaña Formar equipos: enviar los grupos sugeridos, armar uno a mano y seguir las respuestas. */
-export function MatchmakingView({ people, suggestions, proposals }: Props) {
-  const [tab, setTab] = useState<Tab>(suggestions.length ? "SUGERENCIAS" : "PERSONAS");
+export function MatchmakingView({ people, suggestions, completions, proposals }: Props) {
+  const ideas = suggestions.length + completions.length;
+  const [tab, setTab] = useState<Tab>(ideas ? "SUGERENCIAS" : "PERSONAS");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("TODOS");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -56,7 +63,7 @@ export function MatchmakingView({ people, suggestions, proposals }: Props) {
   const ready = selected.length >= MIN_TEAM_SIZE;
   const open = proposals.filter((proposal) => proposal.status === "ENVIADA").length;
   const tabs: { value: Tab; label: string; count: number }[] = [
-    { value: "SUGERENCIAS", label: "Sugerencias", count: suggestions.length },
+    { value: "SUGERENCIAS", label: "Sugerencias", count: ideas },
     { value: "PERSONAS", label: "Personas", count: people.length },
     { value: "INVITACIONES", label: "Invitaciones", count: open },
   ];
@@ -87,6 +94,14 @@ export function MatchmakingView({ people, suggestions, proposals }: Props) {
 
   const send = () => setDraft({ members: selected, origin: selectionOrigin });
 
+  function showSent(result: SentProposal & { teamName: string }) {
+    setDraft(null);
+    setSelectedIds([]);
+    setSent(result);
+    setTab("INVITACIONES");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   return (
     <main className={`${PAGE} ${motion.enter}`}>
       <PageHeader
@@ -114,12 +129,17 @@ export function MatchmakingView({ people, suggestions, proposals }: Props) {
       </div>
 
       {tab === "SUGERENCIAS" && (
-        <SuggestionList
-          suggestions={suggestions}
-          people={people}
-          onSend={(members) => setDraft({ members, origin: "SUGERIDA" })}
-          onAdjust={adjust}
-        />
+        <>
+          {(suggestions.length > 0 || completions.length === 0) && (
+            <SuggestionList
+              suggestions={suggestions}
+              people={people}
+              onSend={(members) => setDraft({ members, origin: "SUGERIDA" })}
+              onAdjust={adjust}
+            />
+          )}
+          {completions.length > 0 && <CompletionList completions={completions} people={people} onSent={showSent} />}
+        </>
       )}
 
       {tab === "INVITACIONES" && <ProposalList proposals={proposals} />}
@@ -257,13 +277,7 @@ export function MatchmakingView({ people, suggestions, proposals }: Props) {
           members={draft.members}
           origin={draft.origin}
           onClose={() => setDraft(null)}
-          onSent={(result) => {
-            setDraft(null);
-            setSelectedIds([]);
-            setSent(result);
-            setTab("INVITACIONES");
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
+          onSent={showSent}
         />
       )}
     </main>
