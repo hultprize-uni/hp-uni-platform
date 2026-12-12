@@ -1,13 +1,16 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { AlertCircle, CheckCircle2, Users } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { buttonVariants } from "@/components/ui/button";
+import { SURFACE } from "@/components/admin/ui";
+import { NoTeamNotice } from "@/components/portal/no-team-notice";
+import motion from "@/components/portal/portal.module.css";
 import { DeliverableCard } from "./deliverable-card";
 import { submitDeliverable } from "./submit-deliverable";
 import type { DeliverableView } from "@/lib/actions/deliverables";
+
+const CARD_IMAGES = ["/fotos/proyecto-1.webp", "/fotos/proyecto-2.webp", "/fotos/proyecto-3.webp"];
 
 interface DeliverablesDashboardProps {
   initialDeliverables: DeliverableView[];
@@ -62,26 +65,7 @@ export function DeliverablesDashboard({
   };
 
   // Si no está registrado en un equipo
-  if (initialError?.includes("equipo")) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card p-8 text-center sm:p-12">
-        <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Users className="size-6" />
-        </div>
-        <h2 className="mt-4 text-xl font-semibold tracking-tight">
-          Equipo no vinculado
-        </h2>
-        <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          {initialError}
-        </p>
-        <div className="mt-6">
-          <Link href="/registro" className={buttonVariants()}>
-            Completar inscripción de equipo
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  if (initialError?.includes("equipo")) return <NoTeamNotice />;
 
   const uploadedCount = deliverables.filter(
     (d) => d.status === "SUBIDO" || d.status === "RECIBIDO"
@@ -90,19 +74,19 @@ export function DeliverablesDashboard({
   return (
     <div className="space-y-6">
       {/* Banner de progreso de entregas */}
-      <div className="flex flex-col gap-3 rounded-xl border border-border/70 bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <div className={`${SURFACE} flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5`}>
         <div>
-          <h2 className="text-base font-semibold sm:text-lg">
+          <h2 className="text-base font-semibold">
             Progreso de entrega: {uploadedCount} de {deliverables.length} completados
           </h2>
-          <p className="text-xs text-muted-foreground sm:text-sm">
-            Asegúrate de completar todos los entregables antes de la fecha límite para asegurar la evaluación del jurado.
+          <p className="mt-0.5 text-xs text-white/60 sm:text-sm">
+            Completa todos los entregables antes de la fecha límite para que el jurado pueda evaluarlos.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="h-2 w-32 overflow-hidden rounded-full bg-muted sm:w-40">
+        <div className="flex items-center gap-3">
+          <div className="h-2 w-32 overflow-hidden rounded-full bg-white/10 sm:w-44">
             <div
-              className="h-full bg-primary transition-all duration-500"
+              className="h-full rounded-full bg-gradient-to-r from-brand-pink to-brand-pink-3 transition-[width] duration-700 ease-out motion-reduce:transition-none"
               style={{
                 width: deliverables.length
                   ? `${(uploadedCount / deliverables.length) * 100}%`
@@ -110,7 +94,7 @@ export function DeliverablesDashboard({
               }}
             />
           </div>
-          <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+          <span className="text-sm font-semibold tabular-nums text-white/80">
             {deliverables.length
               ? Math.round((uploadedCount / deliverables.length) * 100)
               : 0}
@@ -144,14 +128,17 @@ export function DeliverablesDashboard({
       )}
 
       {/* Grid de Entregables */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {deliverables.map((item) => (
-          <DeliverableCard
-            key={item.key}
-            deliverable={item}
-            onUpload={handleUpload}
-            isUploading={uploadingKey === item.key}
-          />
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {deliverables.map((item, index) => (
+          <div key={item.key} className={`${motion.rise} flex`} style={{ "--i": index } as React.CSSProperties}>
+            <DeliverableCard
+              deliverable={item}
+              onUpload={handleUpload}
+              isUploading={uploadingKey === item.key}
+              position={index + 1}
+              image={CARD_IMAGES[index % CARD_IMAGES.length]}
+            />
+          </div>
         ))}
       </div>
     </div>
