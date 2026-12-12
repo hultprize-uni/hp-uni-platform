@@ -244,8 +244,9 @@ export function RegisterTeamForm() {
             {isTeam ? `Integrantes (${fields.length} de ${MAX_MEMBERS})` : "Tus datos"}
           </CardTitle>
           <CardDescription>
-            Al menos un integrante debe ser de la UNI: con correo @uni.pe o @uni.edu.pe, o
-            con su código de alumno UNI.
+            {isTeam
+              ? "Al menos un integrante debe ser de la UNI: con correo @uni.pe o @uni.edu.pe, o con su código de alumno UNI."
+              : "Si eres de la UNI, usa tu correo @uni.pe o @uni.edu.pe, o agrega tu código de alumno. Si eres externo, puedes inscribirte con cualquier correo."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

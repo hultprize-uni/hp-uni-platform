@@ -118,7 +118,9 @@ export const teamRegistrationSchema = z
       path: ["members"],
     }
   )
-  .refine((data) => data.members.some(isUniMember), {
+  // La regla UNI aplica a equipos completos. Una inscripción individual puede ser de una persona
+  // externa a la UNI: el grupo que forme después con otros participantes es el que debe cumplirla.
+  .refine((data) => data.registrationType === "INDIVIDUAL" || data.members.some(isUniMember), {
     message:
       "Al menos uno de los integrantes debe pertenecer a la UNI (correo @uni.pe / @uni.edu.pe o código UNI válido)",
     path: ["members"],
