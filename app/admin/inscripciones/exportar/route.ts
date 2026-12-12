@@ -19,7 +19,8 @@ export async function GET(request: NextRequest) {
       team.name,
       STATUS_VIEW[team.status].label,
       member.name,
-      member.isLeader ? "Sí" : "No",
+      // En una inscripción individual el rol de líder aún no existe.
+      team.members.length > 1 ? (member.isLeader ? "Sí" : "No") : "",
       member.email,
       member.phone,
       member.universityCode,

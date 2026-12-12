@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "../prisma.ts";
 import type { TeamStatusValue } from "../admin/team-review.ts";
+import type { StoredMatchProfile } from "../matchmaking/profile.ts";
 
 // Lecturas de la pestaña de inscripciones de /admin (ADM-03, NEC-05).
 // Cada página que las invoque debe llamar antes a requireRole("ADMIN").
@@ -33,7 +34,11 @@ export type TeamRowView = {
   members: TeamMemberView[];
 };
 
-export type TeamDetailView = TeamRowView & {
+/** Integrante con sus respuestas de matchmaking; solo existen en inscripciones individuales. */
+export type TeamDetailMember = TeamMemberView & { matchProfile: StoredMatchProfile | null };
+
+export type TeamDetailView = Omit<TeamRowView, "members"> & {
+  members: TeamDetailMember[];
   projectDescription: string | null;
   statusUpdatedAt: string | null;
 };
@@ -78,7 +83,13 @@ export async function getTeamForReview(teamId: string): Promise<TeamDetailView |
       statusUpdatedAt: true,
       credentialsSentAt: true,
       projectDescription: true,
-      members: { orderBy: memberOrder, select: memberSelect },
+      members: {
+        orderBy: memberOrder,
+        select: {
+          ...memberSelect,
+          matchProfile: { select: { lookingForTeam: true, skill: true, interests: true, availability: true } },
+        },
+      },
     },
   });
   if (!row) return null;
