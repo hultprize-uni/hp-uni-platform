@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { sendProposalAction, type SentProposal } from "@/lib/actions/admin/matchmaking";
 import { firstName, RESPONSE_HOURS, sendProposalSchema, type SendProposalInput } from "@/lib/matchmaking/proposal";
-import { MIN_TEAM_SIZE, type Individual } from "@/lib/matchmaking/team-formation";
+import { hasUniMember, MIN_TEAM_SIZE, NEEDS_UNI_MESSAGE, type Individual } from "@/lib/matchmaking/team-formation";
 import { BUTTON, FIELD } from "./ui";
 
 type Props = {
@@ -29,6 +29,7 @@ export function SendProposalDialog({ members, origin, onClose, onSent }: Props) 
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (!hasUniMember(members)) return setError(NEEDS_UNI_MESSAGE);
     const input = { teamName, leaderId, origin, userIds: members.map((member) => member.userId) };
     const parsed = sendProposalSchema.safeParse(input);
     if (!parsed.success) return setError(parsed.error.issues[0].message);

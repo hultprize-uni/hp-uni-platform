@@ -13,8 +13,18 @@ export type Individual = {
   phone: string | null;
   registeredAt: string;
   accepted: boolean;
+  /** Pertenece a la UNI: correo institucional o código de alumno válido. */
+  isUni: boolean;
   profile: StoredMatchProfile | null;
 };
+
+/** Todo equipo debe incluir al menos a una persona de la UNI; las personas externas solas no bastan. */
+export const NEEDS_UNI_MESSAGE =
+  "El equipo debe incluir al menos a una persona de la UNI (correo @uni.pe o @uni.edu.pe, o código de alumno).";
+
+export function hasUniMember(people: Pick<Individual, "isUni">[]): boolean {
+  return people.some((person) => person.isUni);
+}
 
 export type SeekState = "BUSCA" | "SIN_PERFIL" | "SOLO";
 

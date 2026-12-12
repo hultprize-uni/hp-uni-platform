@@ -3,7 +3,7 @@
 import test, { after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
-import { UnavailableMemberError } from "../lib/matchmaking/form-team.ts";
+import { NoUniMemberError, UnavailableMemberError } from "../lib/matchmaking/form-team.ts";
 import {
   cancelProposal,
   createAgreedProposal,
@@ -30,13 +30,13 @@ beforeEach(async () => {
   await db.team.deleteMany();
 });
 
-async function individual(name, team = {}) {
+async function individual(name, team = {}, { external = false } = {}) {
   const id = crypto.randomUUID();
   const created = await db.team.create({
     data: {
       name: `Postulación individual de ${name}`,
       ...team,
-      members: { create: { id, name, email: `${id}@uni.pe`, isLeader: true } },
+      members: { create: { id, name, email: `${id}@${external ? "gmail.com" : "uni.pe"}`, isLeader: true } },
     },
   });
   return { id, teamId: created.id };
@@ -248,3 +248,38 @@ test("no se puede invitar a quien no está disponible", { skip }, async () => {
   assert.equal(await db.matchProposal.count(), 0);
 });
 
+
+const external = (name) => individual(name, {}, { external: true });
+
+test("no se propone un equipo formado solo por personas externas a la UNI", { skip }, async () => {
+  const [ana, luis, eva] = [await external("Ana"), await external("Luis"), await individual("Eva")];
+  await assert.rejects(propose([ana, luis]), NoUniMemberError);
+  assert.equal(await db.matchProposal.count(), 0);
+  await propose([ana, eva]);
+  assert.equal(await db.matchProposal.count(), 1);
+});
+
+test("una persona con código UNI cuenta como UNI aunque use otro correo", { skip }, async () => {
+  const [ana, luis] = [await external("Ana"), await external("Luis")];
+  await db.user.update({ where: { id: luis.id }, data: { universityCode: "20231234A" } });
+  assert.equal((await propose([ana, luis])).invites.length, 2);
+});
+
+test("el equipo no se forma si quien era de la UNI rechaza", { skip }, async () => {
+  const [ana, luis, eva] = [await individual("Ana"), await external("Luis"), await external("Eva")];
+  const proposal = await propose([ana, luis, eva]);
+  await answer(proposal, luis, "ACEPTADA");
+  await answer(proposal, eva, "ACEPTADA");
+  const { settlement } = await answer(proposal, ana, "RECHAZADA");
+  assert.equal(settlement.kind, "CERRADO");
+  assert.equal(await db.team.count(), 3);
+});
+
+test("el equipo acordado por cuenta propia exige a alguien de la UNI", { skip }, async () => {
+  const [ana, luis] = [await external("Ana"), await external("Luis")];
+  const link = await createStartLink(db, await emailOf(ana));
+  const result = await createAgreedProposal(db, { token: link.token, teamName: "Nosotros", emails: [await emailOf(luis)] });
+  assert.deepEqual(result, { status: "SIN_UNI" });
+  assert.equal(await db.matchProposal.count(), 0);
+  assert.ok(await findStartLinkOwner(db, link.token));
+});

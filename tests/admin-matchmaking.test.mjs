@@ -4,6 +4,7 @@ import { matchProfileSchema, storedProfile } from "../lib/matchmaking/profile.ts
 import { sendProposalSchema } from "../lib/matchmaking/proposal.ts";
 import {
   canJoinNewTeam,
+  hasUniMember,
   seekState,
   sortIndividuals,
   summarizeSelection,
@@ -104,4 +105,10 @@ test("una propuesta exige de 2 a 4 personas, un líder del grupo y un nombre vá
     { teamName: "!!" },
   ])
     assert.equal(sendProposalSchema.safeParse({ ...valid, ...patch }).success, false, JSON.stringify(patch));
+});
+
+test("un equipo necesita al menos una persona de la UNI", () => {
+  assert.equal(hasUniMember([{ isUni: false }, { isUni: false }]), false);
+  assert.equal(hasUniMember([{ isUni: false }, { isUni: true }]), true);
+  assert.equal(hasUniMember([]), false);
 });

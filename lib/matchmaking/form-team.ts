@@ -1,9 +1,13 @@
 // Formación de un equipo a partir de inscripciones individuales. Se ejecuta dentro de una transacción.
 import type { Prisma } from "@prisma/client";
+import { isUniMember } from "../validations/team-schema.ts";
 import { canJoinNewTeam } from "./team-formation.ts";
 
 /** Alguna persona ya no está libre: cambió de equipo, fue rechazada o tiene entregas registradas. */
 export class UnavailableMemberError extends Error {}
+
+/** El grupo propuesto no incluye a nadie de la UNI. */
+export class NoUniMemberError extends Error {}
 
 export type NewTeam = { teamName: string; userIds: string[]; leaderId: string };
 
@@ -59,4 +63,13 @@ export async function moveIntoNewTeam(
     },
   });
   return { teamId: created.id };
+}
+
+/** Indica si al menos una de las personas es de la UNI. Consulta la base: el cliente no es de fiar. */
+export async function includesUniMember(tx: Prisma.TransactionClient, userIds: string[]): Promise<boolean> {
+  const users = await tx.user.findMany({
+    where: { id: { in: userIds } },
+    select: { email: true, universityCode: true },
+  });
+  return users.some((user) => isUniMember({ email: user.email, universityCode: user.universityCode ?? undefined }));
 }

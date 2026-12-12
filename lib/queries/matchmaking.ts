@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "../prisma.ts";
+import { isUniMember } from "../validations/team-schema.ts";
 import { pairKey, toCandidates, type OpenTeam } from "../matchmaking/engine.ts";
 import { firstName, invitationKind, invitationTokenSchema, type InvitationKind, type MatchAnswer } from "../matchmaking/proposal.ts";
 import { hashToken } from "../matchmaking/proposal-store.ts";
@@ -36,6 +37,7 @@ export async function listIndividuals(): Promise<Individual[]> {
           name: true,
           email: true,
           phone: true,
+          universityCode: true,
           matchProfile: { select: { lookingForTeam: true, skill: true, interests: true, availability: true } },
         },
       },
@@ -54,6 +56,7 @@ export async function listIndividuals(): Promise<Individual[]> {
           phone: member.phone,
           registeredAt: team.createdAt.toISOString(),
           accepted: team.status === "ACEPTADA",
+          isUni: isUniMember({ email: member.email, universityCode: member.universityCode ?? undefined }),
           profile: member.matchProfile,
         },
       ];
@@ -75,6 +78,8 @@ export async function listOpenTeams(): Promise<OpenTeam[]> {
           select: {
             id: true,
             createdAt: true,
+            email: true,
+            universityCode: true,
             matchProfile: { select: { lookingForTeam: true, skill: true, interests: true, availability: true } },
             matchInvitations: { where: { proposal: { status: "ENVIADA" } }, select: { id: true } },
           },
@@ -97,6 +102,7 @@ export async function listOpenTeams(): Promise<OpenTeam[]> {
         email: "",
         phone: null,
         accepted: false,
+        isUni: isUniMember({ email: member.email, universityCode: member.universityCode ?? undefined }),
       })),
     );
     return [{ teamId: id, teamName: name, memberIds: members.map((member) => member.id), profiles }];
