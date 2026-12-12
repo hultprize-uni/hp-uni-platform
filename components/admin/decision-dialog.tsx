@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode, type RefObject } from "react";
-import { CircleAlert, Mail, X } from "lucide-react";
+import { CircleAlert, Mail, X, type LucideIcon } from "lucide-react";
 import { BUTTON } from "./ui";
 
 type Props = {
@@ -9,6 +9,8 @@ type Props = {
   title: string;
   confirmLabel: string;
   tone?: "primary" | "danger";
+  /** Ícono de la cabecera; por omisión un sobre, o una alerta si el tono es de peligro. */
+  icon?: LucideIcon;
   onConfirm: () => void;
   onClose: () => void;
   children: ReactNode;
@@ -18,10 +20,10 @@ type Props = {
  * Confirmación previa a una decisión con efectos que conviene meditar: rechazar (NEC-07) o enviar correos que no
  * se pueden retirar. El foco inicial cae en Cancelar y un clic en el fondo cierra el diálogo.
  */
-export function DecisionDialog({ dialogRef, title, confirmLabel, tone = "primary", onConfirm, onClose, children }: Props) {
+export function DecisionDialog({ dialogRef, title, confirmLabel, tone = "primary", icon, onConfirm, onClose, children }: Props) {
   const titleId = useId();
   const danger = tone === "danger";
-  const Icon = danger ? CircleAlert : Mail;
+  const Icon = icon ?? (danger ? CircleAlert : Mail);
   return (
     <dialog
       ref={dialogRef}

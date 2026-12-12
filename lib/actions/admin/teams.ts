@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/actions/types";
-import { canTransition } from "@/lib/admin/team-review";
+import { canAdmit, canTransition, NEEDS_TEAM_MESSAGE } from "@/lib/admin/team-review";
 import { deliverCredentials, teamForDelivery } from "@/lib/admin/credentials-delivery";
 import { isMailConfigured } from "@/lib/email/mailer";
 import { fail, INVALID, teamIdSchema } from "./team-action-utils";
@@ -25,6 +25,8 @@ async function acceptAndSend(teamId: string, options: { resend: boolean }): Prom
   } else {
     if (team.status === "ACEPTADA" && team.credentialsSentAt)
       return { success: true, message: "La postulación ya estaba aceptada." };
+    if (team.status !== "ACEPTADA" && !canAdmit(team.members.length))
+      return { success: false, message: NEEDS_TEAM_MESSAGE };
     if (team.status !== "ACEPTADA" && !canTransition(team.status, "ACEPTADA"))
       return { success: false, message: "La postulación no se puede aceptar en su estado actual." };
   }
