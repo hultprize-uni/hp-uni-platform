@@ -11,9 +11,13 @@ import {
   proposalOutcome,
 } from "../lib/matchmaking/proposal.ts";
 
-const candidate = (userId, { skill = "DISENO", interests = ["SALUD"], availability = ["NOCHES"], day = 1 } = {}) => ({
+const candidate = (
+  userId,
+  { skill = "DISENO", interests = ["SALUD"], availability = ["NOCHES"], day = 1, isUni = true } = {},
+) => ({
   userId,
   registeredAt: `2026-12-${String(day).padStart(2, "0")}`,
+  isUni,
   skill,
   interests,
   availability,
@@ -64,13 +68,43 @@ test("no vuelve a juntar a quienes ya se rechazaron", () => {
   assert.deepEqual(suggestGroups(crowd(2), new Set([pairKey("p1", "p0")])), []);
 });
 
+test("no sugiere grupos sin nadie de la UNI", () => {
+  const externos = [candidate("a", { isUni: false, day: 1 }), candidate("b", { isUni: false, day: 2 })];
+  assert.deepEqual(suggestGroups(externos), []);
+  const mixto = suggestGroups([...externos, candidate("uni", { day: 3 })]);
+  assert.deepEqual(mixto.map((group) => group.memberIds.length), [3]);
+});
+
+test("reparte a las personas de la UNI para que cada grupo tenga al menos una", () => {
+  // Seis personas forman dos grupos de tres; las dos de la UNI son las más antiguas y empezarían juntas.
+  const people = [
+    candidate("uni1", { day: 1 }),
+    candidate("uni2", { day: 2 }),
+    ...["e1", "e2", "e3", "e4"].map((id, index) => candidate(id, { isUni: false, day: index + 3 })),
+  ];
+  const byId = new Map(people.map((person) => [person.userId, person]));
+  const groups = suggestGroups(people);
+  assert.equal(groups.length, 2);
+  for (const group of groups) assert.ok(group.memberIds.some((id) => byId.get(id).isUni), group.memberIds.join());
+});
+
+test("descarta el grupo que no puede incluir a alguien de la UNI sin perder a los demás", () => {
+  // Una sola persona UNI para dos grupos posibles: solo uno se puede sugerir.
+  const groups = suggestGroups([
+    candidate("uni", { day: 1 }),
+    ...["e1", "e2", "e3", "e4", "e5"].map((id, index) => candidate(id, { isUni: false, day: index + 2 })),
+  ]);
+  assert.equal(groups.length, 1);
+  assert.ok(groups[0].memberIds.includes("uni"));
+});
+
 test("solo son candidatas las personas con las tres respuestas", () => {
   const profile = { lookingForTeam: true, skill: "DISENO", interests: ["SALUD"], availability: ["NOCHES"] };
   const people = [
-    { userId: "a", registeredAt: "2026-12-01", profile },
-    { userId: "b", registeredAt: "2026-12-01", profile: null },
-    { userId: "c", registeredAt: "2026-12-01", profile: { ...profile, lookingForTeam: false } },
-    { userId: "d", registeredAt: "2026-12-01", profile: { ...profile, availability: [] } },
+    { userId: "a", registeredAt: "2026-12-01", isUni: true, profile },
+    { userId: "b", registeredAt: "2026-12-01", isUni: true, profile: null },
+    { userId: "c", registeredAt: "2026-12-01", isUni: true, profile: { ...profile, lookingForTeam: false } },
+    { userId: "d", registeredAt: "2026-12-01", isUni: true, profile: { ...profile, availability: [] } },
   ];
   assert.deepEqual(toCandidates(people).map((item) => item.userId), ["a"]);
 });

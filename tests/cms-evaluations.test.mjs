@@ -100,6 +100,16 @@ test("UNI: correo institucional o código UNI, ya no basta con escribir 'uni'", 
 
 const member = (email, universityCode = "") => ({ fullName: "Ana Torres", email, universityCode, phone: "987654321" });
 
+test("registro individual: admite a una persona externa a la UNI", () => {
+  const data = { registrationType: "INDIVIDUAL", members: [member("ana@gmail.com")] };
+  assert.equal(teamRegistrationSchema.safeParse(data).success, true);
+});
+
+test("registro de equipo: sigue exigiendo al menos un integrante de la UNI", () => {
+  const externos = { registrationType: "TEAM", teamName: "Innova", members: [member("a@gmail.com"), member("b@gmail.com")] };
+  assert.equal(teamRegistrationSchema.safeParse(externos).success, false);
+});
+
 test("registro: rechaza correos repetidos dentro del mismo equipo", () => {
   const data = { registrationType: "TEAM", teamName: "Innova", members: [member("a@uni.pe"), member("A@uni.pe")] };
   assert.equal(teamRegistrationSchema.safeParse(data).success, false);

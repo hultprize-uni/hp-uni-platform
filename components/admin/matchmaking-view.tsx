@@ -7,8 +7,10 @@ import type { Completion, Suggestion } from "@/lib/matchmaking/engine";
 import { AVAILABILITY, INTERESTS, labelFor, SKILLS } from "@/lib/matchmaking/profile";
 import type { SendProposalInput } from "@/lib/matchmaking/proposal";
 import {
+  hasUniMember,
   MAX_TEAM_SIZE,
   MIN_TEAM_SIZE,
+  NEEDS_UNI_MESSAGE,
   seekState,
   summarizeSelection,
   type Individual,
@@ -61,6 +63,9 @@ export function MatchmakingView({ people, suggestions, completions, proposals }:
   const selected = selectedIds.flatMap((id) => people.find((person) => person.userId === id) ?? []);
   const full = selected.length >= MAX_TEAM_SIZE;
   const ready = selected.length >= MIN_TEAM_SIZE;
+  // Con el tamaño correcto, falta que alguien del grupo sea de la UNI para poder enviar.
+  const missingUni = ready && !hasUniMember(selected);
+  const canSend = ready && !missingUni;
   const open = proposals.filter((proposal) => proposal.status === "ENVIADA").length;
   const tabs: { value: Tab; label: string; count: number }[] = [
     { value: "SUGERENCIAS", label: "Sugerencias", count: ideas },
@@ -243,7 +248,13 @@ export function MatchmakingView({ people, suggestions, completions, proposals }:
               })}
             </ol>
             {ready && <Compatibility people={selected} />}
-            <button type="button" disabled={!ready} onClick={send} className={`${BUTTON.primary} mt-4 w-full`}>
+            {missingUni && (
+              <p role="alert" className="mt-3 flex gap-2 text-sm leading-5 text-brand-yellow">
+                <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                {NEEDS_UNI_MESSAGE}
+              </p>
+            )}
+            <button type="button" disabled={!canSend} onClick={send} className={`${BUTTON.primary} mt-4 w-full`}>
               Enviar propuesta
             </button>
             {!ready && (
@@ -259,12 +270,12 @@ export function MatchmakingView({ people, suggestions, completions, proposals }:
                 ))}
               </div>
               <p aria-live="polite" className="min-w-0 flex-1 text-sm leading-tight">
-                {ready ? `${selected.length} de ${MAX_TEAM_SIZE}` : "Elige una más"}
+                {!ready ? "Elige una más" : missingUni ? "Falta alguien de la UNI" : `${selected.length} de ${MAX_TEAM_SIZE}`}
               </p>
               <button type="button" onClick={() => setSelectedIds([])} className={`${BUTTON.ghost} px-2`} aria-label="Quitar la selección">
                 <X aria-hidden="true" />
               </button>
-              <button type="button" disabled={!ready} onClick={send} className={BUTTON.primary}>
+              <button type="button" disabled={!canSend} onClick={send} className={BUTTON.primary}>
                 Enviar propuesta
               </button>
             </div>
@@ -321,6 +332,7 @@ function PersonRow({ person, checked, disabled, onToggle }: { person: Individual
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="break-words text-sm font-semibold">{person.name}</span>
+          {person.isUni && <span className={pillClass("info")}>Alumno UNI</span>}
           {state === "BUSCA" && profile?.skill && <span className={pillClass("brand")}>{labelFor(SKILLS, profile.skill)}</span>}
           {state === "SIN_PERFIL" && <span className={pillClass("neutral")}>Sin respuestas</span>}
           {state === "SOLO" && <span className={pillClass("warning")}>Prefiere ir solo</span>}

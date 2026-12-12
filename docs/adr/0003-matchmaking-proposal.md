@@ -22,7 +22,7 @@ Principios:
 | El tipo de inscripción (`INDIVIDUAL` o `TEAM`) no se guarda. | No se distingue a quien busca equipo de quien compite solo por decisión propia. |
 | El formulario solo pide nombre, correo, celular y código UNI. | No hay datos para decidir quién es compatible con quién. |
 | Las cuentas no tienen contraseña hasta que la postulación se acepta. | Para responder una propuesta no se puede exigir inicio de sesión. |
-| Toda inscripción exige al menos un integrante de la UNI. | Cualquier grupo formado por individuales ya cumple la regla. |
+| Los equipos inscritos exigen al menos un integrante de la UNI; la inscripción individual no lo exige, para admitir a personas externas. | Un grupo formado por individuales puede quedar sin integrante UNI, así que la regla se verifica al formar cada grupo (sección "Regla de integrante UNI"). |
 | La política de privacidad indica que solo la organización y el jurado ven los datos. | Es necesario actualizarla antes de mostrar perfiles entre participantes. |
 
 ## Flujo
@@ -65,6 +65,20 @@ flowchart TD
 ### Completar un equipo con lugar libre
 
 La pestaña "Sugerencias" propone, para cada equipo de 2 o 3 personas, a quien mejor encaja entre quienes no entran en un grupo nuevo. Si nadie del equipo respondió las preguntas, se ofrece a quien más tiempo lleva esperando, sin puntaje. La persona se suma solo si ella y quien lidera el equipo aceptan. Si el equipo ya estaba admitido, quien se suma recibe sus credenciales automáticamente.
+
+### Regla de integrante UNI
+
+Todo equipo formado por matchmaking incluye al menos a una persona de la UNI (correo `@uni.pe` o `@uni.edu.pe`, o código de alumno válido). La regla se aplica en cada punto donde se arma un grupo:
+
+| Punto | Comportamiento |
+|---|---|
+| Sugerencias del sistema | Cada grupo sugerido incluye a una persona UNI. Si hace falta, se intercambian personas entre grupos; el grupo que no se pueda corregir no se sugiere y sus integrantes permanecen en la bolsa. |
+| Vista de la directiva | La lista marca a las personas UNI. Con una selección de tamaño válido y sin nadie UNI, el botón de envío queda deshabilitado y se explica el motivo. |
+| Envío de la propuesta | El servidor rechaza el grupo sin persona UNI, aunque la petición no provenga de la vista. |
+| Equipo armado por los participantes | Se rechaza la solicitud si ni quien invita ni las personas invitadas son de la UNI. |
+| Resolución de una propuesta | Si quien era de la UNI rechaza o deja de estar disponible, y quienes aceptaron no incluyen a nadie UNI, la propuesta se cierra y todos vuelven a la bolsa. |
+
+Sumar una persona a un equipo existente no requiere comprobación adicional: todo equipo existente ya cumple la regla.
 
 ### Resolución de una propuesta
 
@@ -111,7 +125,8 @@ Ejemplo: un grupo de 4 con dos perfiles de Tecnología, uno de Negocios y uno de
 1. Definir el número de grupos para que tengan como máximo 4 personas y tamaños parejos (con 9 personas: 3, 3 y 3; no 4, 4 y 1).
 2. Iniciar cada grupo con la persona que más tiempo lleva esperando.
 3. Agregar, una a una, a la persona que más sube el puntaje del grupo.
-4. Probar intercambios entre grupos y conservar los que mejoran el puntaje total.
+4. Corregir los grupos sin persona UNI mediante intercambios con grupos que tengan más de una; descartar los que no se puedan corregir.
+5. Probar intercambios entre grupos y conservar los que mejoran el puntaje total, sin dejar a ningún grupo sin persona UNI.
 
 Quien no encaja en ningún grupo por horario permanece en la bolsa para la siguiente ronda.
 

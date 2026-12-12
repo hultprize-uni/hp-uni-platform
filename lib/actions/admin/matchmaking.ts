@@ -7,9 +7,10 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/actions/types";
 import { isMailConfigured } from "@/lib/email/mailer";
-import { UnavailableMemberError } from "@/lib/matchmaking/form-team";
+import { NoUniMemberError, UnavailableMemberError } from "@/lib/matchmaking/form-team";
 import { sendInvitations } from "@/lib/matchmaking/notify";
 import { joinProposalSchema, sendProposalSchema } from "@/lib/matchmaking/proposal";
+import { NEEDS_UNI_MESSAGE } from "@/lib/matchmaking/team-formation";
 import {
   cancelProposal,
   createJoinProposal,
@@ -32,6 +33,7 @@ async function deliver(proposal: CreatedProposal, message: string): Promise<Acti
 }
 
 function unavailable(error: unknown, tag: string): ActionResult<never> {
+  if (error instanceof NoUniMemberError) return { success: false, message: NEEDS_UNI_MESSAGE };
   if (!(error instanceof UnavailableMemberError)) return fail(error, tag);
   revalidatePath("/admin", "layout");
   return {

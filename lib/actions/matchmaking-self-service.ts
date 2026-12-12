@@ -9,6 +9,7 @@ import { isMailConfigured } from "@/lib/email/mailer";
 import { sendInvitations, sendStartLink } from "@/lib/matchmaking/notify";
 import { agreedTeamSchema, startRequestSchema } from "@/lib/matchmaking/proposal";
 import { createAgreedProposal, createStartLink } from "@/lib/matchmaking/proposal-store";
+import { NEEDS_UNI_MESSAGE } from "@/lib/matchmaking/team-formation";
 
 const NO_MAIL = "Ahora mismo no podemos enviar correos. Escríbenos y armamos tu equipo.";
 const FAILED = "No pudimos completar la solicitud. Inténtalo de nuevo.";
@@ -38,6 +39,7 @@ export async function createAgreedTeamAction(input: unknown): Promise<ActionResu
     if (result.status === "ENLACE_NO_VALIDO") {
       return { success: false, message: "Este enlace ya no sirve. Pide uno nuevo." };
     }
+    if (result.status === "SIN_UNI") return { success: false, message: NEEDS_UNI_MESSAGE };
     if (result.status === "NO_DISPONIBLES") {
       return {
         success: false,

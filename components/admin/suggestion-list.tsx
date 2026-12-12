@@ -47,6 +47,7 @@ export function SuggestionList({ suggestions, people, onSend, onAdjust }: Props)
                 <li key={member.userId} className="flex items-center gap-2.5">
                   <Avatar name={member.name} className="size-8 text-[0.6875rem]" />
                   <span className="min-w-0 flex-1 truncate text-sm">{member.name}</span>
+                  {member.isUni && <span className={pillClass("info")}>UNI</span>}
                   {member.profile?.skill && (
                     <span className={pillClass("brand")}>{labelFor(SKILLS, member.profile.skill)}</span>
                   )}

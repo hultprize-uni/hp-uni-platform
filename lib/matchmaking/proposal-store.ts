@@ -2,7 +2,7 @@
 // quedar en dos propuestas abiertas ni un equipo formarse dos veces.
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { findFreeMembers, moveIntoNewTeam, UnavailableMemberError } from "./form-team.ts";
+import { findFreeMembers, includesUniMember, moveIntoNewTeam, NoUniMemberError, UnavailableMemberError } from "./form-team.ts";
 import { joinOutcome, proposalOutcome, RESPONSE_HOURS, type SendProposalInput } from "./proposal.ts";
 import { MAX_TEAM_SIZE, MIN_TEAM_SIZE } from "./team-formation.ts";
 
@@ -102,6 +102,7 @@ export async function createProposal(
     const free = await findFreeMembers(tx, input.userIds);
     if (free.length !== input.userIds.length || (await hasOpenProposal(tx, input.userIds)))
       throw new UnavailableMemberError();
+    if (!(await includesUniMember(tx, input.userIds))) throw new NoUniMemberError();
     return insertProposal(tx, input, now);
   });
 }
@@ -172,6 +173,8 @@ async function formNewTeam(tx: Prisma.TransactionClient, proposal: OpenProposal)
   const free = new Set((await findFreeMembers(tx, accepted.map((item) => item.userId))).map((item) => item.id));
   const joining = accepted.filter((invitation) => free.has(invitation.userId));
   if (joining.length < MIN_TEAM_SIZE) return close(tx, proposal);
+  // Si quien era de la UNI rechazó o dejó de estar disponible, el grupo restante no puede formar equipo.
+  if (!(await includesUniMember(tx, joining.map((invitation) => invitation.userId)))) return close(tx, proposal);
 
   const leader = joining.find((invitation) => invitation.isLeader) ?? joining[0];
   const { teamId } = await moveIntoNewTeam(tx, {
@@ -369,6 +372,8 @@ export async function findStartLinkOwner(
 export type AgreedResult =
   | ({ status: "ENVIADA" } & CreatedProposal)
   | { status: "ENLACE_NO_VALIDO" }
+  /** Ninguna de las personas del equipo es de la UNI. */
+  | { status: "SIN_UNI" }
   /** Correos que no corresponden a una persona inscrita por su cuenta y disponible. */
   | { status: "NO_DISPONIBLES"; emails: string[] };
 
@@ -389,6 +394,7 @@ export async function createAgreedProposal(
       else unavailable.push(email);
     }
     if (unavailable.length) return { status: "NO_DISPONIBLES", emails: unavailable };
+    if (!(await includesUniMember(tx, [link.userId, ...mates]))) return { status: "SIN_UNI" };
 
     const proposal = await insertProposal(
       tx,

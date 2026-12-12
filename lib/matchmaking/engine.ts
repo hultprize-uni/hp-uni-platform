@@ -5,6 +5,8 @@ import { MAX_TEAM_SIZE, MIN_TEAM_SIZE, type Individual } from "./team-formation.
 export type Candidate = {
   userId: string;
   registeredAt: string;
+  /** Pertenece a la UNI. Todo grupo sugerido necesita al menos una persona así. */
+  isUni: boolean;
   skill: string;
   interests: string[];
   availability: string[];
@@ -28,9 +30,18 @@ const INTEREST_WEIGHT = 25;
 
 /** Solo entran quienes pidieron equipo y respondieron las tres preguntas. */
 export function toCandidates(people: Individual[]): Candidate[] {
-  return people.flatMap(({ userId, registeredAt, profile }) =>
+  return people.flatMap(({ userId, registeredAt, isUni, profile }) =>
     profile?.lookingForTeam && profile.skill && profile.interests.length && profile.availability.length
-      ? [{ userId, registeredAt, skill: profile.skill, interests: profile.interests, availability: profile.availability }]
+      ? [
+          {
+            userId,
+            registeredAt,
+            isUni,
+            skill: profile.skill,
+            interests: profile.interests,
+            availability: profile.availability,
+          },
+        ]
       : [],
   );
 }
@@ -75,6 +86,8 @@ function fit(members: Candidate[], excluded: ReadonlySet<string>): GroupFit | nu
   );
   return blocked ? null : scoreGroup(members);
 }
+
+const hasUni = (group: Candidate[]) => group.some((member) => member.isUni);
 
 const byWaitingTime = (a: Candidate, b: Candidate) =>
   a.registeredAt.localeCompare(b.registeredAt) || a.userId.localeCompare(b.userId);
@@ -123,9 +136,12 @@ export function suggestGroups(candidates: Candidate[], excluded: ReadonlySet<str
     best?.push(candidate);
   }
 
-  swapWhileBetter(groups, excluded);
+  // Un equipo sin nadie de la UNI no se puede formar: se intenta corregir y, si no se puede, se descarta.
+  ensureUniMembers(groups, excluded);
+  const valid = groups.filter(hasUni);
+  swapWhileBetter(valid, excluded);
 
-  return groups
+  return valid
     .map((group) => {
       const members = [...group].sort(byWaitingTime);
       return { ...(scoreGroup(members) as GroupFit), memberIds: members.map((member) => member.userId) };
@@ -133,7 +149,35 @@ export function suggestGroups(candidates: Candidate[], excluded: ReadonlySet<str
     .sort((a, b) => b.score - a.score);
 }
 
-// Intercambia personas entre grupos mientras suba el puntaje total. Termina porque cada cambio lo aumenta.
+// Para cada grupo sin personas de la UNI, intercambia a alguien por una persona UNI de otro grupo que tenga más de
+// una, siempre que ambos grupos sigan teniendo horario en común. Elige el intercambio de mayor puntaje total.
+function ensureUniMembers(groups: Candidate[][], excluded: ReadonlySet<string>) {
+  for (let target = 0; target < groups.length; target++) {
+    if (hasUni(groups[target])) continue;
+    let best: { donor: number; outgoing: number; incoming: number; total: number } | null = null;
+    groups.forEach((donor, donorIndex) => {
+      if (donorIndex === target || donor.filter((member) => member.isUni).length < 2) return;
+      donor.forEach((uni, incoming) => {
+        if (!uni.isUni) return;
+        groups[target].forEach((_, outgoing) => {
+          const receiving = fit(groups[target].with(outgoing, uni), excluded);
+          const giving = fit(donor.with(incoming, groups[target][outgoing]), excluded);
+          if (receiving && giving && receiving.score + giving.score > (best?.total ?? -1)) {
+            best = { donor: donorIndex, outgoing, incoming, total: receiving.score + giving.score };
+          }
+        });
+      });
+    });
+    if (!best) continue;
+    const { donor, outgoing, incoming } = best as { donor: number; outgoing: number; incoming: number };
+    const received = groups[donor][incoming];
+    groups[donor] = groups[donor].with(incoming, groups[target][outgoing]);
+    groups[target] = groups[target].with(outgoing, received);
+  }
+}
+
+// Intercambia personas entre grupos mientras suba el puntaje total. Termina porque cada cambio lo aumenta. Ningún
+// intercambio deja a un grupo sin personas de la UNI.
 function swapWhileBetter(groups: Candidate[][], excluded: ReadonlySet<string>) {
   let improved = true;
   while (improved) {
@@ -146,7 +190,7 @@ function swapWhileBetter(groups: Candidate[][], excluded: ReadonlySet<string>) {
             const right = groups[j].with(b, groups[i][a]);
             const newLeft = fit(left, excluded);
             const newRight = fit(right, excluded);
-            if (!newLeft || !newRight) continue;
+            if (!newLeft || !newRight || !hasUni(left) || !hasUni(right)) continue;
             const before = (scoreGroup(groups[i])?.score ?? 0) + (scoreGroup(groups[j])?.score ?? 0);
             if (newLeft.score + newRight.score > before) {
               groups[i] = left;
