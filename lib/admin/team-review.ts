@@ -10,6 +10,24 @@ export const TEAM_STATUS_LABELS: Record<TeamStatusValue, string> = {
   RECHAZADA: "Rechazada",
 };
 
+/** Tipo de inscripción para separar los equipos de las personas que se inscribieron solas. */
+export const TEAM_KINDS = ["equipos", "individuales"] as const;
+export type TeamKind = (typeof TEAM_KINDS)[number];
+
+export function parseTeamKind(value: unknown): TeamKind | null {
+  return typeof value === "string" && (TEAM_KINDS as readonly string[]).includes(value) ? (value as TeamKind) : null;
+}
+
+/** Un equipo se admite con al menos 2 integrantes; una persona inscrita sola primero debe formar equipo. */
+export const MIN_ADMISSION_MEMBERS = 2;
+
+export function canAdmit(memberCount: number): boolean {
+  return memberCount >= MIN_ADMISSION_MEMBERS;
+}
+
+export const NEEDS_TEAM_MESSAGE =
+  "Una inscripción individual no se puede admitir sola: un equipo necesita al menos 2 integrantes. Fórmalo desde Formar equipos.";
+
 export function parseTeamStatus(value: unknown): TeamStatusValue | null {
   return typeof value === "string" && (TEAM_STATUSES as readonly string[]).includes(value)
     ? (value as TeamStatusValue)

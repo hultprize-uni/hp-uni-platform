@@ -7,7 +7,7 @@ import { BUTTON } from "./ui";
 import styles from "./outcome-dialog.module.css";
 
 export type Outcome = {
-  intent: "accept" | "reject" | "resend";
+  intent: "accept" | "reject" | "resend" | "restore";
   state: "sending" | "success" | "error";
   teamName: string;
   recipients: string[];
@@ -60,6 +60,11 @@ function copyFor({ intent, state, teamName, message }: Outcome): { title: string
       ? { title: "Rechazando la postulación…", body: "Tarda solo un momento." }
       : { title: "Postulación rechazada", body: `${teamName} no participará. Puedes volver a admitirlo desde el filtro Rechazados.` };
   }
+  if (intent === "restore") {
+    return state === "sending"
+      ? { title: "Devolviendo a pendientes…", body: "Tarda solo un momento." }
+      : { title: "Devuelta a pendientes", body: `${teamName} volvió a la lista. Ya puede formar equipo desde Formar equipos.` };
+  }
   if (state === "sending")
     return { title: "Enviando credenciales…", body: "Estamos creando las contraseñas y enviando los correos. No cierres esta pestaña." };
   return intent === "resend"
@@ -71,7 +76,7 @@ function OutcomeContent({ outcome, titleId, onDismiss }: { outcome: Outcome; tit
   const { intent, state, recipients, onRetry, detailHref } = outcome;
   const { title, body } = copyFor(outcome);
   const sent = state === "success";
-  const mail = intent !== "reject";
+  const mail = intent === "accept" || intent === "resend";
   const band = state === "error" ? styles.bandError : mail ? styles.bandBrand : styles.bandNeutral;
 
   return (
@@ -86,7 +91,7 @@ function OutcomeContent({ outcome, titleId, onDismiss }: { outcome: Outcome; tit
           {state === "error" ? (
             <CircleAlert className="size-8 text-(--hp-danger)" />
           ) : !mail ? (
-            <Ban className="size-8 text-white/80" />
+            intent === "restore" ? <RotateCcw className="size-8 text-white/80" /> : <Ban className="size-8 text-white/80" />
           ) : sent ? (
             <svg viewBox="0 0 32 32" className="size-9 text-(--hp-success)" fill="none">
               <path className={styles.check} d="M7 17l6 6 12-13" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />

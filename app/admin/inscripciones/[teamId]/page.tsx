@@ -62,6 +62,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ tea
           teamId={team.id}
           teamName={team.name}
           status={team.status}
+          memberCount={team.members.length}
           recipients={team.members.map((member) => member.email)}
           showResend
         />

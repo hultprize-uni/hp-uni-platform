@@ -3,6 +3,7 @@
 // cuentas en Auth y luego Team + Users en una sola escritura de Prisma, con compensación si algo falla.
 import type { TeamRegistrationFormValues } from "../validations/team-schema.ts";
 import { storedProfile, type StoredMatchProfile } from "../matchmaking/profile.ts";
+import { INDIVIDUAL_TEAM_PREFIX } from "./individual-team.ts";
 
 export type RegistrationMember = { name: string; email: string; universityCode?: string; phone: string };
 
@@ -36,7 +37,7 @@ export type TeamRegistrationResult =
 export function teamNameFor(data: TeamRegistrationFormValues): string {
   return data.registrationType === "TEAM" && data.teamName
     ? data.teamName.trim()
-    : `Postulación individual de ${data.members[0].fullName.trim()}`;
+    : `${INDIVIDUAL_TEAM_PREFIX}${data.members[0].fullName.trim()}`;
 }
 
 // La descripción del proyecto solo se guarda en inscripciones de equipo y cuando no está vacía.

@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "../prisma.ts";
-import { searchTerms, type TeamStatusValue } from "../admin/team-review.ts";
+import { searchTerms, type TeamKind, type TeamStatusValue } from "../admin/team-review.ts";
+import { INDIVIDUAL_TEAM_PREFIX } from "../registration/individual-team.ts";
 import { memberOrder, memberSelect, TEAM_PAGE_SIZE, type TeamPage } from "./admin-teams.ts";
 
 // Listado paginado de postulaciones con búsqueda por palabras clave (NEC-05).
@@ -28,12 +29,20 @@ function searchFilter(search: string | undefined) {
   };
 }
 
+/** Una inscripción individual se reconoce por el prefijo del nombre con el que se guarda. */
+function kindFilter(kind: TeamKind | null | undefined) {
+  if (kind === "individuales") return { name: { startsWith: INDIVIDUAL_TEAM_PREFIX } };
+  if (kind === "equipos") return { NOT: { name: { startsWith: INDIVIDUAL_TEAM_PREFIX } } };
+  return {};
+}
+
 export async function listTeamsForReview(
-  options: { search?: string; status?: TeamStatusValue | null; page?: number } = {},
+  options: { search?: string; status?: TeamStatusValue | null; kind?: TeamKind | null; page?: number } = {},
 ): Promise<TeamPage> {
   const page = Math.max(Math.trunc(options.page ?? 1) || 1, 1);
   const where = {
     ...(options.status ? { status: options.status } : {}),
+    ...kindFilter(options.kind),
     ...searchFilter(options.search),
   };
   const [rows, total] = await Promise.all([
@@ -67,9 +76,15 @@ export async function listTeamsForReview(
 }
 
 /** Todas las postulaciones que cumplen los filtros activos, para la exportación a CSV. */
-export async function listTeamsForExport(options: { search?: string; status?: TeamStatusValue | null } = {}) {
+export async function listTeamsForExport(
+  options: { search?: string; status?: TeamStatusValue | null; kind?: TeamKind | null } = {},
+) {
   return prisma.team.findMany({
-    where: { ...(options.status ? { status: options.status } : {}), ...searchFilter(options.search) },
+    where: {
+      ...(options.status ? { status: options.status } : {}),
+      ...kindFilter(options.kind),
+      ...searchFilter(options.search),
+    },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: { name: true, status: true, createdAt: true, members: { orderBy: memberOrder, select: memberSelect } },
   });

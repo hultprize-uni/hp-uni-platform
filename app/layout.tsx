@@ -48,7 +48,9 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es" className={`dark ${spaceGrotesk.variable} scroll-smooth scroll-pt-20`}>
+    // data-scroll-behavior: Next.js desactiva el desplazamiento suave solo durante el cambio de página. Sin él, al
+    // navegar desde una página desplazada la nueva se abre en esa misma posición y no al inicio.
+    <html lang="es" data-scroll-behavior="smooth" className={`dark ${spaceGrotesk.variable} scroll-smooth scroll-pt-20`}>
       <body className="antialiased">
         <VisitTracker />
         {children}

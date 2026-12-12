@@ -35,6 +35,7 @@ export function TeamCard({ team }: { team: TeamRowView }) {
           teamId={team.id}
           teamName={team.name}
           status={team.status}
+          memberCount={team.members.length}
           recipients={team.members.map((member) => member.email)}
         />
       </div>

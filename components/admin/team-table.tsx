@@ -62,6 +62,7 @@ export function TeamTable({ teams }: { teams: TeamRowView[] }) {
                   teamId={team.id}
                   teamName={team.name}
                   status={team.status}
+                  memberCount={team.members.length}
                   recipients={team.members.map((member) => member.email)}
                 />
               </td>
