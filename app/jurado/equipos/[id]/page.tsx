@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth/session";
 import { assignedTeams } from "@/lib/jurado/mock-data";
 
 export const metadata: Metadata = {
-  title: "Evaluacion de equipo",
+  title: "Evaluación de equipo",
 };
 
 export default async function TeamEvaluationPage({
@@ -15,9 +15,12 @@ export default async function TeamEvaluationPage({
 }) {
   await requireRole("JURADO");
   const { id } = await params;
-  const team = assignedTeams.find((assignedTeam) => assignedTeam.id === id);
+  const index = assignedTeams.findIndex((assignedTeam) => assignedTeam.id === id);
 
-  if (!team) notFound();
+  if (index === -1) notFound();
 
-  return <TeamEvaluationWorkspace key={team.id} team={team} />;
+  const team = assignedTeams[index];
+  const nextTeamId = assignedTeams[index + 1]?.id ?? null;
+
+  return <TeamEvaluationWorkspace key={team.id} team={team} teams={assignedTeams} nextTeamId={nextTeamId} />;
 }
