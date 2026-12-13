@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
-import { ArrowRight, CalendarDays } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import styles from './not-found.module.css'
 
 // Posiciones fijas (no aleatorias) para que el servidor y el cliente rendericen lo mismo.
@@ -65,7 +65,7 @@ export function NotFoundScene() {
 
       <div className={styles.content}>
         <Link href="/" aria-label="Hult Prize at UNI, ir al inicio">
-          <Image src="/logos/ef-hult-uni-degradado.png" alt="" width={381} height={258} priority className="h-20 w-auto object-contain" />
+          <Image src="/logos/ef-hult-uni-degradado.png" alt="Hult Prize at UNI" width={381} height={258} unoptimized className="h-20 w-auto object-contain" />
         </Link>
 
         <h1 className="sr-only">Error 404: página no encontrada</h1>
@@ -83,18 +83,12 @@ export function NotFoundScene() {
           <p className="mt-3 text-pretty text-base leading-relaxed text-white/70 sm:text-lg">
             La página que buscas no existe o cambió de lugar. Las buenas ideas igual encuentran su rumbo: volvamos al inicio.
           </p>
-          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+          <div className="mt-8 flex justify-center">
             <Link
               href="/"
               className={`${styles.cta} inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand-pink px-7 py-3 font-semibold text-brand-ink transition-transform hover:scale-[1.03] hover:bg-brand-pink-2 active:scale-[0.98]`}
             >
               Volver al inicio <ArrowRight aria-hidden="true" className="size-5" />
-            </Link>
-            <Link
-              href="/cronograma"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-white/25 px-7 py-3 font-semibold text-white transition-colors hover:border-brand-cyan hover:text-brand-cyan"
-            >
-              <CalendarDays aria-hidden="true" className="size-5" /> Ver cronograma
             </Link>
           </div>
         </div>
