@@ -15,6 +15,7 @@ export const NAV_LINKS = [
   { label: 'Inicio', href: '/#inicio' },
   { label: 'Sobre Hult Prize', href: '/#about' },
   { label: 'Cronograma', href: '/cronograma' },
+  { label: 'Sponsors', href: '/sponsors' },
   { label: 'Nuestro equipo', href: '/#equipo' },
   { label: 'FAQ', href: '/#faq' },
 ] as const

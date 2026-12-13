@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import {
   FileText,
   Video,
@@ -12,7 +13,8 @@ import {
   RefreshCw,
   FileCheck,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { pillClass } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,12 +30,17 @@ interface DeliverableCardProps {
     payload: { file?: File; videoUrl?: string }
   ) => Promise<{ success: boolean; message: string }>;
   isUploading: boolean;
+  /** Posición del entregable (1, 2, 3) y foto decorativa de la cabecera. */
+  position?: number;
+  image?: string;
 }
 
 export function DeliverableCard({
   deliverable,
   onUpload,
   isUploading,
+  position,
+  image,
 }: DeliverableCardProps) {
   const isVideo = deliverable.accepts.includes("LINK");
   const isUploaded = deliverable.status === "SUBIDO" || deliverable.status === "RECIBIDO";
@@ -138,35 +145,47 @@ export function DeliverableCard({
   };
 
   return (
-    <Card className="flex flex-col justify-between border-border/80 shadow-sm transition-all hover:shadow-md">
-      <CardHeader>
-        <div className="flex flex-col-reverse items-start gap-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              {isVideo ? <Video className="size-5" /> : <FileText className="size-5" />}
-            </div>
-            <div className="min-w-0">
-              <CardTitle className="text-lg font-semibold">{deliverable.title}</CardTitle>
-              <CardDescription className="text-xs">
-                Acepta:{" "}
-                <span className="font-medium text-foreground">
-                  {deliverable.accepts.join(", ")}
-                </span>
-                {!isVideo && " (máx. 10 MB)"}
-              </CardDescription>
-            </div>
-          </div>
-
+    <Card className="group/card flex flex-col gap-0 overflow-hidden rounded border border-white/10 bg-(--hp-panel) py-0 shadow-none ring-0 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-white/25 motion-reduce:transition-none">
+      <div className="relative h-36 overflow-hidden bg-brand-navy/40">
+        {image && (
+          <Image
+            src={image}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 24rem, (min-width: 768px) 50vw, 100vw"
+            className="object-cover opacity-80 transition-transform duration-500 group-hover/card:scale-105 motion-reduce:transition-none"
+          />
+        )}
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-(--hp-panel) via-(--hp-panel)/30 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 px-5 pb-3">
+          <span className="text-xs font-medium text-brand-pink-3">
+            {position ? `Entregable ${position}` : "Entregable"}
+          </span>
           <StatusBadge status={deliverable.status} />
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="space-y-4">
+      <div className="px-5 pt-4">
+        <div className="flex items-start gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded bg-white/[0.06] text-brand-pink-3">
+            {isVideo ? <Video className="size-[1.15rem]" /> : <FileText className="size-[1.15rem]" />}
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-lg font-semibold leading-snug">{deliverable.title}</h3>
+            <p className="mt-1 text-xs text-white/60">
+              Acepta: <span className="font-medium text-white/85">{deliverable.accepts.join(", ")}</span>
+              {!isVideo && " (máx. 10 MB)"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <CardContent className="space-y-4 px-5 pb-5 pt-4">
         {deliverable.grade !== null && (
-          <p className="flex items-baseline justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3.5 py-2.5 text-sm">
-            <span className="text-muted-foreground">Nota de la directiva</span>
-            <span className="font-semibold tabular-nums text-foreground">
-              {deliverable.grade.toLocaleString("es-PE")} <span className="font-normal text-muted-foreground">/ 20</span>
+          <p className="flex items-baseline justify-between gap-3 rounded border border-white/10 bg-black/25 px-4 py-3 text-sm">
+            <span className="text-white/65">Nota de la directiva</span>
+            <span className="text-xl font-semibold tabular-nums">
+              {deliverable.grade.toLocaleString("es-PE")} <span className="text-sm font-normal text-white/55">/ 20</span>
             </span>
           </p>
         )}
@@ -349,26 +368,26 @@ export function DeliverableCard({
 function StatusBadge({ status }: { status: DeliverableView["status"] }) {
   if (status === "RECIBIDO") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+      <span className={pillClass("success")}>
         <CheckCircle2 className="size-3" />
-        <span>Recibido</span>
+        Recibido
       </span>
     );
   }
 
   if (status === "SUBIDO") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-300">
+      <span className={pillClass("info")}>
         <Clock className="size-3" />
-        <span>Subido</span>
+        Subido
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+    <span className={pillClass("warning")}>
       <AlertCircle className="size-3" />
-      <span>Pendiente</span>
+      Pendiente
     </span>
   );
 }
