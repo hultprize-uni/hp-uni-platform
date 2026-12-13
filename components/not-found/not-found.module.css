@@ -1,0 +1,155 @@
+.scene {
+  --mx: 50%;
+  --my: 40%;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  overflow: hidden;
+  background: var(--color-brand-ink);
+  color: #fff;
+}
+
+/* Cuadricula que solo se revela cerca del cursor. */
+.grid {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background-image:
+    linear-gradient(#ffffff14 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff14 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(360px circle at var(--mx) var(--my), #000, transparent 70%);
+  opacity: 0.9;
+}
+
+.spot {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(520px circle at var(--mx) var(--my), #ea489926, transparent 65%);
+}
+
+.orb {
+  position: absolute;
+  z-index: -2;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.orbPink { width: 34rem; height: 34rem; left: -10rem; top: -8rem; background: var(--color-brand-pink); animation: drift 18s ease-in-out infinite alternate; }
+.orbCyan { width: 30rem; height: 30rem; right: -9rem; bottom: -10rem; background: var(--color-brand-cyan); opacity: 0.4; animation: drift 22s ease-in-out infinite alternate-reverse; }
+@keyframes drift { to { transform: translate3d(7rem, 5rem, 0) scale(1.15); } }
+
+.star {
+  position: absolute;
+  z-index: -1;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0;
+  animation: twinkle var(--d) ease-in-out var(--delay) infinite;
+}
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: translateY(0) scale(0.6); } 50% { opacity: 0.9; transform: translateY(-14px) scale(1); } }
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1.25rem 3rem;
+  text-align: center;
+}
+
+/* El numero 404 con el 0 convertido en un planeta con una idea en orbita. */
+.digits {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.25rem, 2vw, 1.25rem);
+  transform: translate3d(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 10px), 0);
+  transition: transform 0.25s ease-out;
+}
+.digit {
+  font-size: clamp(7rem, 26vw, 17rem);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  background: linear-gradient(135deg, var(--color-brand-pink) 10%, #ffd1e6 45%, var(--color-brand-cyan) 95%);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both, shimmer 7s ease-in-out 1s infinite;
+  user-select: none;
+}
+.digit:last-child { animation-delay: 0.16s, 1s; }
+@keyframes rise { from { opacity: 0; transform: translateY(70px) rotate(4deg); filter: blur(10px); } }
+@keyframes shimmer { 50% { background-position: 100% 100%; } }
+
+.planet {
+  position: relative;
+  width: clamp(6.5rem, 22vw, 14rem);
+  aspect-ratio: 1;
+  animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+}
+.planetCore {
+  position: absolute;
+  inset: 12%;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 32% 28%, #ffffff55, transparent 38%),
+    radial-gradient(circle at 70% 75%, var(--color-brand-cyan), transparent 60%),
+    linear-gradient(135deg, var(--color-brand-pink), #5b1b45);
+  box-shadow: 0 0 60px #ea489966, inset -14px -14px 30px #00000066;
+  animation: bob 5s ease-in-out infinite;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px dashed #ffffff55;
+  animation: spin 14s linear infinite;
+}
+.ring::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -0.45rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-left: -0.45rem;
+  border-radius: 9999px;
+  background: var(--color-brand-yellow, #ffd23f);
+  box-shadow: 0 0 18px 4px #ffd23fcc;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bob { 50% { transform: translateY(-8px) scale(1.03); } }
+
+.copy > * { animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.copy > *:nth-child(1) { animation-delay: 0.45s; }
+.copy > *:nth-child(2) { animation-delay: 0.55s; }
+.copy > *:nth-child(3) { animation-delay: 0.65s; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } }
+
+.cta {
+  position: relative;
+  overflow: hidden;
+}
+.cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, #ffffff66 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+.cta:hover::after, .cta:focus-visible::after { transform: translateX(120%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb, .star, .ring, .planetCore, .digit, .planet, .copy > *, .digits { animation: none !important; transition: none !important; }
+  .star { opacity: 0.5; }
+  .cta::after { display: none; }
+}
