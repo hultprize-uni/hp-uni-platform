@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatProgramDate } from '@/lib/competition-program'
 
 type AgendaSession = {
@@ -23,12 +23,77 @@ type AgendaBlock = {
   sessions: AgendaSession[]
 }
 
-export function BootcampAgenda({ blocks }: { blocks: AgendaBlock[] }) {
-  const [selected, setSelected] = useState(blocks[0]?.sessions[0]?.id)
-  const block = blocks.find(item => item.sessions.some(session => session.id === selected)) ?? blocks[0]
-  const session = block?.sessions.find(item => item.id === selected) ?? block?.sessions[0]
+/** Progreso del recorrido (0 a 1) de la linea vertical segun el punto medio de la ventana. */
+function railProgress(top: number, height: number, viewportHeight: number) {
+  if (height <= 0) return 0
+  return Math.min(1, Math.max(0, (viewportHeight * 0.55 - top) / height))
+}
 
-  if (!block || !session) {
+export function BootcampAgenda({ blocks }: { blocks: AgendaBlock[] }) {
+  const listRef = useRef<HTMLOListElement>(null)
+  const [activeId, setActiveId] = useState<string | undefined>(blocks[0]?.sessions[0]?.id)
+
+  const items = blocks.flatMap(block => block.sessions.map(session => ({ block, session })))
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (reduce) {
+      list.style.setProperty('--rail', '1')
+      return
+    }
+
+    // La clase "ready" activa el estado oculto solo cuando el script corre, para no ocultar contenido sin JS.
+    list.dataset.ready = 'true'
+
+    const cards = Array.from(list.querySelectorAll<HTMLElement>('[data-card]'))
+    const observer = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute('data-in', 'true')
+            observer.unobserve(entry.target)
+          }
+        }
+      },
+      // El borde superior de la tarjeta cruza el 80% de la altura de la ventana.
+      { rootMargin: '0px 0px -20% 0px', threshold: 0 },
+    )
+    cards.forEach(card => observer.observe(card))
+
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const rect = list.getBoundingClientRect()
+      list.style.setProperty('--rail', String(railProgress(rect.top, rect.height, window.innerHeight)))
+
+      const middle = window.innerHeight * 0.55
+      let best: { id: string; distance: number } | null = null
+      for (const card of cards) {
+        const box = card.getBoundingClientRect()
+        const distance = Math.abs(box.top + box.height / 2 - middle)
+        if (!best || distance < best.distance) best = { id: card.dataset.id ?? '', distance }
+      }
+      if (best) setActiveId(best.id)
+    }
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  if (items.length === 0) {
     return (
       <section id="agenda" className="mt-12 scroll-mt-24 sm:mt-16">
         <h2 className="text-3xl font-semibold tracking-tight text-white">Agenda del Bootcamp</h2>
@@ -40,52 +105,55 @@ export function BootcampAgenda({ blocks }: { blocks: AgendaBlock[] }) {
   return (
     <section id="agenda" aria-labelledby="webinars-heading" className="mt-12 scroll-mt-24 sm:mt-16">
       <h2 id="webinars-heading" className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Agenda del Bootcamp</h2>
-      <p className="mt-2 text-sm leading-relaxed text-white/75 sm:text-base">Elige una fecha para ver el tema y los ponentes del webinar.</p>
-      <div className="mt-6 overflow-x-auto px-1 pb-4" role="group" aria-label="Fechas de los webinars">
-        <div className="flex min-w-max gap-4 sm:gap-5">
-          {blocks.map(item => (
-            <div key={item.id} className="border-t border-brand-pink/55 pt-3" style={{ flexGrow: item.sessions.length }}>
-              <h3 className="mb-2 text-sm font-semibold text-white">{item.title}</h3>
-              <div className="flex gap-2">
-                {item.sessions.map(date => (
-                  <button
-                    key={date.id}
-                    type="button"
-                    aria-pressed={session.id === date.id}
-                    aria-controls="bootcamp-session"
-                    onClick={() => setSelected(date.id)}
-                    className="flex min-h-16 min-w-19 flex-1 flex-col items-start justify-center gap-1 border border-white/20 bg-white/5 px-3 py-2 text-left text-white transition-colors hover:border-brand-cyan/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan aria-pressed:border-brand-cyan aria-pressed:bg-brand-cyan/15 motion-reduce:transition-none"
-                  >
-                    <time dateTime={date.date} className="whitespace-nowrap text-sm font-semibold sm:text-base">{formatProgramDate(date.date)}</time>
-                    <span className="whitespace-nowrap text-xs text-white/75">{date.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      <p className="mt-2 text-sm leading-relaxed text-white/75 sm:text-base">Tres módulos para pasar del problema al pitch, sesión por sesión.</p>
 
-      <div id="bootcamp-session" className="mt-2 grid border-y border-white/15 bg-linear-to-br from-[#261723] via-[#191919] to-[#17232a] md:grid-cols-2">
-        <div aria-live="polite" aria-atomic="true" className="min-w-0 p-5 sm:p-8 lg:p-10">
-          <p className="text-sm font-semibold text-brand-cyan">
-            <time dateTime={session.date}>{formatProgramDate(session.date)}</time> · {session.label}
-          </p>
-          <h3 className="mt-2 text-pretty text-2xl font-semibold tracking-tight text-white sm:text-3xl">{session.title}</h3>
-          {session.description && <p className="mt-3 max-w-prose whitespace-pre-line leading-relaxed text-white/80">{session.description}</p>}
-          <dl className="mt-6 border-l-2 border-brand-pink pl-4">
-            <dt className="text-sm font-semibold text-white">Ponentes</dt>
-            <dd className="mt-1 whitespace-pre-line wrap-break-word text-white/80">{session.speakers || 'Por confirmar'}</dd>
-          </dl>
-        </div>
-        <figure className="relative isolate flex min-h-60 flex-col justify-end overflow-hidden p-5 sm:p-8">
-          <Image src={block.image} alt={block.alt} fill sizes="(max-width: 767px) 100vw, 50vw" className="-z-20 object-cover" />
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-black via-black/50 to-transparent" />
-          <p className="text-lg font-semibold text-white">{block.title}</p>
-          <p className="mb-2 mt-1 text-sm text-white/85">{block.description}</p>
-          <figcaption>{block.credit}</figcaption>
-        </figure>
-      </div>
+      <ol ref={listRef} className="bootcamp-timeline relative mt-10" style={{ '--rail': 0 } as CSSProperties}>
+        <span aria-hidden="true" className="bootcamp-rail absolute bottom-0 top-0 left-[0.9rem] w-0.5 bg-white/15 md:left-1/2 md:-translate-x-1/2" />
+        <span aria-hidden="true" className="bootcamp-rail-fill absolute bottom-0 top-0 left-[0.9rem] w-0.5 md:left-1/2 md:-translate-x-1/2" />
+
+        {items.map(({ block, session }, index) => {
+          const isOdd = index % 2 === 0
+          const active = session.id === activeId
+
+          return (
+            <li key={session.id} className="relative pb-10 pl-11 last:pb-0 md:grid md:grid-cols-2 md:gap-x-16 md:pl-0">
+              <span
+                aria-hidden="true"
+                data-active={active || undefined}
+                className="bootcamp-node absolute left-[0.9rem] top-7 size-3.5 -translate-x-1/2 rounded-full border-2 border-brand-ink bg-white/35 md:left-1/2"
+              />
+              <article
+                data-card
+                data-id={session.id}
+                data-side={isOdd ? 'left' : 'right'}
+                className={`bootcamp-card min-w-0 border border-white/12 bg-linear-to-br from-[#261723] via-[#191919] to-[#17232a] ${isOdd ? 'md:col-start-1' : 'md:col-start-2'}`}
+              >
+                <figure className="bootcamp-photo relative isolate flex min-h-40 flex-col justify-end overflow-hidden p-4">
+                  <Image src={block.image} alt={block.alt} fill sizes="(max-width: 767px) 100vw, 40vw" className="-z-20 object-cover" />
+                  <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-black via-black/40 to-transparent" />
+                  <p className="text-sm font-semibold text-brand-cyan">{block.title}</p>
+                  <figcaption className="mt-1">{block.credit}</figcaption>
+                </figure>
+                <div className="p-5 sm:p-6">
+                  <p className="bootcamp-step text-sm font-semibold text-brand-cyan" style={{ '--i': 0 } as CSSProperties}>
+                    <time dateTime={session.date}>{formatProgramDate(session.date)}</time> · {session.label}
+                  </p>
+                  <h3 className="bootcamp-step mt-2 text-pretty text-xl font-semibold tracking-tight text-white sm:text-2xl" style={{ '--i': 1 } as CSSProperties}>
+                    {session.title}
+                  </h3>
+                  {session.description && (
+                    <p className="bootcamp-step mt-3 whitespace-pre-line leading-relaxed text-white/80" style={{ '--i': 2 } as CSSProperties}>{session.description}</p>
+                  )}
+                  <dl className="bootcamp-step mt-5 border-l-2 border-brand-pink pl-4" style={{ '--i': 3 } as CSSProperties}>
+                    <dt className="text-sm font-semibold text-white">Ponentes</dt>
+                    <dd className="mt-1 whitespace-pre-line wrap-break-word text-white/80">{session.speakers || 'Por confirmar'}</dd>
+                  </dl>
+                </div>
+              </article>
+            </li>
+          )
+        })}
+      </ol>
     </section>
   )
 }
