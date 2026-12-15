@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/cleanup-deliverables",
       "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/resolve-proposals",
+      "schedule": "0 13 * * *"
     }
   ]
 }

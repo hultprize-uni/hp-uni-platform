@@ -92,13 +92,16 @@ export async function registerTeamAction(
         message:
           data.registrationType === "TEAM"
             ? `¡El equipo "${result.teamName}" se ha registrado exitosamente!`
-            : "¡Tu inscripción individual ha sido registrada con éxito!",
+            : data.matchProfile?.lookingForTeam
+              ? "¡Te inscribiste! Con tus respuestas buscaremos un equipo para ti."
+              : "¡Tu inscripción individual ha sido registrada con éxito!",
         data: { teamId: result.teamId, teamName: result.teamName },
       };
     }
 
     const messages = {
       DUPLICATE: "Uno de los correos ya se encuentra registrado.",
+      DUPLICATE_CODE: "Uno de los códigos UNI ya se encuentra registrado. Si crees que es un error, escríbenos.",
       UNAVAILABLE: "El servicio no está disponible en este momento. Inténtalo más tarde.",
       ROLLED_BACK: "No se completó la inscripción y no se guardó ningún dato. Inténtalo nuevamente.",
       RECONCILIATION_REQUIRED:
@@ -111,7 +114,7 @@ export async function registerTeamAction(
         timestamp: new Date().toISOString(),
       });
     }
-    // Mensaje genérico: no se indica qué correo existe (evita enumeración de cuentas).
+    // Mensaje genérico: no se indica qué correo o código existe (evita enumeración de cuentas).
     return { success: false, message: messages[result.code] };
   } catch (error) {
     // Configuración faltante (p. ej. SUPABASE_SERVICE_ROLE_KEY): no se creó nada.

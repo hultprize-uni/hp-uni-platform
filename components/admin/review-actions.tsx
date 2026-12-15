@@ -3,20 +3,23 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Eye, Loader2, Mail, RotateCcw, X } from "lucide-react";
-import type { TeamStatusValue } from "@/lib/admin/team-review";
+import { Check, Eye, Loader2, Mail, RotateCcw, UsersRound, X } from "lucide-react";
+import { canAdmit, type TeamStatusValue } from "@/lib/admin/team-review";
 import { acceptTeamAction, resendCredentialsAction } from "@/lib/actions/admin/teams";
-import { rejectTeamAction } from "@/lib/actions/admin/team-reject";
+import { rejectTeamAction, restoreTeamAction } from "@/lib/actions/admin/team-reject";
 import { DecisionDialog } from "./decision-dialog";
+import { useShowOutcome } from "./outcome-dialog";
 import { BUTTON } from "./ui";
 
-type Intent = "accept" | "reject" | "resend";
+type Intent = "accept" | "reject" | "resend" | "restore";
 type Result = { success: boolean; message: string };
 
 type Props = {
   teamId: string;
   teamName: string;
   status: TeamStatusValue;
+  /** Con una sola persona no hay equipo que admitir: se ofrece formarlo en lugar de admitir. */
+  memberCount?: number;
   /** Correos que recibirían las credenciales; se listan en la confirmación cuando se conocen. */
   recipients?: string[];
   /** Dentro de la lista solo se ofrece la decisión que corresponde al estado, junto al acceso al detalle. */
@@ -29,18 +32,18 @@ const ACTIONS: Record<Intent, (input: unknown) => Promise<Result>> = {
   accept: acceptTeamAction,
   reject: rejectTeamAction,
   resend: resendCredentialsAction,
+  restore: restoreTeamAction,
 };
 
-export function ReviewActions({ teamId, teamName, status, recipients = [], inRow = false, showResend = false }: Props) {
+export function ReviewActions({ teamId, teamName, status, memberCount = 2, recipients = [], inRow = false, showResend = false }: Props) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [intent, setIntent] = useState<Intent | null>(null);
   const [running, setRunning] = useState<Intent | null>(null);
   const [pending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<Result | null>(null);
+  const showOutcome = useShowOutcome();
 
   function ask(next: Intent) {
-    setFeedback(null);
     setIntent(next);
     dialog.current?.showModal();
   }
@@ -48,15 +51,23 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], inRow
   function confirm() {
     const chosen = intent;
     dialog.current?.close();
-    if (!chosen) return;
+    if (chosen) run(chosen);
+  }
+
+  function run(chosen: Intent) {
+    const outcome = { intent: chosen, teamName, recipients };
+    const failed = (message: string) => showOutcome({ ...outcome, state: "error", message, onRetry: () => run(chosen) });
     setRunning(chosen);
+    // Fuera de la transición para que el aviso de envío aparezca de inmediato.
+    showOutcome({ ...outcome, state: "sending" });
     startTransition(async () => {
       try {
         const result = await ACTIONS[chosen]({ teamId });
-        setFeedback(result);
-        if (result.success) router.refresh();
+        if (!result.success) return failed(result.message);
+        showOutcome({ ...outcome, state: "success", detailHref: inRow ? `/admin/inscripciones/${teamId}` : undefined });
+        router.refresh();
       } catch {
-        setFeedback({ success: false, message: "No pudimos conectar con el servicio. Inténtalo de nuevo." });
+        failed("No pudimos conectar con el servicio. Inténtalo de nuevo.");
       } finally {
         setRunning(null);
       }
@@ -66,9 +77,10 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], inRow
   const busy = (forIntent: Intent) => pending && running === forIntent;
   const spinner = <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />;
   const showReject = status === "PENDIENTE" || (!inRow && status === "ACEPTADA");
+  const admittable = canAdmit(memberCount);
 
   return (
-    <div className={`flex flex-col gap-2 ${inRow ? "items-end" : "items-start sm:items-end"}`}>
+    <div className={`flex flex-col ${inRow ? "items-end" : "items-start sm:items-end"}`}>
       <div className={`flex justify-end gap-2 ${inRow ? "[&>*]:px-3" : "flex-wrap"}`}>
         {showReject && (
           <button type="button" disabled={pending} onClick={() => ask("reject")} aria-label={`Rechazar a ${teamName}`} className={BUTTON.secondary}>
@@ -76,16 +88,28 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], inRow
             {busy("reject") ? spinner : <X aria-hidden="true" />}
           </button>
         )}
-        {status === "PENDIENTE" && (
+        {status === "PENDIENTE" && !admittable && (
+          <Link href="/admin/matchmaking" aria-label={`Formar equipo con ${teamName}`} className={BUTTON.primary}>
+            Formar equipo
+            <UsersRound aria-hidden="true" />
+          </Link>
+        )}
+        {status === "PENDIENTE" && admittable && (
           <button type="button" disabled={pending} aria-busy={busy("accept")} onClick={() => ask("accept")} aria-label={`Admitir a ${teamName}`} className={BUTTON.primary}>
             {busy("accept") ? "Enviando..." : "Admitir"}
             {busy("accept") ? spinner : <Check aria-hidden="true" />}
           </button>
         )}
-        {status === "RECHAZADA" && (
+        {status === "RECHAZADA" && admittable && (
           <button type="button" disabled={pending} aria-busy={busy("accept")} onClick={() => ask("accept")} className={inRow ? BUTTON.ghost : BUTTON.primary}>
             {busy("accept") ? "Enviando..." : "Volver a admitir"}
             {busy("accept") ? spinner : <RotateCcw aria-hidden="true" />}
+          </button>
+        )}
+        {status === "RECHAZADA" && !admittable && (
+          <button type="button" disabled={pending} aria-busy={busy("restore")} onClick={() => ask("restore")} className={inRow ? BUTTON.ghost : BUTTON.primary}>
+            {busy("restore") ? "Devolviendo..." : "Volver a pendientes"}
+            {busy("restore") ? spinner : <RotateCcw aria-hidden="true" />}
           </button>
         )}
         {inRow && status === "ACEPTADA" && (
@@ -102,29 +126,37 @@ export function ReviewActions({ teamId, teamName, status, recipients = [], inRow
         )}
       </div>
 
-      <p
-        role="status"
-        aria-live="polite"
-        className={feedback ? `max-w-xs text-sm ${inRow ? "text-right" : ""} ${feedback.success ? "text-(--hp-success)" : "text-[#ff9aa0]"}` : "sr-only"}
-      >
-        {feedback?.message}
-      </p>
-
       <DecisionDialog
         dialogRef={dialog}
         onClose={() => setIntent(null)}
         onConfirm={confirm}
         tone={intent === "reject" ? "danger" : "primary"}
+        icon={intent === "restore" ? RotateCcw : undefined}
         title={
           intent === "reject"
             ? `¿Rechazar a ${teamName}?`
-            : intent === "resend"
+            : intent === "restore"
+              ? `¿Devolver a pendientes a ${teamName}?`
+              : intent === "resend"
               ? `¿Reenviar las credenciales de ${teamName}?`
               : `¿Admitir a ${teamName}?`
         }
-        confirmLabel={intent === "reject" ? "Rechazar postulación" : intent === "resend" ? "Reenviar credenciales" : "Admitir y enviar correo"}
+        confirmLabel={
+          intent === "reject"
+            ? "Rechazar postulación"
+            : intent === "restore"
+              ? "Devolver a pendientes"
+              : intent === "resend"
+                ? "Reenviar credenciales"
+                : "Admitir y enviar correo"
+        }
       >
-        {intent === "reject" ? (
+        {intent === "restore" ? (
+          <p>
+            La persona volverá a la lista de pendientes y de Formar equipos, donde se puede juntar con otras. No se
+            envía ningún correo.
+          </p>
+        ) : intent === "reject" ? (
           <p>
             {status === "ACEPTADA"
               ? "El equipo dejará de participar en el concurso."

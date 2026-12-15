@@ -1,26 +1,28 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
+import { smtpSettings } from "./smtp-settings.ts";
 
-// Envío por Gmail con una contraseña de aplicación (no la contraseña de la cuenta).
-// Variables de entorno exclusivas del servidor: GMAIL_USER, GMAIL_APP_PASSWORD y, opcionalmente, MAIL_FROM_NAME.
+// Envío por SMTP. Variables de entorno exclusivas del servidor: SMTP_HOST, SMTP_USER, SMTP_PASSWORD y
+// MAIL_FROM_ADDRESS para el dominio propio, o GMAIL_USER y GMAIL_APP_PASSWORD (contraseña de aplicación, no la
+// de la cuenta). Opcional: MAIL_FROM_NAME. Las respuestas llegan a NEXT_PUBLIC_CONTACT_EMAIL.
 
-export type MailMessage = { to: string; subject: string; html: string; text: string };
+type InlineAttachment = { filename: string; cid: string; contentType: string; encoding: string; content: string };
+
+export type MailMessage = { to: string; subject: string; html: string; text: string; attachments?: InlineAttachment[] };
 
 export function isMailConfigured(): boolean {
-  return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+  return smtpSettings(process.env) !== null;
 }
 
 let transporter: Transporter | null = null;
 
-function getTransporter(): Transporter {
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
-  if (!user || !pass) throw new Error("Falta configuración de correo (GMAIL_USER y GMAIL_APP_PASSWORD).");
-  transporter ??= nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
-  return transporter;
-}
-
 export async function sendMail(message: MailMessage): Promise<void> {
-  const from = `"${process.env.MAIL_FROM_NAME ?? "Hult Prize at UNI"}" <${process.env.GMAIL_USER}>`;
-  await getTransporter().sendMail({ from, ...message });
+  const settings = smtpSettings(process.env);
+  if (!settings) throw new Error("Falta la configuración de correo.");
+  transporter ??= nodemailer.createTransport(settings.transport);
+  await transporter.sendMail({
+    from: { name: process.env.MAIL_FROM_NAME ?? "Hult Prize at UNI", address: settings.from },
+    replyTo: process.env.NEXT_PUBLIC_CONTACT_EMAIL || undefined,
+    ...message,
+  });
 }

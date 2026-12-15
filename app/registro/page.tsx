@@ -27,7 +27,7 @@ export default async function RegistroPage() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader showCta={false} />
       <a className="skip-link" href="#contenido">
         Saltar al contenido
       </a>
@@ -47,6 +47,12 @@ export default async function RegistroPage() {
             {status.open
               ? "Completa los datos de cada integrante. Validamos la información mientras escribes."
               : "Consulta el estado actual de la convocatoria."}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            ¿Ya te inscribiste por tu cuenta y encontraste con quién competir?{" "}
+            <Link href="/formar-equipo" className="font-medium text-brand-pink-3 underline underline-offset-4 hover:text-white">
+              Armen su equipo
+            </Link>
           </p>
         </header>
 
@@ -76,7 +82,7 @@ export default async function RegistroPage() {
           </Card>
         )}
       </main>
-      <SiteFooter />
+      <SiteFooter showCta={false} />
     </>
   );
 }

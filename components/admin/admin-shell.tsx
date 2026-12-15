@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { AdminNav } from "./admin-nav";
 import { Avatar } from "./avatar";
+import { OutcomeProvider } from "./outcome-dialog";
 import theme from "./theme.module.css";
 
 type Props = { name: string; email: string | null; children: React.ReactNode };
@@ -57,7 +58,7 @@ export function AdminShell({ name, email, children }: Props) {
       </header>
 
       <div id="contenido" tabIndex={-1} className="min-w-0 outline-none">
-        {children}
+        <OutcomeProvider>{children}</OutcomeProvider>
       </div>
     </div>
   );

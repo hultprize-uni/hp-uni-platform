@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getPublicSupabaseConfig } from "@/lib/supabase/config";
 import {
   DuplicateEmailError,
+  DuplicateUniversityCodeError,
   type PostulanteAuthAdmin,
   type TeamRegistrationStore,
 } from "./team-registration-service";
@@ -15,7 +16,15 @@ export const prismaTeamRegistrationStore: TeamRegistrationStore = {
     return rows.map((row) => row.email);
   },
 
-  async createTeamWithMembers({ teamName, projectDescription, members }) {
+  async findExistingUniversityCodes(codes) {
+    const rows = await prisma.user.findMany({
+      where: { universityCode: { in: codes, mode: "insensitive" } },
+      select: { universityCode: true },
+    });
+    return rows.flatMap((row) => row.universityCode ?? []);
+  },
+
+  async createTeamWithMembers({ teamName, projectDescription, matchProfile, members }) {
     try {
       // Escritura anidada: Prisma la ejecuta en una sola transacción.
       const team = await prisma.team.create({
@@ -31,6 +40,8 @@ export const prismaTeamRegistrationStore: TeamRegistrationStore = {
               phone: member.phone,
               role: "POSTULANTE",
               isLeader: member.isLeader,
+              // Solo llega en inscripciones individuales, que tienen un único integrante.
+              ...(matchProfile ? { matchProfile: { create: matchProfile } } : {}),
             })),
           },
         },
@@ -38,8 +49,12 @@ export const prismaTeamRegistrationStore: TeamRegistrationStore = {
       });
       return { teamId: team.id };
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
-        throw new DuplicateEmailError();
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        // `target` indica las columnas del índice único que rechaza la escritura.
+        throw String(error.meta?.target).includes("universityCode")
+          ? new DuplicateUniversityCodeError()
+          : new DuplicateEmailError();
+      }
       throw error;
     }
   },

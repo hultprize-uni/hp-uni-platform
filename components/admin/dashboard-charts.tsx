@@ -95,10 +95,12 @@ export function GrowthChart({ data }: { data: DayCount[] }) {
           {data.map((row, index) => {
             const last = index === data.length - 1;
             if (!(last || (index % labelEvery === 0 && data.length - 1 - index >= labelEvery / 2))) return null;
+            // En pantallas estrechas solo caben la primera fecha, una intermedia y la última.
+            const narrow = last || index === 0 || index === labelEvery * 2;
             return (
               <span
                 key={row.day}
-                className="absolute whitespace-nowrap text-xs text-white/55"
+                className={`absolute whitespace-nowrap text-xs text-white/55 ${narrow ? "" : "hidden sm:block"}`}
                 style={{ left: `${x(index)}%`, transform: index === 0 ? "none" : last ? "translateX(-100%)" : "translateX(-50%)" }}
               >
                 {label(row.day)}

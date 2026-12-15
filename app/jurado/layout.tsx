@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 
-import { LogoutButton } from "@/components/auth/logout-button";
+import theme from "@/components/admin/theme.module.css";
+import { JuryHeader } from "@/components/jurado/jury-header";
 import { requireRole } from "@/lib/auth/session";
+import { firstName } from "@/lib/portal/format";
+import { getPortalUser } from "@/lib/portal/user";
 
 export const metadata: Metadata = {
   title: {
@@ -12,13 +15,13 @@ export const metadata: Metadata = {
 };
 
 export default async function JuradoLayout({ children }: LayoutProps<"/jurado">) {
-  await requireRole("JURADO");
+  const session = await requireRole("JURADO");
+  const user = await getPortalUser(session.authUserId);
+  const name = user?.name ?? session.email ?? "Jurado";
 
   return (
-    <div className="min-h-dvh bg-brand-ink text-white selection:bg-brand-pink selection:text-white">
-      <div className="mx-auto flex w-full max-w-6xl justify-end px-5 pt-4 sm:px-8">
-        <LogoutButton />
-      </div>
+    <div className={`${theme.shell} min-h-dvh bg-brand-ink text-white selection:bg-brand-pink selection:text-white`}>
+      <JuryHeader name={name} firstName={firstName(name)} subtitle="Evaluación de equipos" />
       {children}
     </div>
   );

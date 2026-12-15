@@ -10,18 +10,23 @@ test("credentials email escapes member data and includes what the participant ne
     temporaryPassword: "Abc234xyz789",
     portalUrl: "https://example.org/login",
     whatsappUrl: "https://chat.whatsapp.com/abc",
+    contactEmail: "contacto@example.org",
   });
   assert.ok(!mail.html.includes("<script>"));
   assert.ok(mail.html.includes("&lt;script&gt;"));
   assert.ok(mail.html.includes("Equipo &amp; Co"));
-  for (const part of ["ana@uni.pe", "Abc234xyz789", "https://example.org/login", "https://chat.whatsapp.com/abc"]) {
+  assert.ok(mail.html.includes('href="mailto:contacto@example.org"'));
+  for (const part of ["ana@uni.pe", "Abc234xyz789", "https://example.org/login", "https://chat.whatsapp.com/abc", "contacto@example.org"]) {
     assert.ok(mail.html.includes(part), `html incluye ${part}`);
     assert.ok(mail.text.includes(part), `texto incluye ${part}`);
   }
   assert.equal(escapeHtml(`<>&"'`), "&lt;&gt;&amp;&quot;&#39;");
+  const [logo] = mail.attachments;
+  assert.ok(mail.html.includes(`src="cid:${logo.cid}"`), "el logo viaja dentro del correo");
+  assert.equal(Buffer.from(logo.content, "base64").subarray(1, 4).toString(), "PNG");
 });
 
-test("credentials email omits the WhatsApp button when no group link is configured", () => {
+test("credentials email omits the WhatsApp button and the contact line when they are not configured", () => {
   const mail = credentialsEmail({
     memberName: "Ana",
     teamName: "Equipo",
@@ -29,7 +34,10 @@ test("credentials email omits the WhatsApp button when no group link is configur
     temporaryPassword: "Abc234xyz789",
     portalUrl: "https://example.org/login",
     whatsappUrl: null,
+    contactEmail: null,
   });
   assert.ok(!mail.html.includes("WhatsApp"));
   assert.ok(!mail.text.includes("WhatsApp"));
+  assert.ok(!mail.html.includes("Consultas"));
+  assert.ok(!mail.text.includes("Consultas"));
 });

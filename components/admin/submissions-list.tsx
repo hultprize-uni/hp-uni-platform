@@ -73,7 +73,7 @@ export function SubmissionsList({ rows, slotKey, filtered }: { rows: SubmissionR
               <div className="col-span-2 min-w-0 lg:col-span-1">
                 <Link
                   href={`/admin/inscripciones/${row.teamId}`}
-                  className="inline-block break-words py-1 text-sm font-medium underline-offset-4 hover:text-brand-pink-3 hover:underline"
+                  className="inline-block py-1 text-sm font-medium [overflow-wrap:anywhere] underline-offset-4 hover:text-brand-pink-3 hover:underline"
                 >
                   {row.teamName}
                 </Link>

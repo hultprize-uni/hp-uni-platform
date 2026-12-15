@@ -4,14 +4,13 @@
 // Cada acción: requireRole("ADMIN") → Zod → Prisma → revalidatePath de las rutas públicas.
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/actions/types";
 import { HOME_CONTENT_KEY } from "@/lib/cms/keys";
-import { removePublicAsset, uploadPublicAsset } from "@/lib/supabase/public-assets";
+import { removePublicAsset, uploadCmsImage } from "@/lib/supabase/public-assets";
 import {
-  checkLogo,
   fieldErrors,
   homeContentSchema,
   partnerSchema,
@@ -34,43 +33,70 @@ function fail(error: unknown, tag: string): ActionResult<never> {
   return { success: false, message: FAILED };
 }
 
-function notFound(error: unknown): boolean {
-  return typeof error === "object" && error !== null && (error as { code?: string }).code === "P2025";
+function hasCode(error: unknown, code: string): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === code;
 }
 
 // ================================================================== Home (RF-06)
-export async function updateHomeContentAction(input: HomeContent): Promise<ActionResult> {
+export async function updateHomeContentAction(input: HomeContent, version?: string): Promise<ActionResult> {
   await requireRole("ADMIN");
   const parsed = homeContentSchema.safeParse(input);
   if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
+  if (version !== undefined && (typeof version !== "string" || (version && Number.isNaN(Date.parse(version)))))
+    return { success: false, message: INVALID };
+  const conflict = "Otra persona cambió el inicio. Recarga la página antes de guardar.";
   try {
     const value = parsed.data as Prisma.InputJsonObject;
-    await prisma.siteContent.upsert({
-      where: { key: HOME_CONTENT_KEY },
-      create: { key: HOME_CONTENT_KEY, value },
-      update: { value },
-    });
+    if (version === undefined) {
+      await prisma.siteContent.upsert({
+        where: { key: HOME_CONTENT_KEY },
+        create: { key: HOME_CONTENT_KEY, value },
+        update: { value },
+      });
+    } else if (version) {
+      const update = await prisma.siteContent.updateMany({
+        where: { key: HOME_CONTENT_KEY, updatedAt: new Date(version) },
+        data: { value },
+      });
+      if (!update.count) return { success: false, message: conflict };
+    } else {
+      await prisma.siteContent.create({ data: { key: HOME_CONTENT_KEY, value } });
+    }
     refreshPublic();
+    revalidatePath("/bootcamp");
+    revalidatePath("/admin/textos-inicio");
     return { success: true, message: "Contenido del Home actualizado." };
   } catch (error) {
+    if (hasCode(error, "P2002"))
+      return { success: false, message: conflict };
     return fail(error, "UPDATE_HOME_ERROR");
   }
 }
 
-// ============================================================ Cronograma (RF-11, RF-34)
+// ============================================================ Cronograma (RF-11, RF-35)
+const TIMELINE_CONFLICT = "El cronograma cambió. Recarga la página antes de continuar.";
+
+function refreshTimeline() {
+  refreshPublic();
+  revalidatePath("/admin/cronograma");
+}
+
 export async function createTimelineEventAction(input: unknown): Promise<ActionResult<{ id: string }>> {
   await requireRole("ADMIN");
   const parsed = timelineEventSchema.safeParse(input);
   if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
   try {
-    const last = await prisma.timelineEvent.aggregate({ _max: { order: true } });
-    const event = await prisma.timelineEvent.create({
-      data: { ...parsed.data, order: (last._max.order ?? -1) + 1 },
-      select: { id: true },
-    });
-    refreshPublic();
+    const event = await prisma.$transaction(async (tx) => {
+      const last = await tx.timelineEvent.aggregate({ _max: { order: true } });
+      return tx.timelineEvent.create({
+        data: { ...parsed.data, order: (last._max.order ?? -1) + 1 },
+        select: { id: true },
+      });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    refreshTimeline();
     return { success: true, message: "Hito creado.", data: event };
   } catch (error) {
+    if (hasCode(error, "P2034")) return { success: false, message: TIMELINE_CONFLICT };
     return fail(error, "CREATE_TIMELINE_ERROR");
   }
 }
@@ -81,10 +107,10 @@ export async function updateTimelineEventAction(id: string, input: unknown): Pro
   if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
   try {
     await prisma.timelineEvent.update({ where: { id: String(id) }, data: { ...parsed.data, endDate: parsed.data.endDate ?? null } });
-    refreshPublic();
+    refreshTimeline();
     return { success: true, message: "Hito actualizado." };
   } catch (error) {
-    if (notFound(error)) return { success: false, message: "El hito ya no existe." };
+    if (hasCode(error, "P2025")) return { success: false, message: "El hito ya no existe." };
     return fail(error, "UPDATE_TIMELINE_ERROR");
   }
 }
@@ -93,29 +119,40 @@ export async function deleteTimelineEventAction(id: string): Promise<ActionResul
   await requireRole("ADMIN");
   try {
     await prisma.timelineEvent.delete({ where: { id: String(id) } });
-    refreshPublic();
+    refreshTimeline();
     return { success: true, message: "Hito eliminado." };
   } catch (error) {
-    if (notFound(error)) return { success: false, message: "El hito ya no existe." };
+    if (hasCode(error, "P2025")) return { success: false, message: "El hito ya no existe." };
     return fail(error, "DELETE_TIMELINE_ERROR");
   }
 }
 
-export async function reorderTimelineEventsAction(orderedIds: string[]): Promise<ActionResult> {
+export async function reorderTimelineEventsAction(orderedIds: string[], previousOrder?: string[]): Promise<ActionResult> {
   await requireRole("ADMIN");
   const parsed = reorderSchema.safeParse(orderedIds);
   if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
   try {
-    const count = await prisma.timelineEvent.count({ where: { id: { in: parsed.data } } });
-    const total = await prisma.timelineEvent.count();
-    if (count !== parsed.data.length || count !== total)
-      return { success: false, message: "La lista no coincide con los hitos actuales. Recarga la página." };
-    await prisma.$transaction(
-      parsed.data.map((eventId, order) => prisma.timelineEvent.update({ where: { id: eventId }, data: { order } })),
-    );
-    refreshPublic();
+    const reordered = await prisma.$transaction(async (tx) => {
+      const rows = await tx.timelineEvent.findMany({
+        orderBy: [{ order: "asc" }, { date: "asc" }, { id: "asc" }],
+        select: { id: true },
+      });
+      const ids = new Set(rows.map(row => row.id));
+      if (ids.size !== parsed.data.length || !parsed.data.every(id => ids.has(id))) return false;
+      if (previousOrder !== undefined && (!Array.isArray(previousOrder)
+        || previousOrder.length !== rows.length || rows.some((row, index) => row.id !== previousOrder[index])))
+        return false;
+
+      for (const [order, id] of parsed.data.entries()) {
+        await tx.timelineEvent.update({ where: { id }, data: { order } });
+      }
+      return true;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    if (!reordered) return { success: false, message: TIMELINE_CONFLICT };
+    refreshTimeline();
     return { success: true, message: "Cronograma reordenado." };
   } catch (error) {
+    if (hasCode(error, "P2034") || hasCode(error, "P2025")) return { success: false, message: TIMELINE_CONFLICT };
     return fail(error, "REORDER_TIMELINE_ERROR");
   }
 }
@@ -135,23 +172,13 @@ function partnerFields(formData: FormData) {
   });
 }
 
-async function uploadLogo(formData: FormData): Promise<{ url?: string; error?: string }> {
-  const logo = formData.get("logo");
-  if (!(logo instanceof File) || logo.size === 0) return {};
-  const bytes = await logo.arrayBuffer();
-  const check = checkLogo({ name: logo.name, size: logo.size, head: new Uint8Array(bytes.slice(0, 8)) });
-  if (!check.ok) return { error: check.message };
-  const path = `logos/${crypto.randomUUID()}.${check.extension}`;
-  return { url: await uploadPublicAsset(path, bytes, check.contentType) };
-}
-
 export async function createPartnerAction(formData: FormData): Promise<ActionResult<{ id: string }>> {
   await requireRole("ADMIN");
   const parsed = partnerFields(formData);
   if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
   let logoUrl: string | undefined;
   try {
-    const logo = await uploadLogo(formData);
+    const logo = await uploadCmsImage(formData.get("logo"), "logos");
     if (logo.error) return { success: false, message: logo.error, errors: { logo: [logo.error] } };
     if (!logo.url) return { success: false, message: "Sube el logo del aliado.", errors: { logo: ["Sube el logo del aliado."] } };
     logoUrl = logo.url;
@@ -176,7 +203,7 @@ export async function updatePartnerAction(id: string, formData: FormData): Promi
   try {
     const current = await prisma.partner.findUnique({ where: { id: String(id) }, select: { logoUrl: true } });
     if (!current) return { success: false, message: "El aliado ya no existe." };
-    const logo = await uploadLogo(formData);
+    const logo = await uploadCmsImage(formData.get("logo"), "logos");
     if (logo.error) return { success: false, message: logo.error, errors: { logo: [logo.error] } };
     newLogo = logo.url;
     await prisma.partner.update({
@@ -205,7 +232,7 @@ export async function deletePartnerAction(id: string): Promise<ActionResult> {
     refreshPublic();
     return { success: true, message: "Aliado eliminado." };
   } catch (error) {
-    if (notFound(error)) return { success: false, message: "El aliado ya no existe." };
+    if (hasCode(error, "P2025")) return { success: false, message: "El aliado ya no existe." };
     return fail(error, "DELETE_PARTNER_ERROR");
   }
 }

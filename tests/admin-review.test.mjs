@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canTransition, parseTeamStatus, searchTerms, temporaryPassword } from "../lib/admin/team-review.ts";
+import { canAdmit, canTransition, parseTeamKind, parseTeamStatus, searchTerms, temporaryPassword } from "../lib/admin/team-review.ts";
 
 test("status parsing is exact and fails closed", () => {
   assert.equal(parseTeamStatus("ACEPTADA"), "ACEPTADA");
@@ -29,4 +29,17 @@ test("temporary passwords have the requested length and avoid ambiguous characte
   assert.equal(password.length, 12);
   assert.match(password, /^[A-HJ-NP-Za-km-z2-9]+$/);
   assert.equal(temporaryPassword(() => 0, 4), "AAAA");
+});
+
+test("kind parsing accepts only the known values", () => {
+  assert.equal(parseTeamKind("equipos"), "equipos");
+  assert.equal(parseTeamKind("individuales"), "individuales");
+  for (const value of ["Equipos", "", null, undefined, 1, "todos"]) assert.equal(parseTeamKind(value), null);
+});
+
+test("a team needs at least two members to be admitted", () => {
+  assert.equal(canAdmit(0), false);
+  assert.equal(canAdmit(1), false);
+  assert.equal(canAdmit(2), true);
+  assert.equal(canAdmit(4), true);
 });

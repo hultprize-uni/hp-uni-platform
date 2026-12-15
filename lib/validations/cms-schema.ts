@@ -23,9 +23,19 @@ export const homeContentSchema = z.object({
   ctaHref: z
     .string()
     .trim()
-    .refine((value) => /^\/(?!\/)[\w\-/#?=&.]*$/.test(value) || value.startsWith("https://"), "Usa una ruta interna (/registro) o un enlace https."),
+    .refine((value) => {
+      if (/^\/(?!\/)[\w\-/#?=&.]*$/.test(value)) return true;
+      const url = URL.parse(value);
+      return value.startsWith("https://") && url?.protocol === "https:" && !url.username && !url.password;
+    }, "Usa una ruta interna (/registro) o un enlace https válido."),
   aboutText: text(2000, "La descripción"),
   registrationOpen: z.boolean(),
+  matchmakingLabel: text(40, "El texto de búsqueda de equipo").optional(),
+  headerCtaLabel: text(40, "El texto del botón del menú").optional(),
+  aboutHeading: text(120, "El título de la presentación").optional(),
+  aboutCtaLabel: text(60, "El texto del botón del recorrido").optional(),
+  footerHeading: text(160, "El mensaje de cierre").optional(),
+  footerCtaLabel: text(40, "El texto del botón de cierre").optional(),
 });
 export type HomeContent = z.infer<typeof homeContentSchema>;
 

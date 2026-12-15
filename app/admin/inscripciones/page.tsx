@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/session";
 import { getEnrollmentStats } from "@/lib/queries/admin-teams";
 import { listTeamsForReview } from "@/lib/queries/admin-team-list";
-import { parseTeamStatus } from "@/lib/admin/team-review";
+import { parseTeamKind, parseTeamStatus } from "@/lib/admin/team-review";
 import { EnrollmentsView } from "@/components/admin/enrollments-view";
 
 export const metadata: Metadata = { title: "Inscripciones" };
@@ -18,12 +18,13 @@ export default async function EnrollmentsPage({ searchParams }: { searchParams: 
   const params = await searchParams;
   const q = first(params.q).trim().slice(0, 120);
   const status = parseTeamStatus(first(params.estado));
+  const kind = parseTeamKind(first(params.tipo));
   const requestedPage = Number.parseInt(first(params.page), 10);
 
   const [stats, result] = await Promise.all([
     getEnrollmentStats(),
-    listTeamsForReview({ search: q, status, page: Number.isFinite(requestedPage) ? requestedPage : 1 }),
+    listTeamsForReview({ search: q, status, kind, page: Number.isFinite(requestedPage) ? requestedPage : 1 }),
   ]);
 
-  return <EnrollmentsView stats={stats} result={result} q={q} status={status} />;
+  return <EnrollmentsView stats={stats} result={result} q={q} status={status} kind={kind} />;
 }

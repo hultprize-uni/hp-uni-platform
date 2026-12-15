@@ -211,41 +211,45 @@ dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 
 
 /* Photo-led motion: content stays readable without animation support. */
-.hero-slide { transition: clip-path .8s cubic-bezier(.22,1,.36,1), opacity .5s, transform 1s cubic-bezier(.22,1,.36,1); clip-path: inset(0 100% 0 0); transform: scale(1.06); }
-.hero-slide.is-active { clip-path: inset(0 0 0 0); transform: scale(1); }
+.hero-slide { transition: opacity 1.25s ease-in-out; }
 .photo-card img { transition: transform .7s cubic-bezier(.22,1,.36,1); }
 .photo-card:hover img, .photo-card:focus-visible img { transform: scale(1.045); }
 .card-arrow { transition: transform .35s; }
 .photo-card:hover .card-arrow, .photo-card:focus-visible .card-arrow { transform: translate(3px,-3px); }
-.stage-card { transition: border-color .3s; }
-.stage-card:hover { border-color: #ea4899; }
 @keyframes photo-unfold { from { clip-path: inset(10% 7% 10% 7%); transform: translateY(24px) scale(.96); } to { clip-path: inset(0); transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
  @supports (animation-timeline: view()) {
   .photo-reveal { animation: photo-unfold linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
  }
 }
-@media (prefers-reduced-motion: reduce) { .hero-slide { transform: none; clip-path: none; } .photo-card:hover img, .photo-card:focus-visible img { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-slide { transition: none; } .photo-card:hover img, .photo-card:focus-visible img { transform: none; } }
 
 /* Creative motion: short sequences, no scroll locking or looping distraction. */
 @keyframes card-deal { from { transform: translateY(28px) rotate(-1.5deg); } to { transform: none; } }
 @keyframes heading-arrive { from { transform: translateX(-18px); } to { transform: none; } }
-@keyframes journey-draw { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes journey-draw-wide { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes journey-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: no-preference) {
- .photo-card.motion-arrived, .stage-card.motion-arrived { animation: card-deal .7s var(--reveal-delay,0ms) cubic-bezier(.16,1,.3,1) both; }
+ .photo-card.motion-arrived { animation: card-deal .7s var(--reveal-delay,0ms) cubic-bezier(.16,1,.3,1) both; }
  h2.motion-arrived { animation: heading-arrive .65s cubic-bezier(.16,1,.3,1) both; }
- .hero-slide.is-active { transform: scale(1.04) translate(var(--photo-x,0px),var(--photo-y,0px)); }
  .photo-card img { transform: scale(1.04) translate(var(--photo-x,0px),var(--photo-y,0px)); }
- .journey-track::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #ea4899; transform-origin: top; }
+}
+
+/* Cronograma: un solo eje recto que pasa por el centro de cada nodo.
+   En fila, la línea va del centro de la primera columna al centro de la última.
+   En pantallas angostas o con demasiados hitos, estos se apilan y un tramo centrado enlaza cada uno con el siguiente. */
+.journey-step:not(:last-child) { padding-bottom: 4.5rem; }
+.journey-step:not(:last-child)::after { content: ''; position: absolute; bottom: .75rem; left: calc(50% - 1px); width: 2px; height: 3rem; background: #ea4899; }
+@media (min-width: 1024px) {
+ .journey-row .journey-step:not(:last-child) { padding-bottom: 0; }
+ .journey-row .journey-step:not(:last-child)::after { content: none; }
+ .journey-row::before, .journey-row::after { content: ''; position: absolute; top: calc(1.375rem - 1px); left: calc(50% / var(--steps)); right: calc(50% / var(--steps)); height: 2px; }
+ .journey-row::before { background: #ea489940; }
+ .journey-row::after { background: #ea4899; transform-origin: left; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
  @supports (animation-timeline: view()) {
-  .journey-track::before { animation: journey-draw linear both; animation-timeline: view(); animation-range: entry 10% cover 60%; }
+  .journey-row::after { animation: journey-draw linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
  }
- @media (min-width: 1280px) {
-  .journey-track::before { height: 2px; width: 100%; bottom: auto; transform-origin: left; }
-  @supports (animation-timeline: view()) { .journey-track::before { animation-name: journey-draw-wide; } }
- }
- @media (min-width: 768px) and (max-width: 1279px) { .journey-track::before { display: none; } }
 }
 
 /* Institutional signature; background restored from the original landing. */
@@ -294,16 +298,72 @@ dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 #equipo article:is(:hover, :focus-within) h3 { background-color: #ea4899; color: #191919; }
 
 /* The supplied UNI façade blends into the hero rather than a separate card. */
-.hero-campus { position: absolute; inset: 0 12% 0 0; pointer-events: none; overflow: hidden; opacity: .48; mask-image: linear-gradient(to bottom, transparent 2%, #000 28%, #000 73%, transparent 100%); }
-.hero-campus-photo { object-fit: cover; object-position: center 56%; filter: grayscale(.75) saturate(.35) brightness(.52) blur(2px); transform: scale(1.015); }
-.hero-campus::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #19191966, #19191915 55%, #191919 100%); }
-@media (max-width: 1023px) { .hero-campus { inset: 0 0 36% 0; opacity: .35; } }
+/* La posición horizontal mantiene la torre central de la fotografía en el centro de la portada. */
+.hero-campus { position: absolute; inset: 0; pointer-events: none; overflow: hidden; opacity: .56; mask-image: linear-gradient(to bottom, transparent 2%, #000 24%, #000 76%, transparent 100%); }
+.hero-campus-photo { object-fit: cover; object-position: 45% 50%; filter: grayscale(.4) saturate(.75) brightness(.78) contrast(1.12); }
+.hero-campus::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #191919 0%, #19191940 22%, #19191915 50%, #19191940 78%, #191919 100%); }
+@media (max-width: 1023px) { .hero-campus { inset: 0 0 36% 0; opacity: .42; } .hero-campus-photo { object-position: 48% 50%; } }
 
 /* A shared photographic grade keeps real photos aligned with the dark palette. */
-:is(.hero-slide, .photo-card img, #about img, #requisitos img, #matchmaking img, #ganadores img, #equipo img) { filter: saturate(.72) contrast(1.04) brightness(.92); }
+:is(.hero-slide, .photo-card img, #about img, #requisitos img:not([data-ods]), #matchmaking img, #ganadores img, #equipo img) { filter: saturate(.72) contrast(1.04) brightness(.92); }
 .about-spotlight { background: radial-gradient(ellipse at 18% 50%, #ea489913, transparent 58%), #191919; }
-.about-steps::before { content: ''; position: absolute; top: 22px; bottom: 45px; left: 15px; width: 1px; background: linear-gradient(#ea4899aa, #ea48991a); }
-.sponsors-spotlight { background: radial-gradient(ellipse at 50% 50%, #6e21452b, transparent 65%), #191919; }
+.sponsors-spotlight {
+  background:
+    radial-gradient(ellipse at 15% 15%, #ea48992a, transparent 52%),
+    radial-gradient(ellipse at 88% 88%, #12b1e72a, transparent 55%),
+    var(--color-brand-ink);
+}
 .sponsors-spotlight::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .4; background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse at center, black, transparent 70%); }
+/* Carrusel de alianzas: dos filas en sentido opuesto, a la misma velocidad y sin pausa. */
+.partner-marquee {
+  --edge: 48px;
+  --partner-duration: 28s;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent);
+}
+@media (min-width: 768px) { .partner-marquee { --edge: 160px; --partner-duration: 40s; } }
+.partner-marquee-track { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; animation: partner-marquee-left var(--partner-duration) linear infinite; }
+.partner-marquee-track-reverse { animation-name: partner-marquee-right; }
+.partner-marquee-item { flex: none; margin-right: 1rem; }
+@keyframes partner-marquee-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes partner-marquee-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.partner-marquee-card {
+  display: flex; align-items: center; justify-content: center;
+  width: 11rem; height: 5.5rem; padding: 1rem 1.25rem;
+  border-radius: .5rem; border: 1px solid #ffffff1f; background: #ffffff0a;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+@media (min-width: 640px) { .partner-marquee-card { width: 13rem; height: 6rem; } }
+.partner-marquee-logo { filter: grayscale(1); opacity: .64; transition: filter .2s ease, opacity .2s ease; }
+.partner-marquee-card:hover, .partner-marquee-card:focus-visible { border-color: #ffffff5c; background: #ffffff12; }
+.partner-marquee-card:is(:hover, :focus-visible) .partner-marquee-logo { filter: none; opacity: 1; }
+.partner-marquee-card:focus-visible { outline: 2px solid var(--color-brand-pink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .partner-marquee { overflow-x: auto; mask-image: none; padding-bottom: .5rem; }
+  .partner-marquee-track { animation: none; }
+  .partner-marquee-dup { display: none; }
+}
 
 #inicio h1 { font-weight: 800; text-shadow: 0 2px 14px #00000080; }
+
+/* Linea de tiempo del Bootcamp: aparicion al desplazarse y riel que se llena con el scroll. */
+.bootcamp-rail-fill {
+  background: linear-gradient(to bottom, var(--color-brand-cyan), var(--color-brand-pink));
+  transform-origin: top;
+  clip-path: inset(0 0 calc((1 - var(--rail, 1)) * 100%) 0);
+}
+.bootcamp-node { transition: background-color .3s ease, box-shadow .3s ease, transform .3s ease; }
+.bootcamp-node[data-active] { background: var(--color-brand-pink); box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-brand-pink) 28%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .bootcamp-timeline[data-ready] .bootcamp-card { opacity: 0; transform: translateY(48px); }
+  .bootcamp-timeline[data-ready] .bootcamp-card[data-in] { opacity: 1; transform: none; transition: opacity .6s cubic-bezier(.16, 1, .3, 1), transform .6s cubic-bezier(.16, 1, .3, 1); }
+  .bootcamp-timeline[data-ready] .bootcamp-photo { opacity: 0; transform: translateX(-40px); }
+  .bootcamp-timeline[data-ready] .bootcamp-card[data-side='right'] .bootcamp-photo { transform: translateX(40px); }
+  .bootcamp-timeline[data-ready] .bootcamp-card[data-in] .bootcamp-photo { opacity: 1; transform: none; transition: opacity .6s cubic-bezier(.16, 1, .3, 1) .12s, transform .6s cubic-bezier(.16, 1, .3, 1) .12s; }
+  .bootcamp-timeline[data-ready] .bootcamp-step { opacity: 0; transform: translateY(14px); }
+  .bootcamp-timeline[data-ready] .bootcamp-card[data-in] .bootcamp-step { opacity: 1; transform: none; transition: opacity .5s ease, transform .5s ease; transition-delay: calc(.2s + var(--i, 0) * .08s); }
+}
+@media (max-width: 767px) {
+  .bootcamp-timeline[data-ready] .bootcamp-photo,
+  .bootcamp-timeline[data-ready] .bootcamp-card[data-side='right'] .bootcamp-photo { transform: translateY(24px); }
+}

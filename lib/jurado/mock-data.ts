@@ -1,27 +1,41 @@
 export type DeliveryStatus = "received" | "missing";
 export type EvaluationStatus = "pending" | "in-progress" | "completed";
 
+/** Escala de calificación de cada criterio, de 1 a 5, con el nombre que ve el jurado. */
+export const SCORE_SCALE = [
+  { value: 1, label: "Insuficiente" },
+  { value: 2, label: "En desarrollo" },
+  { value: 3, label: "Adecuado" },
+  { value: 4, label: "Sólido" },
+  { value: 5, label: "Excepcional" },
+] as const;
+
+export const MAX_SCORE = SCORE_SCALE[SCORE_SCALE.length - 1].value;
+
 export const evaluationRubric = [
   {
-    id: "feasibility",
-    category: "Viabilidad",
-    title: "Viabilidad del modelo",
-    description: "Evalua la sostenibilidad operativa y financiera de la propuesta.",
-    weight: 35,
+    id: "team",
+    category: "Equipo",
+    question: "¿El equipo tiene la experiencia, el compromiso y la diversidad para llevar la idea adelante?",
+    weight: 25,
+  },
+  {
+    id: "idea",
+    category: "Idea",
+    question: "¿La solución es innovadora y responde a un problema real y validado?",
+    weight: 25,
   },
   {
     id: "impact",
     category: "Impacto",
-    title: "Alcance del impacto",
-    description: "Considera la magnitud del problema y el impacto potencial medible.",
-    weight: 35,
+    question: "¿Cuánto mejora la vida de las personas y se alinea con los ODS?",
+    weight: 25,
   },
   {
-    id: "innovation",
-    category: "Innovacion",
-    title: "Diferenciacion de la solucion",
-    description: "Valora la originalidad y la ventaja frente a alternativas existentes.",
-    weight: 30,
+    id: "feasibility",
+    category: "Viabilidad",
+    question: "¿El modelo de negocio es sostenible y escalable?",
+    weight: 25,
   },
 ] as const;
 
