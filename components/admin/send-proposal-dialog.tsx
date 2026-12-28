@@ -99,7 +99,7 @@ export function SendProposalDialog({ members, origin, onClose, onSent }: Props) 
 
         {members.some((member) => member.accepted) && (
           <p className="text-sm leading-6 text-brand-yellow">
-            Quienes ya tienen acceso recibirán una contraseña nueva cuando admitas el equipo.
+            Quien lidere recibirá una contraseña nueva cuando admitas el equipo, aunque ya tenga acceso.
           </p>
         )}
 

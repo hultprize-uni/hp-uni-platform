@@ -1,5 +1,5 @@
 import "server-only";
-import { deliverCredentials } from "../admin/credentials-delivery.ts";
+import { notifyAdmitted } from "../admin/credentials-delivery.ts";
 import { invitationEmail, startLinkEmail, teamFormedEmail, teamNotFormedEmail } from "../email/match-proposal-email.ts";
 import { sendMail } from "../email/mailer.ts";
 import { prisma } from "../prisma.ts";
@@ -126,11 +126,10 @@ export async function notifySettlement(settlement: Settlement): Promise<void> {
     }
   }
 
-  // El equipo ya estaba admitido: quien se suma necesita su acceso al portal, sin tocar el de los demás.
-  if (settlement.kind === "FORMADO" && settlement.newMember?.needsCredentials) {
-    const { id, name, email } = settlement.newMember;
-    const failed = await deliverCredentials({ id: settlement.teamId, name: settlement.teamName, members: [{ id, name, email }] });
-    if (failed.length) console.error("[MATCH_CREDENTIALS_ERROR]");
+  // El equipo ya estaba admitido: quien se suma recibe el aviso de admisión que los demás ya tienen.
+  if (settlement.kind === "FORMADO" && settlement.newMember?.teamAdmitted) {
+    const failed = await notifyAdmitted(settlement.teamName, [settlement.newMember]);
+    if (failed.length) console.error("[MATCH_ADMITTED_ERROR]");
   }
 }
 

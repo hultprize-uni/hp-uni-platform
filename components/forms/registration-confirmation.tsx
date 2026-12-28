@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ArrowUpRight, CircleCheck } from "lucide-react";
 
+import { canSelfFormTeam, SELF_TEAM_DEADLINE } from "@/lib/matchmaking/proposal";
 import { WHATSAPP_GROUP_URL } from "@/lib/public-content";
 import { CONTACT_CHANNELS } from "@/lib/site-config";
 
@@ -11,16 +12,20 @@ const secondaryAction =
   "inline-flex min-h-12 items-center justify-center rounded-md border border-white/25 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/5";
 
 /**
- * Reemplaza el formulario tras una inscripción correcta. El registro no envía ningún correo: las
- * credenciales se envían cuando la organización admite la postulación (lib/admin/credentials-delivery.ts).
+ * Reemplaza el formulario tras una inscripción correcta. El registro envía a cada integrante un
+ * correo con la comunidad de WhatsApp (lib/registration/notify.ts); las credenciales se envían a quien lidera cuando la
+ * organización admite la postulación (lib/admin/credentials-delivery.ts).
  */
 export function RegistrationConfirmation({
   message,
   emails,
+  leaderEmail,
   onRestart,
 }: {
   message: string;
   emails: string[];
+  /** `null` en una inscripción individual: el liderazgo se define al formar el equipo. */
+  leaderEmail: string | null;
   onRestart: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -49,13 +54,37 @@ export function RegistrationConfirmation({
 
       <h3 className="mt-8 text-lg font-semibold text-white">Qué sigue</h3>
       <ol className="mt-3 list-decimal space-y-3 pl-5 leading-relaxed text-muted-foreground marker:text-brand-pink-3">
-        <li>La organización revisa tu postulación.</li>
         <li>
-          Si es admitida, enviaremos el usuario y la contraseña del portal a{" "}
+          Enviaremos un correo con el enlace a la comunidad de WhatsApp a{" "}
           <span className="break-words font-medium text-white">{emails.join(", ")}</span>. Revisa también la
           carpeta de spam.
         </li>
-        <li>En el portal podrás subir los entregables.</li>
+        {leaderEmail ? (
+          <>
+            <li>La organización revisa la postulación y avisa a todo el equipo si es admitida.</li>
+            <li>
+              El usuario y la contraseña del portal, donde se suben los entregables, llegarán a quien lidera:{" "}
+              <span className="break-words font-medium text-white">{leaderEmail}</span>.
+            </li>
+          </>
+        ) : (
+          <>
+            <li>
+              {canSelfFormTeam() ? (
+                <>
+                  Tienes hasta el {SELF_TEAM_DEADLINE.label} para{" "}
+                  <Link href="/formar-equipo" className="text-brand-pink-3 underline underline-offset-4">
+                    armar tu propio equipo
+                  </Link>
+                  . Pasado ese plazo, la organización formará los equipos.
+                </>
+              ) : (
+                "La organización formará tu equipo."
+              )}
+            </li>
+            <li>Te avisaremos por correo cuando tu equipo quede admitido.</li>
+          </>
+        )}
       </ol>
 
       {contactEmail && (
@@ -76,7 +105,7 @@ export function RegistrationConfirmation({
             rel="noopener noreferrer"
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand-pink px-5 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2"
           >
-            Unirme al grupo de WhatsApp
+            Unirme a la comunidad de WhatsApp
             <ArrowUpRight className="size-4" aria-hidden="true" />
             <span className="sr-only"> (abre en una pestaña nueva)</span>
           </a>
