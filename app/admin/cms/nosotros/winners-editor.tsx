@@ -81,7 +81,7 @@ export function WinnersEditor({ winners, shown }: { winners: Winner[]; shown: st
         <EditCard
           key={winner.id}
           action={saveWinnerAction}
-          eyebrow={`${winner.edition} · Puesto ${winner.place}${String(winner.edition) === shown ? "" : " · No se muestra"}`}
+          eyebrow={`Puesto ${winner.place}, edición ${winner.edition}${String(winner.edition) === shown ? "" : " (no se muestra)"}`}
           title={winner.teamName}
           detail={winner.description}
           image={winner.photoUrl}

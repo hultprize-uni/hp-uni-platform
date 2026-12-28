@@ -10,25 +10,25 @@ export type ImageFrame = {
   note?: string;
 };
 
-const PHONE_NOTE = "En el celular se recorta más a los lados: deja lo importante al centro.";
+const PHONE_NOTE = "Deja lo importante al centro: en el celular se recorta a los lados.";
 
 /**
  * Forma con la que la web muestra cada foto. Debe coincidir con la proporción y el object-position del componente
  * público correspondiente, porque de aquí salen la vista previa y la medida recomendada.
  */
 export const IMAGE_FRAMES = {
-  person: { width: 600, height: 600, round: true, note: "Se muestra en un círculo: deja el rostro al centro." },
+  person: { width: 600, height: 600, round: true, note: "Deja el rostro al centro: se muestra en un círculo." },
   carousel: { width: 1200, height: 900 },
-  background: { width: 1920, height: 1080, variable: true, note: "Cubre toda la portada y se recorta según la pantalla: deja lo importante al centro." },
+  background: { width: 1920, height: 1080, variable: true, note: "Deja lo importante al centro: se recorta según la pantalla." },
   scenes: { width: 1200, height: 675, focus: [50, 38], note: PHONE_NOTE },
-  gallery: { width: 1500, height: 1000, variable: true, note: "Se recorta según su lugar en la galería: deja lo importante al centro." },
+  gallery: { width: 1500, height: 1000, variable: true, note: "Deja lo importante al centro: se recorta según su lugar en la galería." },
   aboutPhoto: { width: 1200, height: 900 },
   requirements: { width: 1200, height: 600, note: PHONE_NOTE },
   matchmaking: { width: 1200, height: 900 },
   bootcampMilestone: { width: 1200, height: 750 },
   milestone: { width: 1200, height: 750 },
   winner: { width: 1200, height: 900 },
-  speaker: { width: 900, height: 1000, focus: [50, 25], note: "En el celular se recorta arriba y abajo: deja el rostro en la mitad superior." },
+  speaker: { width: 900, height: 1000, focus: [50, 25], note: "Deja el rostro en la mitad superior: en el celular se recorta arriba y abajo." },
 } as const satisfies Record<string, ImageFrame>;
 
 export type ImageFrameName = keyof typeof IMAGE_FRAMES;
