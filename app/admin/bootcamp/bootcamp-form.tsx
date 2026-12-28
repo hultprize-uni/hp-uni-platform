@@ -1,8 +1,12 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useState, type FormEvent } from 'react'
 import { updateBootcampAction } from '@/lib/actions/admin/bootcamp'
-import { BOOTCAMP_MODULES, MAX_BOOTCAMP_SESSIONS, type BootcampDetails, type BootcampSession } from '@/lib/cms/bootcamp'
+import { CmsImageField } from '@/components/admin/cms-image-field'
+import { BOOTCAMP_MODULES, EMPTY_SESSION_DETAILS, MAX_BOOTCAMP_SESSIONS, type BootcampDetails, type BootcampSession } from '@/lib/cms/bootcamp'
+
+// Vercel rechaza solicitudes de más de 4,5 MB; el margen cubre el texto de las sesiones.
+const MAX_PHOTOS_BYTES = 4 * 1024 * 1024
 
 const input = 'w-full border border-white/25 bg-brand-ink px-3 py-2 text-white'
 const control = 'min-h-11 border border-white/25 px-3 text-sm text-white hover:bg-white/10 disabled:opacity-45'
@@ -12,12 +16,21 @@ export function BootcampForm({ details, version }: { details: BootcampDetails; v
   const [error, save, pending] = useActionState(updateBootcampAction, '')
   const [sessions, setSessions] = useState(details.sessions)
 
+  const [photosError, setPhotosError] = useState(false)
+
+  function checkPhotos(event: FormEvent<HTMLFormElement>) {
+    const files = [...event.currentTarget.querySelectorAll<HTMLInputElement>('input[type="file"]')]
+    const bytes = files.reduce((total, field) => total + (field.files?.[0]?.size ?? 0), 0)
+    setPhotosError(bytes > MAX_PHOTOS_BYTES)
+    if (bytes > MAX_PHOTOS_BYTES) event.preventDefault()
+  }
+
   function update(id: string, patch: Partial<BootcampSession>) {
     setSessions(current => current.map(session => session.id === id ? { ...session, ...patch } : session))
   }
 
   function add(module: BootcampSession['module']) {
-    const session = { id: crypto.randomUUID(), module, date: '', title: '', description: '', speakers: '' }
+    const session = { id: crypto.randomUUID(), module, date: '', title: '', description: '', ...EMPTY_SESSION_DETAILS }
     setSessions(current => [...current, session])
   }
 
@@ -33,7 +46,7 @@ export function BootcampForm({ details, version }: { details: BootcampDetails; v
   }
 
   return (
-    <form action={save} className="mt-8">
+    <form action={save} onSubmit={checkPhotos} className="mt-8">
       <input type="hidden" name="version" value={version} />
       <input type="hidden" name="sessions" value={JSON.stringify(sessions)} />
       <fieldset disabled={pending} className="space-y-8">
@@ -67,10 +80,41 @@ export function BootcampForm({ details, version }: { details: BootcampDetails; v
                         onChange={event => update(session.id, { date: event.target.value })} />
                     </label>
                     <label className="grid gap-2 text-sm">
+                      Lugar o modalidad
+                      <input className={input} maxLength={80} value={session.place} placeholder="Virtual por Zoom"
+                        onChange={event => update(session.id, { place: event.target.value })} />
+                    </label>
+                    <label className="grid gap-2 text-sm">
+                      Hora de inicio
+                      <input className={input} type="time" required={session.endTime !== ''} value={session.startTime}
+                        onChange={event => update(session.id, { startTime: event.target.value })} />
+                    </label>
+                    <label className="grid gap-2 text-sm">
+                      Hora de fin
+                      <input className={input} type="time" min={session.startTime || undefined} value={session.endTime}
+                        onChange={event => update(session.id, { endTime: event.target.value })} />
+                    </label>
+                    <label className="grid gap-2 text-sm">
                       Ponentes
                       <input className={input} maxLength={200} value={session.speakers} placeholder="Por confirmar"
                         onChange={event => update(session.id, { speakers: event.target.value })} />
                     </label>
+                    <label className="grid gap-2 text-sm">
+                      Cargo y organización
+                      <input className={input} maxLength={160} value={session.speakerRole}
+                        onChange={event => update(session.id, { speakerRole: event.target.value })} />
+                    </label>
+                    <label className="grid gap-2 text-sm sm:col-span-2">
+                      Reseña del ponente
+                      <textarea className={input} maxLength={400} rows={2} value={session.speakerBio}
+                        onChange={event => update(session.id, { speakerBio: event.target.value })} />
+                    </label>
+                    <div className="space-y-2 sm:col-span-2">
+                      <CmsImageField name={'photo-' + session.id} label="Foto del ponente (opcional)" current={session.speakerPhoto} />
+                      {session.speakerPhoto && (
+                        <button type="button" className={control} onClick={() => update(session.id, { speakerPhoto: '' })}>Quitar foto</button>
+                      )}
+                    </div>
                     <label className="grid gap-2 text-sm sm:col-span-2">
                       Descripción
                       <textarea className={input} maxLength={1000} rows={3} value={session.description}
@@ -98,6 +142,7 @@ export function BootcampForm({ details, version }: { details: BootcampDetails; v
             </section>
           )
         })}
+        {photosError && <p role="alert" className="text-sm text-brand-pink-3">Las fotos seleccionadas superan 4 MB en conjunto. Guarda primero algunas y sube el resto después.</p>}
         {error && <p role="alert" className="text-sm text-brand-pink-3">{error}</p>}
         <button type="submit" className={saveButton}>{pending ? 'Guardando…' : 'Guardar Bootcamp'}</button>
       </fieldset>

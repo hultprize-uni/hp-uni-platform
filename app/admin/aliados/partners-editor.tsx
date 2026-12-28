@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { CmsImageField } from '@/components/admin/cms-image-field'
 import { createPartnerAction, deletePartnerAction, reorderPartnersAction, updatePartnerAction } from '@/lib/actions/admin/cms'
 import type { ActionResult } from '@/lib/actions/types'
+import { SPONSOR_LEVELS } from '@/lib/sponsorship'
 import { publicImageSource } from '@/lib/cms/image-source'
 import type { PartnerView } from '@/lib/queries/public'
 
@@ -86,13 +87,16 @@ export function PartnersEditor({ partners }: { partners: PartnerView[] }) {
               </select>
             </label>
             <label className="grid gap-2 text-sm">Categoría del patrocinador (opcional)
-              <Input name="category" defaultValue={partnerToEdit?.category ?? ''} maxLength={60} className="rounded-none" />
+              <Input name="category" list="niveles-patrocinio" defaultValue={partnerToEdit?.category ?? ''} maxLength={60} className="rounded-none" />
+              <datalist id="niveles-patrocinio">{SPONSOR_LEVELS.map(level => <option key={level.id} value={level.name} />)}</datalist>
+              <span className="text-white/65">«Principal» destaca la entidad en la página de sponsors.</span>
             </label>
             <label className="grid gap-2 text-sm">Enlace externo (opcional)
               <Input type="url" name="websiteUrl" defaultValue={partnerToEdit?.websiteUrl ?? ''} placeholder="https://" className="rounded-none" />
             </label>
             <div className="sm:col-span-2">
-              <CmsImageField name="logo" label={partnerToEdit ? 'Reemplazar logo (opcional)' : 'Logo'} current={partnerToEdit?.logoUrl} required={!partnerToEdit} />
+              <CmsImageField name="logo" label={partnerToEdit?.logoUrl ? 'Reemplazar logo (opcional)' : 'Logo (opcional)'} current={partnerToEdit?.logoUrl} />
+              <p className="mt-2 text-sm text-white/65">Usa la versión para fondo claro, de preferencia con fondo transparente. Sin logo, se muestra el nombre.</p>
             </div>
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               <Button type="submit" className="rounded-none">{pending ? 'Guardando…' : 'Guardar aliado'}</Button>
@@ -107,7 +111,9 @@ export function PartnersEditor({ partners }: { partners: PartnerView[] }) {
             const logo = publicImageSource(partner.logoUrl)
             return (
               <li key={partner.id} className="flex flex-wrap items-center gap-4 py-4">
-                {logo && <Image src={logo} alt="" width={56} height={56} unoptimized className="size-14 object-contain" />}
+                {logo
+                  ? <Image src={logo} alt="" width={80} height={56} unoptimized className="h-14 w-20 bg-white object-contain p-1" />
+                  : <span className="grid h-14 w-20 place-items-center border border-dashed border-white/30 text-center text-xs text-white/65">Falta el logo</span>}
                 <div className="min-w-0 flex-1 break-words">
                   <p className="font-semibold">{partner.name}</p>
                   <p className="text-sm text-white/65">
