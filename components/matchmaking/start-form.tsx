@@ -5,7 +5,7 @@ import { Loader2, MailCheck } from "lucide-react";
 import { requestStartLinkAction } from "@/lib/actions/matchmaking-self-service";
 import { startRequestSchema } from "@/lib/matchmaking/proposal";
 import { BUTTON, FIELD } from "@/components/admin/ui";
-import { Message } from "./public-shell";
+import { Message } from "./message";
 
 /** Primer paso: pedir el enlace en el correo con el que la persona se inscribió. */
 export function StartForm() {

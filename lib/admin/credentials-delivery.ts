@@ -6,8 +6,7 @@ import { admittedEmail } from "@/lib/email/registration-email";
 import { sendMail } from "@/lib/email/mailer";
 import { memberOrder } from "@/lib/queries/admin-teams";
 import { createCredentialsAuthAdmin } from "@/lib/supabase/admin";
-import { WHATSAPP_GROUP_URL } from "@/lib/public-content";
-import { CONTACT_CHANNELS } from "@/lib/site-config";
+import { getContactInfo } from "@/lib/queries/public";
 
 // Correos de un equipo aceptado (NEC-08, PTE-01): las credenciales solo las recibe quien lidera; el resto recibe el
 // aviso de admisión. Archivo sin "use server": lo importan las Server Actions y lib/matchmaking/notify.ts.
@@ -19,7 +18,10 @@ function portalUrl(): string {
 
 type Recipient = { id: string; name: string; email: string };
 
-const links = () => ({ whatsappUrl: WHATSAPP_GROUP_URL, contactEmail: CONTACT_CHANNELS.email || null });
+async function links() {
+  const { whatsappUrl, email } = await getContactInfo();
+  return { whatsappUrl, contactEmail: email };
+}
 
 /** Asigna una contraseña temporal a quien lidera y se la envía. Devuelve `false` si algo falla. */
 export async function deliverCredentials(teamName: string, leader: Recipient): Promise<boolean> {
@@ -32,7 +34,7 @@ export async function deliverCredentials(teamName: string, leader: Recipient): P
       loginEmail: leader.email,
       temporaryPassword: password,
       portalUrl: portalUrl(),
-      ...links(),
+      ...(await links()),
     });
     await sendMail({ to: leader.email, ...message });
     return true;
@@ -44,9 +46,10 @@ export async function deliverCredentials(teamName: string, leader: Recipient): P
 /** Avisa a quienes no lideran que el equipo quedó admitido. Devuelve los correos que fallaron. */
 export async function notifyAdmitted(teamName: string, members: Recipient[]): Promise<string[]> {
   const failed: string[] = [];
+  const contact = await links();
   for (const member of members) {
     try {
-      await sendMail({ to: member.email, ...admittedEmail({ memberName: member.name, teamName, ...links() }) });
+      await sendMail({ to: member.email, ...admittedEmail({ memberName: member.name, teamName, ...contact }) });
     } catch {
       failed.push(member.email);
     }

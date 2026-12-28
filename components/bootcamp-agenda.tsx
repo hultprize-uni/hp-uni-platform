@@ -1,27 +1,20 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { CalendarDays, Clock, MapPin } from 'lucide-react'
+import { publicImageSource } from '@/lib/cms/image-source'
+import type { ProgramSession } from '@/lib/cms/bootcamp'
 import { formatProgramDate } from '@/lib/competition-program'
 
-type AgendaSession = {
-  id: string
-  date: string
-  label: string
+type AgendaModule = {
+  id: ProgramSession['module']
   title: string
   description: string
-  speakers: string
+  sessions: ProgramSession[]
 }
 
-type AgendaBlock = {
-  id: string
-  title: string
-  description: string
-  image: string
-  alt: string
-  credit: ReactNode
-  sessions: AgendaSession[]
-}
+const weekdayFormat = new Intl.DateTimeFormat('es-PE', { weekday: 'long', timeZone: 'UTC' })
 
 /** Progreso del recorrido (0 a 1) de la linea vertical segun el punto medio de la ventana. */
 function railProgress(top: number, height: number, viewportHeight: number) {
@@ -29,30 +22,50 @@ function railProgress(top: number, height: number, viewportHeight: number) {
   return Math.min(1, Math.max(0, (viewportHeight * 0.55 - top) / height))
 }
 
-export function BootcampAgenda({ blocks }: { blocks: AgendaBlock[] }) {
-  const listRef = useRef<HTMLOListElement>(null)
-  const [activeId, setActiveId] = useState<string | undefined>(blocks[0]?.sessions[0]?.id)
+function SessionVisual({ session, number }: { session: ProgramSession; number: number }) {
+  const photo = publicImageSource(session.speakerPhoto)
+  if (photo) {
+    return (
+      <Image
+        src={photo}
+        alt={session.speakers ? `Retrato de ${session.speakers}` : ''}
+        fill
+        unoptimized={!photo.startsWith('/')}
+        sizes="(max-width: 767px) 100vw, 18rem"
+        className="object-cover object-[center_25%]"
+      />
+    )
+  }
+  // Sin fotografía del ponente, cada sesión muestra un cartel propio con su número y el color de su módulo.
+  return (
+    <div aria-hidden="true" data-module={session.module} className="bootcamp-poster absolute inset-0 overflow-hidden">
+      <span className="bootcamp-poster-number">{number}</span>
+    </div>
+  )
+}
 
-  const items = blocks.flatMap(block => block.sessions.map(session => ({ block, session })))
+export function BootcampAgenda({ modules, nextSessionId }: { modules: AgendaModule[]; nextSessionId: string | null }) {
+  const timelineRef = useRef<HTMLDivElement>(null)
+  const sessions = modules.flatMap(module => module.sessions)
+  const [activeId, setActiveId] = useState<string | null>(nextSessionId)
 
   useEffect(() => {
-    const list = listRef.current
-    if (!list) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    if (reduce) {
-      list.style.setProperty('--rail', '1')
+    const timeline = timelineRef.current
+    if (!timeline) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      timeline.style.setProperty('--rail', '1')
       return
     }
 
-    // La clase "ready" activa el estado oculto solo cuando el script corre, para no ocultar contenido sin JS.
-    list.dataset.ready = 'true'
+    // El atributo "ready" activa el estado oculto solo cuando el script corre, para no ocultar contenido sin JS.
+    timeline.dataset.ready = 'true'
 
-    const cards = Array.from(list.querySelectorAll<HTMLElement>('[data-card]'))
+    const cards = Array.from(timeline.querySelectorAll<HTMLElement>('[data-card]'))
     const observer = new IntersectionObserver(
       entries => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          // Una tarjeta que ya quedo por encima de la ventana tambien se revela: ocurre al entrar con un ancla.
+          if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
             entry.target.setAttribute('data-in', 'true')
             observer.unobserve(entry.target)
           }
@@ -66,8 +79,8 @@ export function BootcampAgenda({ blocks }: { blocks: AgendaBlock[] }) {
     let frame = 0
     const update = () => {
       frame = 0
-      const rect = list.getBoundingClientRect()
-      list.style.setProperty('--rail', String(railProgress(rect.top, rect.height, window.innerHeight)))
+      const rect = timeline.getBoundingClientRect()
+      timeline.style.setProperty('--rail', String(railProgress(rect.top, rect.height, window.innerHeight)))
 
       const middle = window.innerHeight * 0.55
       let best: { id: string; distance: number } | null = null
@@ -93,67 +106,96 @@ export function BootcampAgenda({ blocks }: { blocks: AgendaBlock[] }) {
     }
   }, [])
 
-  if (items.length === 0) {
+  if (sessions.length === 0) {
     return (
       <section id="agenda" className="mt-12 scroll-mt-24 sm:mt-16">
-        <h2 className="text-3xl font-semibold tracking-tight text-white">Agenda del Bootcamp</h2>
+        <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Agenda del Bootcamp</h2>
         <p className="mt-3 text-white/75">Las sesiones se anunciarán próximamente.</p>
       </section>
     )
   }
 
   return (
-    <section id="agenda" aria-labelledby="webinars-heading" className="mt-12 scroll-mt-24 sm:mt-16">
-      <h2 id="webinars-heading" className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Agenda del Bootcamp</h2>
-      <p className="mt-2 text-sm leading-relaxed text-white/75 sm:text-base">Tres módulos para pasar del problema al pitch, sesión por sesión.</p>
+    <section id="agenda" aria-labelledby="agenda-titulo" className="mt-14 scroll-mt-24 sm:mt-20">
+      <h2 id="agenda-titulo" className="text-3xl font-bold tracking-tight text-white sm:text-5xl">Agenda del Bootcamp</h2>
 
-      <ol ref={listRef} className="bootcamp-timeline relative mt-10" style={{ '--rail': 0 } as CSSProperties}>
-        <span aria-hidden="true" className="bootcamp-rail absolute bottom-0 top-0 left-[0.9rem] w-0.5 bg-white/15 md:left-1/2 md:-translate-x-1/2" />
-        <span aria-hidden="true" className="bootcamp-rail-fill absolute bottom-0 top-0 left-[0.9rem] w-0.5 md:left-1/2 md:-translate-x-1/2" />
+      <div ref={timelineRef} className="bootcamp-timeline relative mt-10 space-y-14 sm:space-y-20" style={{ '--rail': 0 } as CSSProperties}>
+        <span aria-hidden="true" className="bootcamp-rail absolute bottom-0 top-0 w-0.5 bg-white/15" />
+        <span aria-hidden="true" className="bootcamp-rail bootcamp-rail-fill absolute bottom-0 top-0 w-0.5" />
 
-        {items.map(({ block, session }, index) => {
-          const isOdd = index % 2 === 0
-          const active = session.id === activeId
+        {modules.filter(module => module.sessions.length > 0).map(module => (
+          <section key={module.id} aria-labelledby={`modulo-${module.id}`} className="bootcamp-lane">
+            <h3 id={`modulo-${module.id}`} className="text-balance text-2xl font-bold tracking-tight text-white sm:text-3xl">{module.title}</h3>
+            <p className="mt-2 max-w-xl text-pretty leading-relaxed text-white/75">{module.description}</p>
 
-          return (
-            <li key={session.id} className="relative pb-10 pl-11 last:pb-0 md:grid md:grid-cols-2 md:gap-x-16 md:pl-0">
-              <span
-                aria-hidden="true"
-                data-active={active || undefined}
-                className="bootcamp-node absolute left-[0.9rem] top-7 size-3.5 -translate-x-1/2 rounded-full border-2 border-brand-ink bg-white/35 md:left-1/2"
-              />
-              <article
-                data-card
-                data-id={session.id}
-                data-side={isOdd ? 'left' : 'right'}
-                className={`bootcamp-card min-w-0 border border-white/12 bg-linear-to-br from-[#261723] via-[#191919] to-[#17232a] ${isOdd ? 'md:col-start-1' : 'md:col-start-2'}`}
-              >
-                <figure className="bootcamp-photo relative isolate flex min-h-40 flex-col justify-end overflow-hidden p-4">
-                  <Image src={block.image} alt={block.alt} fill sizes="(max-width: 767px) 100vw, 40vw" className="-z-20 object-cover" />
-                  <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-black via-black/40 to-transparent" />
-                  <p className="text-sm font-semibold text-brand-cyan">{block.title}</p>
-                  <figcaption className="mt-1">{block.credit}</figcaption>
-                </figure>
-                <div className="p-5 sm:p-6">
-                  <p className="bootcamp-step text-sm font-semibold text-brand-cyan" style={{ '--i': 0 } as CSSProperties}>
-                    <time dateTime={session.date}>{formatProgramDate(session.date)}</time> · {session.label}
-                  </p>
-                  <h3 className="bootcamp-step mt-2 text-pretty text-xl font-semibold tracking-tight text-white sm:text-2xl" style={{ '--i': 1 } as CSSProperties}>
-                    {session.title}
-                  </h3>
-                  {session.description && (
-                    <p className="bootcamp-step mt-3 whitespace-pre-line leading-relaxed text-white/80" style={{ '--i': 2 } as CSSProperties}>{session.description}</p>
-                  )}
-                  <dl className="bootcamp-step mt-5 border-l-2 border-brand-pink pl-4" style={{ '--i': 3 } as CSSProperties}>
-                    <dt className="text-sm font-semibold text-white">Ponentes</dt>
-                    <dd className="mt-1 whitespace-pre-line wrap-break-word text-white/80">{session.speakers || 'Por confirmar'}</dd>
-                  </dl>
-                </div>
-              </article>
-            </li>
-          )
-        })}
-      </ol>
+            <ol className="mt-7 space-y-6 sm:space-y-8">
+              {module.sessions.map(session => {
+                const index = sessions.indexOf(session)
+                const reversed = index % 2 === 1
+                const next = session.id === nextSessionId
+                const date = new Date(session.date)
+                const time = [session.startTime, session.endTime].filter(Boolean).join(' a ')
+
+                return (
+                  <li key={session.id} id={`sesion-${session.id}`} className="relative scroll-mt-24">
+                    <span
+                      aria-hidden="true"
+                      data-active={session.id === activeId || undefined}
+                      data-next={next || undefined}
+                      className="bootcamp-node absolute top-9 size-3.5 rounded-full border-2 border-brand-ink bg-[#6b6b6b]"
+                    />
+                    <article
+                      data-card
+                      data-id={session.id}
+                      data-side={reversed ? 'right' : 'left'}
+                      className={`bootcamp-card min-w-0 overflow-hidden rounded-md border bg-[#201d2e] p-5 sm:p-8 ${next ? 'border-brand-pink' : 'border-white/12'}`}
+                    >
+                      <header className="text-center">
+                        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-semibold text-brand-pink-3">
+                          {session.label}
+                          {next && <span className="rounded-full bg-brand-pink px-3 py-0.5 text-sm text-brand-ink">Próxima sesión</span>}
+                        </p>
+                        <h4 className="mt-2 text-balance text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl">{session.title}</h4>
+                      </header>
+                      <div className={`mt-6 grid gap-6 md:gap-9 ${reversed ? 'md:grid-cols-[minmax(0,1fr)_18rem]' : 'md:grid-cols-[18rem_minmax(0,1fr)]'}`}>
+                        <div className={`bootcamp-photo relative overflow-hidden rounded-md ${session.speakerPhoto ? 'aspect-[4/3] md:aspect-[9/10]' : 'aspect-[16/9] md:aspect-[4/3]'} ${reversed ? 'md:order-last' : ''}`}>
+                          <SessionVisual session={session} number={index + 1} />
+                        </div>
+                        <div className="flex min-w-0 flex-col">
+                          {session.description && (
+                            <p className="bootcamp-step max-w-prose whitespace-pre-line text-pretty leading-relaxed text-white/80" style={{ '--i': 0 } as CSSProperties}>{session.description}</p>
+                          )}
+                          <ul className="bootcamp-step mt-5 flex flex-wrap gap-2 text-sm font-medium text-white" style={{ '--i': 1 } as CSSProperties}>
+                            <li className="bootcamp-chip">
+                              <CalendarDays aria-hidden="true" className="size-4 text-brand-pink-3" />
+                              <time dateTime={session.date}>{weekdayFormat.format(date)} {formatProgramDate(session.date)}</time>
+                            </li>
+                            {time && <li className="bootcamp-chip"><Clock aria-hidden="true" className="size-4 text-brand-pink-3" />{time}</li>}
+                            {session.place && <li className="bootcamp-chip"><MapPin aria-hidden="true" className="size-4 text-brand-pink-3" />{session.place}</li>}
+                          </ul>
+                          <div className="bootcamp-step pt-6" style={{ '--i': 2 } as CSSProperties}>
+                            <div className="border-t border-white/15 pt-5">
+                              {session.speakers ? (
+                                <>
+                                  <p className="whitespace-pre-line wrap-break-word text-lg font-semibold text-white">{session.speakers}</p>
+                                  {session.speakerRole && <p className="mt-0.5 text-brand-pink-3">{session.speakerRole}</p>}
+                                  {session.speakerBio && <p className="mt-2 max-w-prose whitespace-pre-line text-pretty text-sm leading-relaxed text-white/75">{session.speakerBio}</p>}
+                                </>
+                              ) : (
+                                <p className="text-white/70">Ponente por confirmar</p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
+        ))}
+      </div>
     </section>
   )
 }

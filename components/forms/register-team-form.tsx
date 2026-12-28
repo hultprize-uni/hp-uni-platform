@@ -59,7 +59,7 @@ const memberFields = [
 type ServerError = { message: string; details?: string[] };
 type Confirmation = { message: string; emails: string[]; leaderEmail: string | null };
 
-export function RegisterTeamForm() {
+export function RegisterTeamForm(contact: { contactEmail: string | null; whatsappUrl: string | null }) {
   const [serverError, setServerError] = useState<ServerError | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
@@ -151,7 +151,7 @@ export function RegisterTeamForm() {
   }
 
   if (confirmation) {
-    return <RegistrationConfirmation {...confirmation} onRestart={() => setConfirmation(null)} />;
+    return <RegistrationConfirmation {...confirmation} {...contact} onRestart={() => setConfirmation(null)} />;
   }
 
   return (

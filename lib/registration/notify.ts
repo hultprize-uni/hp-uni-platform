@@ -2,8 +2,7 @@ import "server-only";
 import { isMailConfigured, sendMail } from "../email/mailer.ts";
 import { registrationEmail } from "../email/registration-email.ts";
 import { canSelfFormTeam, SELF_TEAM_DEADLINE } from "../matchmaking/proposal.ts";
-import { WHATSAPP_GROUP_URL } from "../public-content.ts";
-import { CONTACT_CHANNELS } from "../site-config.ts";
+import { getContactInfo } from "../queries/public.ts";
 import type { TeamRegistrationFormValues } from "../validations/team-schema.ts";
 
 /**
@@ -17,6 +16,7 @@ export async function sendRegistrationEmails(data: TeamRegistrationFormValues): 
   }
   const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hultprizeuni.org").replace(/\/+$/, "");
   const selfTeam = canSelfFormTeam() ? { deadline: SELF_TEAM_DEADLINE.label, url: `${site}/formar-equipo` } : null;
+  const contact = await getContactInfo();
   const leaderIndex = data.leaderIndex ?? 0;
   for (const [index, member] of data.members.entries()) {
     try {
@@ -25,8 +25,8 @@ export async function sendRegistrationEmails(data: TeamRegistrationFormValues): 
         leaderName: data.registrationType === "TEAM" ? data.members[leaderIndex].fullName : null,
         isLeader: index === leaderIndex,
         selfTeam,
-        whatsappUrl: WHATSAPP_GROUP_URL,
-        contactEmail: CONTACT_CHANNELS.email || null,
+        whatsappUrl: contact.whatsappUrl,
+        contactEmail: contact.email,
       });
       await sendMail({ to: member.email, ...message });
     } catch {

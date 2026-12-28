@@ -2,9 +2,9 @@ import "server-only";
 import { getBootcampProgram } from "../cms/bootcamp.ts";
 import { BOT_KNOWLEDGE_KEY } from "../cms/keys.ts";
 import { prisma } from "../prisma.ts";
-import { WHATSAPP_GROUP_URL, getRegistrationHref } from "../public-content.ts";
-import { getBootcampDetails, getHomeContent, listAdditionalTimelineEvents } from "../queries/public.ts";
-import { CONTACT_CHANNELS, REGISTRATION_CLOSE_ISO, REGISTRATION_CLOSE_LABEL } from "../site-config.ts";
+import { getRegistrationHref } from "../public-content.ts";
+import { getBootcampDetails, getContactInfo, getHomeContent, listAdditionalTimelineEvents } from "../queries/public.ts";
+import { formatRegistrationClose } from "../site-config.ts";
 import { DEFAULT_BOT_KNOWLEDGE, botKnowledgeSchema } from "./knowledge.ts";
 import { formatWebsiteFacts } from "./prompt.ts";
 
@@ -22,7 +22,7 @@ export async function getBotKnowledge() {
 
 /** Datos que el bot toma de la web en cada consulta: un cambio en el CMS se refleja en la siguiente respuesta. */
 export async function getWebsiteFacts(): Promise<string> {
-  const [{ details }, home] = await Promise.all([getBootcampDetails(), getHomeContent()]);
+  const [{ details }, home, contact] = await Promise.all([getBootcampDetails(), getHomeContent(), getContactInfo()]);
   const { sessions } = getBootcampProgram(details);
   const events = await listAdditionalTimelineEvents(sessions);
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hultprizeuni.org").replace(/\/+$/, "");
@@ -30,9 +30,9 @@ export async function getWebsiteFacts(): Promise<string> {
   return formatWebsiteFacts({
     siteUrl,
     registrationUrl: href && new URL(href, siteUrl).href,
-    registrationClose: REGISTRATION_CLOSE_ISO ? REGISTRATION_CLOSE_LABEL : null,
-    email: CONTACT_CHANNELS.email,
-    groupUrl: WHATSAPP_GROUP_URL,
+    registrationClose: contact.registrationCloseIso && formatRegistrationClose(contact.registrationCloseIso),
+    email: contact.email ?? "",
+    groupUrl: contact.whatsappUrl,
     lumaUrl: details.lumaUrl,
     sessions,
     events,

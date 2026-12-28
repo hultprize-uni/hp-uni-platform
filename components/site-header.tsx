@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Menu } from 'lucide-react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,7 @@ export function SiteHeader({ showCta = true, registrationHref = REGISTRATION_URL
   registrationHref?: string | null
   registrationLabel?: string
 }) {
+  const pathname = usePathname()
   const ctaHref = showCta ? registrationHref : null
 
   return (
@@ -37,13 +39,14 @@ export function SiteHeader({ showCta = true, registrationHref = REGISTRATION_URL
           /><span aria-hidden="true" className="border-l border-white/20 pl-3 text-sm font-semibold leading-tight text-white max-[389px]:hidden">Hult Prize<span className="mt-1 block text-xs font-medium tracking-widest text-brand-pink-3">AT UNI</span></span>
         </Link>
 
-        <nav aria-label="Navegación principal" className="hidden lg:block">
+        <nav aria-label="Navegación principal" className="hidden xl:block">
           <ul className="flex items-center gap-1">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
                 <a
                   href={link.href}
-                  className="rounded-md px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pink"
+                  aria-current={pathname === link.href ? 'page' : undefined}
+                  className="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:text-white aria-[current=page]:text-brand-pink-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pink"
                 >
                   {link.label}
                 </a>
@@ -54,7 +57,7 @@ export function SiteHeader({ showCta = true, registrationHref = REGISTRATION_URL
         </nav>
 
         {/* Mobile */}
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-2 xl:hidden">
           {ctaHref && <Button render={<Link href={ctaHref} />} nativeButton={false} className="min-h-11 bg-brand-pink px-4 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2">{registrationLabel ?? DEFAULT_HOME_TEXT.headerCtaLabel}</Button>}
           <Sheet>
             <SheetTrigger
@@ -94,7 +97,8 @@ export function SiteHeader({ showCta = true, registrationHref = REGISTRATION_URL
                         render={
                           <a
                             href={link.href}
-                            className="block rounded-lg px-3 py-3 text-base font-medium text-white/80 transition-colors hover:bg-white/5 hover:text-white"
+                            aria-current={pathname === link.href ? 'page' : undefined}
+                            className="block rounded-lg px-3 py-3 text-base font-medium text-white/80 transition-colors hover:bg-white/5 hover:text-white aria-[current=page]:text-brand-pink-3"
                           />
                         }
                       >

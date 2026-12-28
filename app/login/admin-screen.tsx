@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { LogoutButton } from "@/components/auth/logout-button";
 import type { GoogleError } from "@/lib/auth/google";
 import { GoogleButton } from "./google-button";
@@ -10,6 +10,7 @@ import { PhotoMosaic, type MosaicPhoto } from "./photo-mosaic";
 import { LOGIN_VARIANTS } from "./variants";
 import styles from "./participant.module.css";
 import admin from "./admin.module.css";
+import { BackLink } from "@/components/ui/back-link";
 
 const PHOTOS: MosaicPhoto[] = [
   { src: "/fotos/DSC05686.webp", alt: "Una tuna toca en el escenario junto a las letras de la UNI", focus: 0.33, caption: "Detrás de cada final hay un equipo." },
@@ -81,10 +82,7 @@ export function AdminScreen({ unauthorized, signedIn, googleEnabled, googleError
               <Lock aria-hidden="true" className="mt-1 size-4 shrink-0" />
               Acceso solo para miembros de la directiva 2027.
             </p>
-            <Link href="/" className="mt-1 inline-flex min-h-10 items-center gap-1.5 text-sm text-white/65 transition-colors hover:text-white">
-              <ArrowLeft aria-hidden="true" className="size-4" />
-              Volver al sitio
-            </Link>
+            <BackLink className="mt-4">Volver al sitio</BackLink>
           </div>
         </div>
       </div>

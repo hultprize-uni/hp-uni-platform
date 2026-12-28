@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { BOOTCAMP_SESSIONS } from '../competition-program.ts'
+import { heroImageSchema } from './hero-images.ts'
 import type { TimelineEventView } from '../queries/public.ts'
 
 export const BOOTCAMP_MODULES = [
@@ -16,6 +17,9 @@ const lumaUrl = z.string().trim().max(500).refine(value => {
     !url.username && !url.password && !url.port && url.pathname !== '/'
 })
 
+// Vacío u hora en formato de 24 horas, por ejemplo 19:00.
+const sessionTime = z.string().trim().regex(/^(?:(?:[01]\d|2[0-3]):[0-5]\d)?$/).default('')
+
 const bootcampSessionSchema = z.object({
   id: z.string().uuid(),
   module: z.enum(['detecta', 'valida', 'pitch']),
@@ -23,8 +27,16 @@ const bootcampSessionSchema = z.object({
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(1000),
   speakers: z.string().trim().max(200),
-})
+  // Campos añadidos después de publicar la agenda: el contenido guardado sin ellos sigue siendo válido.
+  startTime: sessionTime,
+  endTime: sessionTime,
+  place: z.string().trim().max(80).default(''),
+  speakerRole: z.string().trim().max(160).default(''),
+  speakerBio: z.string().trim().max(400).default(''),
+  speakerPhoto: z.union([z.literal(''), heroImageSchema.shape.src]).default(''),
+}).refine(({ startTime, endTime }) => !endTime || (startTime !== '' && startTime < endTime))
 export type BootcampSession = z.infer<typeof bootcampSessionSchema>
+export const EMPTY_SESSION_DETAILS = { speakers: '', startTime: '', endTime: '', place: '', speakerRole: '', speakerBio: '', speakerPhoto: '' }
 export const MAX_BOOTCAMP_SESSIONS = 30
 
 export const bootcampDetailsSchema = z.object({
@@ -39,7 +51,7 @@ const defaultSessions: BootcampSession[] = BOOTCAMP_SESSIONS.map((session, index
   date: session.date,
   title: session.title,
   description: session.description,
-  speakers: '',
+  ...EMPTY_SESSION_DETAILS,
 }))
 
 const legacyBootcampSchema = z.object({
@@ -74,12 +86,28 @@ export function getBootcampProgram(details: BootcampDetails) {
   return { sessions, start, end, dateLabel }
 }
 
+export type ProgramSession = ReturnType<typeof getBootcampProgram>['sessions'][number]
+
+const limaDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', dateStyle: 'short' })
+
+/** Sesión más cercana a partir de hoy (hora de Perú); null si el Bootcamp ya terminó o no tiene sesiones. */
+export function getNextSession<T extends { date: string; startTime: string }>(sessions: readonly T[], now = new Date()): T | null {
+  const today = limaDate.format(now)
+  return sessions
+    .filter(session => session.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))[0] ?? null
+}
+
 /** Resume el Bootcamp en un solo hito del cronograma. No devuelve hitos si no hay sesiones. */
-export function getBootcampMilestones({ start, end }: { start: string | null; end: string | null }): TimelineEventView[] {
+export function getBootcampMilestones(
+  { start, end }: { start: string | null; end: string | null },
+  { title, description, src }: { title: string; description: string; src: string },
+): TimelineEventView[] {
   return start ? [{
     id: 'programa-bootcamp',
-    title: 'Bootcamp de emprendimiento',
-    description: 'Sesiones para desarrollar tu propuesta y preparar el pitch.',
+    title,
+    description,
+    photoUrl: src,
     date: start,
     endDate: end,
     isBootcamp: true,

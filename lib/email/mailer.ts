@@ -1,10 +1,11 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
+import { getContactInfo } from "../queries/public.ts";
 import { smtpSettings } from "./smtp-settings.ts";
 
 // Envío por SMTP. Variables de entorno exclusivas del servidor: SMTP_HOST, SMTP_USER, SMTP_PASSWORD y
 // MAIL_FROM_ADDRESS para el dominio propio, o GMAIL_USER y GMAIL_APP_PASSWORD (contraseña de aplicación, no la
-// de la cuenta). Opcional: MAIL_FROM_NAME. Las respuestas llegan a NEXT_PUBLIC_CONTACT_EMAIL.
+// de la cuenta). Opcional: MAIL_FROM_NAME. Las respuestas llegan al correo de contacto del CMS.
 
 type InlineAttachment = { filename: string; cid: string; contentType: string; encoding: string; content: string };
 
@@ -22,7 +23,7 @@ export async function sendMail(message: MailMessage): Promise<void> {
   transporter ??= nodemailer.createTransport(settings.transport);
   await transporter.sendMail({
     from: { name: process.env.MAIL_FROM_NAME ?? "Hult Prize at UNI", address: settings.from },
-    replyTo: process.env.NEXT_PUBLIC_CONTACT_EMAIL || undefined,
+    replyTo: (await getContactInfo()).email ?? undefined,
     ...message,
   });
 }

@@ -5,16 +5,17 @@
 
 const closeDate = process.env.NEXT_PUBLIC_REGISTRATION_CLOSE_ISO?.trim() ?? ''
 export const REGISTRATION_CLOSE_CONFIRMED = closeDate !== '' && !Number.isNaN(Date.parse(closeDate))
-// Set the public environment value only after the organization confirms the deadline.
+// Valor inicial; la fecha vigente se edita en el CMS (Portada).
 export const REGISTRATION_CLOSE_ISO = REGISTRATION_CLOSE_CONFIRMED ? closeDate : null
-export const REGISTRATION_CLOSE_LABEL = REGISTRATION_CLOSE_ISO
-  ? new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Lima' }).format(new Date(REGISTRATION_CLOSE_ISO))
-  : 'Fecha por confirmar'
+const closeFormat = new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Lima' })
+// El servidor y el navegador separan la hora con espacios distintos; se unifican para que el texto coincida.
+export const formatRegistrationClose = (iso: string) => closeFormat.format(new Date(iso)).replace(/\s/g, ' ')
 
 export const NAV_LINKS = [
   { label: 'Inicio', href: '/#inicio' },
   { label: 'Sobre Hult Prize', href: '/#about' },
   { label: 'Cronograma', href: '/cronograma' },
+  { label: 'Bootcamp', href: '/bootcamp' },
   { label: 'Sponsors', href: '/sponsors' },
   { label: 'Nuestro equipo', href: '/#equipo' },
   { label: 'FAQ', href: '/#faq' },
@@ -59,8 +60,7 @@ export const GLOBAL_STAGES = [
   },
 ] as const
 
-export const WINNERS_EDITION = 2026
-
+// Valores iniciales; los vigentes se editan en el CMS y se leen con getContactInfo().
 export const CONTACT_CHANNELS = {
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '',
   instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? '',
@@ -75,7 +75,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: '¿Cuál es la fecha límite de inscripción?',
-    a: REGISTRATION_CLOSE_ISO ? `El cierre de inscripciones es el ${REGISTRATION_CLOSE_LABEL} (hora de Perú).` : 'La fecha oficial de cierre se anunciará próximamente.',
+    a: REGISTRATION_CLOSE_ISO ? `El cierre de inscripciones es el ${formatRegistrationClose(REGISTRATION_CLOSE_ISO)} (hora de Perú).` : 'La fecha oficial de cierre se anunciará próximamente.',
   },
   {
     q: '¿Puedo postular si todavía no tengo equipo?',

@@ -1,14 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { LoginBackdrop } from "./login-backdrop";
 import { LoginForm } from "./login-form";
 import { PhotoMosaic } from "./photo-mosaic";
 import { LOGIN_VARIANTS } from "./variants";
 import styles from "./participant.module.css";
-
-const LINK = "inline-flex min-h-10 items-center text-sm text-white/65 transition-colors hover:text-white";
+import { BackLink } from "@/components/ui/back-link";
 
 /** Acceso de participantes: formulario sobre el degradado y, al lado, las fotos del evento. */
 export function ParticipantScreen({ unauthorized, signedIn }: { unauthorized: boolean; signedIn: boolean }) {
@@ -30,10 +28,7 @@ export function ParticipantScreen({ unauthorized, signedIn }: { unauthorized: bo
             className={`${styles.logo} h-14 w-auto object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.5)] lg:h-20`}
           />
         </Link>
-        <Link href="/" className={`${LINK} gap-1.5 bg-black/60 px-3 text-white/90 backdrop-blur-sm lg:bg-transparent lg:text-white/65 lg:backdrop-blur-none`}>
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Volver al sitio
-        </Link>
+        <BackLink>Volver al sitio</BackLink>
       </header>
 
       <div className={`${styles.column} relative z-10 flex flex-1 flex-col justify-center px-6 pb-10 pt-2 sm:px-8 lg:min-h-dvh lg:w-[40%] lg:px-12 lg:pb-10 lg:pt-32`}>

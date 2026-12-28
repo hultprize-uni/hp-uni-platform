@@ -1,9 +1,10 @@
 import "server-only";
 import { prisma } from "../prisma.ts";
+import { getContactInfo } from "../queries/public.ts";
 import { askModel } from "./answer.ts";
 import { getBotKnowledge, getWebsiteFacts } from "./context.ts";
 import { buildSystemPrompt } from "./prompt.ts";
-import { MAX_QUESTION_LENGTH, respond } from "./respond.ts";
+import { MAX_QUESTION_LENGTH, buildReplies, respond } from "./respond.ts";
 import { hashSender, sendText, showTyping, type IncomingMessage, type WhatsAppConfig } from "./whatsapp.ts";
 
 const HOUR = 60 * 60 * 1000;
@@ -35,8 +36,9 @@ export async function handleMessage(message: IncomingMessage, config: WhatsAppCo
   const sender = senderOf(message, config);
   const since = (ms: number) => ({ gte: new Date(Date.now() - ms) });
   try {
-    const { knowledge } = await getBotKnowledge();
+    const [{ knowledge }, { email }] = await Promise.all([getBotKnowledge(), getContactInfo()]);
     await respond(message, {
+      replies: buildReplies(email),
       async countRecent() {
         const [own, total] = await Promise.all([
           prisma.botMessage.count({ where: { sender, createdAt: since(HOUR) } }),

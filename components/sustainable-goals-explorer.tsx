@@ -79,7 +79,7 @@ export function SustainableGoalsExplorer() {
           </li>
         ))}
       </ul>
-      <a href="https://sdgs.un.org/es/goals" className="mt-3 inline-block text-xs text-white/70 underline underline-offset-4 hover:text-white">Ver los objetivos en la ONU</a>
+      <a href="https://sdgs.un.org/es/goals" className="mt-2 inline-block py-1.5 text-sm text-white/70 underline underline-offset-4 hover:text-white">Ver los objetivos en la ONU</a>
       <p className="mt-2 text-xs text-white/55">El contenido de esta página no ha sido aprobado por las Naciones Unidas y no refleja las opiniones de la organización, sus funcionarios ni sus Estados Miembros.</p>
     </div>
   )

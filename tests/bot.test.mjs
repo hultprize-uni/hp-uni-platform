@@ -6,7 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { askModel } from "../lib/bot/answer.ts";
 import { DEFAULT_BOT_KNOWLEDGE, botKnowledgeSchema } from "../lib/bot/knowledge.ts";
 import { buildSystemPrompt, formatWebsiteFacts } from "../lib/bot/prompt.ts";
-import { DAILY_TOTAL_LIMIT, HOURLY_LIMIT, MAX_QUESTION_LENGTH, REPLIES, respond } from "../lib/bot/respond.ts";
+import { DAILY_TOTAL_LIMIT, HOURLY_LIMIT, MAX_QUESTION_LENGTH, buildReplies, respond } from "../lib/bot/respond.ts";
 import { hashSender, isSignedByMeta, parseWebhook, sendText } from "../lib/bot/whatsapp.ts";
 
 const text = { id: "wamid.1", from: "51987654321", from_user_id: "PE.1", type: "text", text: { body: " ¿Cuándo es la final? " } };
@@ -68,9 +68,12 @@ test("el envío usa el número o, si falta, el identificador de usuario", async 
   assert.equal("to" in bodies[1], false);
 });
 
+const REPLIES = buildReplies("contacto@example.com");
+
 function setup(overrides = {}) {
   const calls = { sent: [], saved: [], asked: 0 };
   const deps = {
+    replies: REPLIES,
     countRecent: async () => ({ sender: 1, total: 1 }),
     isEnabled: async () => true,
     getHistory: async () => [],
@@ -182,4 +185,9 @@ test("las instrucciones reúnen la información, los datos de la web y la fecha 
 test("la información inicial es válida y mantiene el bot en pausa", () => {
   assert.equal(botKnowledgeSchema.safeParse(DEFAULT_BOT_KNOWLEDGE).success, true);
   assert.equal(DEFAULT_BOT_KNOWLEDGE.enabled, false);
+});
+
+test("las respuestas fijas usan el correo vigente y lo omiten si no hay", () => {
+  assert.match(buildReplies("contacto@example.com").paused, /contacto@example\.com/);
+  assert.doesNotMatch(buildReplies(null).paused, /escribirnos/);
 });

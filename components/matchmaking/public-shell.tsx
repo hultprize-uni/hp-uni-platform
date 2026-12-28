@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CONTACT_CHANNELS } from "@/lib/site-config";
+import { connection } from "next/server";
+import { getContactInfo } from "@/lib/queries/public";
 
 /** Marco de las páginas del matchmaking a las que se llega desde un correo: una sola columna, sin navegación. */
-export function PublicShell({ children }: { children: React.ReactNode }) {
-  const email = CONTACT_CHANNELS.email;
+export async function PublicShell({ children }: { children: React.ReactNode }) {
+  await connection();
+  const { email } = await getContactInfo();
   return (
     <div className="flex min-h-dvh flex-col bg-brand-ink text-white">
       <header className="mx-auto w-full max-w-md px-5 pt-6">
@@ -24,32 +26,12 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         {email && (
           <p className="mt-10 text-center text-sm text-white/55">
             ¿Dudas? Escríbenos a{" "}
-            <a href={`mailto:${email}`} className="break-all text-brand-pink-3 underline underline-offset-4 hover:text-white">
+            <a href={`mailto:${email}`} className="inline-block max-w-full py-1 wrap-anywhere text-brand-pink-3 underline underline-offset-4 hover:text-white">
               {email}
             </a>
           </p>
         )}
       </main>
-    </div>
-  );
-}
-
-export function Message({
-  icon: Icon,
-  title,
-  tone,
-  children,
-}: {
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  title: string;
-  tone?: "success";
-  children: React.ReactNode;
-}) {
-  return (
-    <div role="status" className="text-center">
-      <Icon aria-hidden className={`mx-auto size-12 ${tone === "success" ? "text-[#4ade9a]" : "text-white/45"}`} />
-      <h1 className="mt-4 text-balance text-2xl font-bold leading-tight">{title}</h1>
-      <p className="mt-3 break-words leading-7 text-white/70">{children}</p>
     </div>
   );
 }
