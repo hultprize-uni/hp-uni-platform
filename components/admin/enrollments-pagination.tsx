@@ -14,12 +14,14 @@ type Props = {
   kind: TeamKind | null;
 };
 
+// Sin filtro, la lista mezcla equipos y personas que aún no tienen uno: el término común es «inscripciones».
 function unit(kind: TeamKind | null, total: number): string {
   if (kind === "individuales") return total === 1 ? "inscripción individual" : "inscripciones individuales";
-  return total === 1 ? "equipo" : "equipos";
+  if (kind === "equipos") return total === 1 ? "equipo" : "equipos";
+  return total === 1 ? "inscripción" : "inscripciones";
 }
 
-/** Pie de la lista: cuántos equipos se ven del total y el cambio de página. */
+/** Pie de la lista: cuántas inscripciones se ven del total y el cambio de página. */
 export function EnrollmentsPagination({ page, pageCount, shown, total, q, status, kind }: Props) {
   return (
     <nav aria-label="Paginación" className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
