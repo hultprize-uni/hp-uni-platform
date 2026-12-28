@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartColumn, FileText, IdCard, LayoutTemplate, Trophy, UserPlus, Users } from "lucide-react";
+import { ChartColumn, ChevronDown, FileText, IdCard, LayoutTemplate, Trophy, UserPlus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CMS_GROUPS, CMS_PATH, cmsHref } from "./cms/sections";
 
@@ -22,7 +23,7 @@ const SECTIONS = [
  */
 function CmsSubnav({ pathname }: { pathname: string }) {
   return (
-    <div className="mb-3 hidden pl-3 lg:block">
+    <div className="pb-3 pl-3">
       {CMS_GROUPS.map(({ title, sections }, index) => (
         <div key={title} className="pt-4">
           <p id={`cms-grupo-${index}`} className="flex items-center gap-2.5 text-xs font-medium text-[#aaa2d6]">
@@ -52,6 +53,8 @@ function CmsSubnav({ pathname }: { pathname: string }) {
 /** Secciones del panel: columna en pantallas anchas; en el celular se reparten en filas, todas a la vista. */
 export function AdminNav() {
   const pathname = usePathname();
+  // Sin una elección previa, las secciones del contenido se despliegan solo al estar en ellas.
+  const [cmsChoice, setCmsChoice] = useState<boolean>();
 
   return (
     <nav aria-label="Secciones del panel">
@@ -59,8 +62,10 @@ export function AdminNav() {
         {SECTIONS.map(({ href, label, icon: Icon }) => {
           const currentPage = pathname === href;
           const active = currentPage || pathname.startsWith(`${href}/`);
+          const isCms = href === CMS_PATH;
+          const expanded = cmsChoice ?? active;
           return (
-            <li key={href} className="grow lg:grow-0">
+            <li key={href} className="relative grow lg:grow-0">
               <Link
                 href={href}
                 aria-current={currentPage ? "page" : active ? "location" : undefined}
@@ -72,7 +77,33 @@ export function AdminNav() {
                 <Icon aria-hidden="true" className={cn("size-4 max-[359px]:hidden lg:size-[1.15rem]", active && "text-brand-pink-3")} />
                 {label}
               </Link>
-              {href === CMS_PATH && active && <CmsSubnav pathname={pathname} />}
+              {isCms && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setCmsChoice(!expanded)}
+                    aria-expanded={expanded}
+                    aria-controls="cms-secciones"
+                    aria-label="Secciones de Contenido"
+                    title={expanded ? "Contraer" : "Expandir"}
+                    className="absolute right-0 top-0 hidden size-11 place-items-center rounded text-white/60 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-offset-[-2px]! lg:grid"
+                  >
+                    <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform duration-200", !expanded && "-rotate-90")} />
+                  </button>
+                  <div
+                    id="cms-secciones"
+                    inert={!expanded}
+                    className={cn(
+                      "hidden transition-[grid-template-rows,opacity] duration-200 ease-out lg:grid",
+                      expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0",
+                    )}
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <CmsSubnav pathname={pathname} />
+                    </div>
+                  </div>
+                </>
+              )}
             </li>
           );
         })}
