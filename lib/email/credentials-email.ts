@@ -1,6 +1,7 @@
-// Contenido del correo de aceptación (NEC-08, PTE-01): credenciales del portal, enlace del portal, grupo
-// de WhatsApp y correo de contacto. Función pura: no envía nada, solo construye asunto, HTML y texto plano.
+// Contenido del correo de aceptación para quien lidera el equipo (NEC-08, PTE-01): credenciales y enlace del portal,
+// comunidad de WhatsApp, aviso del grupo por equipo y correo de contacto. Función pura: no envía nada, solo construye asunto, HTML y texto plano.
 
+import { escapeHtml, TEAM_GROUP_NOTICE } from "./layout.ts";
 import { LOGO_ATTACHMENT, LOGO_CID } from "./logo.ts";
 
 export type CredentialsEmailInput = {
@@ -15,15 +16,6 @@ export type CredentialsEmailInput = {
 
 // Colores del diseño del correo de bienvenida. Los clientes de correo no admiten variables CSS.
 const BRAND = { ink: "#191919", pink: "#ea4899", cyan: "#12b1e7", panel: "#201d2e", raised: "#2b2740", line: "#3a3550" };
-
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 export function credentialsEmail(input: CredentialsEmailInput) {
   const name = escapeHtml(input.memberName);
@@ -58,7 +50,8 @@ export function credentialsEmail(input: CredentialsEmailInput) {
 <tr><td style="padding:18px 20px 12px;">${field("Usuario", email)}</td></tr>
 <tr><td style="padding:0 20px 18px;">${field("Contraseña temporal", password, "font-family:'Courier New',monospace;font-size:19px;letter-spacing:.06em;")}</td></tr>
 </table></td></tr>
-<tr><td style="padding:22px 36px 0;">${button(portal, "Entrar al portal", true)}${whatsapp ? button(whatsapp, "Unirme al grupo de WhatsApp", false) : ""}</td></tr>
+<tr><td style="padding:22px 36px 0;">${button(portal, "Entrar al portal", true)}${whatsapp ? button(whatsapp, "Unirme a la comunidad de WhatsApp", false) : ""}</td></tr>
+<tr><td style="padding:10px 36px 0;"><p style="margin:0;font-size:14px;line-height:1.6;color:#d6d4de;">${escapeHtml(TEAM_GROUP_NOTICE)}</p></td></tr>
 <tr><td style="padding:14px 36px 34px;"><p style="margin:0;font-size:13px;line-height:1.6;color:#8f8c9b;">No compartas este correo. Si no te inscribiste en Hult Prize at UNI, ignóralo.${contact ? ` Consultas: <a href="mailto:${contact}" style="color:#d6d4de;">${contact}</a>` : ""}</p></td></tr>
 </table></td></tr></table></body></html>`;
 
@@ -72,7 +65,9 @@ export function credentialsEmail(input: CredentialsEmailInput) {
     `Contraseña temporal: ${input.temporaryPassword}`,
     "",
     `Portal: ${input.portalUrl}`,
-    ...(input.whatsappUrl ? [`Grupo de WhatsApp: ${input.whatsappUrl}`] : []),
+    ...(input.whatsappUrl ? [`Comunidad de WhatsApp: ${input.whatsappUrl}`] : []),
+    "",
+    TEAM_GROUP_NOTICE,
     "",
     "No compartas este correo. Si no te inscribiste en Hult Prize at UNI, ignóralo.",
     ...(input.contactEmail ? [`Consultas: ${input.contactEmail}`] : []),
