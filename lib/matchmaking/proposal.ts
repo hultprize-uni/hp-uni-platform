@@ -3,6 +3,10 @@ import { z } from "zod";
 import { teamNameSchema } from "../validations/team-schema.ts";
 import { MAX_TEAM_SIZE, MIN_TEAM_SIZE } from "./team-formation.ts";
 
+/** Último día para que las personas inscritas por su cuenta armen su equipo; después, lo forma la organización. */
+export const SELF_TEAM_DEADLINE = { iso: "2027-01-12T23:59:59-05:00", label: "12 de enero" };
+export const canSelfFormTeam = (now = new Date()) => now.getTime() <= Date.parse(SELF_TEAM_DEADLINE.iso);
+
 export const RESPONSE_HOURS = 72;
 
 export type MatchAnswer = "PENDIENTE" | "ACEPTADA" | "RECHAZADA";

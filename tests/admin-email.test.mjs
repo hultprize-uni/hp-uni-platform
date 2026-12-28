@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { credentialsEmail } from "../lib/email/credentials-email.ts";
 import { escapeHtml, TEAM_GROUP_NOTICE } from "../lib/email/layout.ts";
+import { canSelfFormTeam } from "../lib/matchmaking/proposal.ts";
 import { admittedEmail, registrationEmail } from "../lib/email/registration-email.ts";
 
 test("credentials email escapes member data and includes what the participant needs", () => {
@@ -44,10 +45,11 @@ test("credentials email omits the WhatsApp button and the contact line when they
   assert.ok(!mail.text.includes("Consultas"));
 });
 
+const selfTeam = { deadline: "12 de enero", url: "https://example.org/formar-equipo" };
 const community = { whatsappUrl: "https://chat.whatsapp.com/abc", contactEmail: "contacto@example.org" };
 
 test("registration email shares the community link and adapts to the registration type", () => {
-  const send = (leaderName, isLeader) => registrationEmail({ memberName: "Ana <b>", leaderName, isLeader, ...community });
+  const send = (leaderName, isLeader) => registrationEmail({ memberName: "Ana <b>", leaderName, isLeader, selfTeam, ...community });
   const individual = send(null, true);
   const leader = send("Ana", true);
   const member = send("Luis", false);
@@ -57,11 +59,19 @@ test("registration email shares the community link and adapts to the registratio
     assert.ok(mail.html.includes("Ana &lt;b&gt;"));
   }
   assert.ok(individual.text.includes("inscripción individual"));
+  for (const part of [individual.html, individual.text]) {
+    assert.ok(part.includes("hasta el 12 de enero"));
+    assert.ok(part.includes(selfTeam.url));
+  }
+  for (const mail of [leader, member]) assert.ok(!mail.text.includes("12 de enero"));
   assert.ok(leader.text.includes("la inscripción de tu equipo"));
   assert.ok(member.text.includes("equipo que lidera Luis"));
 
-  const withoutLink = registrationEmail({ memberName: "Ana", leaderName: null, isLeader: true, whatsappUrl: null, contactEmail: null });
+  const withoutLink = registrationEmail({ memberName: "Ana", leaderName: null, isLeader: true, selfTeam: null, whatsappUrl: null, contactEmail: null });
   assert.ok(!withoutLink.html.includes("WhatsApp"));
+  assert.ok(withoutLink.text.includes("La organización formará tu equipo"));
+  assert.equal(canSelfFormTeam(new Date("2027-01-12T23:00:00-05:00")), true);
+  assert.equal(canSelfFormTeam(new Date("2027-01-13T00:00:00-05:00")), false);
 });
 
 test("admitted email announces the team group and carries no credentials", () => {

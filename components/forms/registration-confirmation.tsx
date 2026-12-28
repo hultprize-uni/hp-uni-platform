@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ArrowUpRight, CircleCheck } from "lucide-react";
 
+import { canSelfFormTeam, SELF_TEAM_DEADLINE } from "@/lib/matchmaking/proposal";
 import { WHATSAPP_GROUP_URL } from "@/lib/public-content";
 import { CONTACT_CHANNELS } from "@/lib/site-config";
 
@@ -67,7 +68,22 @@ export function RegistrationConfirmation({
             </li>
           </>
         ) : (
-          <li>Cuando formes parte de un equipo y sea admitido, te avisaremos por correo.</li>
+          <>
+            <li>
+              {canSelfFormTeam() ? (
+                <>
+                  Tienes hasta el {SELF_TEAM_DEADLINE.label} para{" "}
+                  <Link href="/formar-equipo" className="text-brand-pink-3 underline underline-offset-4">
+                    armar tu propio equipo
+                  </Link>
+                  . Pasado ese plazo, la organización formará los equipos.
+                </>
+              ) : (
+                "La organización formará tu equipo."
+              )}
+            </li>
+            <li>Te avisaremos por correo cuando tu equipo quede admitido.</li>
+          </>
         )}
       </ol>
 

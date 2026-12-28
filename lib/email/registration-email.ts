@@ -10,6 +10,8 @@ export type RegistrationEmailInput = {
   /** Quien lidera el equipo, o `null` en una inscripción individual. */
   leaderName: string | null;
   isLeader: boolean;
+  /** Plazo y página para armar equipo por cuenta propia; `null` si el plazo ya venció. Solo en individuales. */
+  selfTeam: { deadline: string; url: string } | null;
   whatsappUrl: string | null;
   contactEmail: string | null;
 };
@@ -27,12 +29,18 @@ export function registrationEmail(input: RegistrationEmailInput) {
       : `recibimos la inscripción en Hult Prize at UNI 2027 del equipo que lidera ${input.leaderName}, del que eres parte.`;
   const next = input.leaderName
     ? "La organización la revisará y les avisaremos por correo cuando el equipo quede admitido."
-    : "Todavía no necesitas tener equipo. Te avisaremos por correo cuando formes parte de uno y quede admitido.";
+    : input.selfTeam
+      ? `Tienes hasta el ${input.selfTeam.deadline} para armar tu propio equipo con otras personas inscritas. Pasado ese plazo, la organización formará los equipos.`
+      : "La organización formará tu equipo y te avisará por correo cuando quede admitido.";
+  const selfTeamUrl = !input.leaderName && input.selfTeam ? input.selfTeam.url : null;
   const invite = "Mientras tanto, únete a la comunidad de Hult Prize at UNI en WhatsApp para enterarte de todas las novedades.";
 
   const body = [
     paragraph(`Hola ${escapeHtml(input.memberName)}, ${escapeHtml(intro)}`),
     paragraph(escapeHtml(next)),
+    ...(selfTeamUrl
+      ? [paragraph(`¿Ya sabes con quiénes? <a href="${escapeHtml(selfTeamUrl)}" style="color:#ffffff;font-weight:700;">Armar mi equipo</a>`)]
+      : []),
     ...(input.whatsappUrl ? [paragraph(escapeHtml(invite)), button(escapeHtml(input.whatsappUrl), COMMUNITY_LABEL)] : []),
   ].join("");
   const text = [
@@ -40,6 +48,7 @@ export function registrationEmail(input: RegistrationEmailInput) {
     "",
     capitalize(intro),
     next,
+    ...(selfTeamUrl ? [`Armar mi equipo: ${selfTeamUrl}`] : []),
     ...(input.whatsappUrl ? ["", invite, `${COMMUNITY_LABEL}: ${input.whatsappUrl}`] : []),
     ...footerLines(input.contactEmail),
   ].join("\n");
