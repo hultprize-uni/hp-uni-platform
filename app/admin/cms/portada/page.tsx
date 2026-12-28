@@ -7,6 +7,7 @@ import { getHeroImages, getHomeContentRecord, getLandingEditorial } from "@/lib/
 import { EditCard } from "@/components/admin/cms/edit-card";
 import { CmsField, CmsSwitch } from "@/components/admin/cms/field";
 import { CmsImageField } from "@/components/admin/cms/image-field";
+import { IMAGE_FRAMES } from "@/components/admin/cms/image-frames";
 import { EditorialForm, HomeForm } from "@/components/admin/cms/landing-forms";
 import { CmsPage, CmsPanel, CmsPieces } from "@/components/admin/cms/layout-parts";
 import { AddPiece, ArrangeActions } from "@/components/admin/cms/piece-actions";
@@ -79,12 +80,12 @@ export default async function CmsHeroPage() {
       <CmsPanel title="Fotos">
         <CmsPieces
           title="Carrusel y fondo"
-          photos
+          frame="carousel"
           action={background < MAX_HERO_SLIDES && (
             <AddPiece label="Agregar foto" title="Agregar una foto al carrusel" action={updateHeroImageAction}>
               <input type="hidden" name="index" value="new" />
               <input type="hidden" name="version" value={version} />
-              <CmsImageField name="image" label="Foto" required />
+              <CmsImageField name="image" label="Foto" frame="carousel" required />
               <SlideText />
             </AddPiece>
           )}
@@ -96,8 +97,10 @@ export default async function CmsHeroPage() {
                 key={index}
                 action={updateHeroImageAction}
                 eyebrow={isBackground ? "Fondo" : `Foto ${index + 1}`}
+                detail={isBackground ? `Medida recomendada: ${IMAGE_FRAMES.background.width} × ${IMAGE_FRAMES.background.height} px` : undefined}
                 title={isBackground ? "Fondo de la portada" : image.caption || "Sin pie de foto"}
                 image={image.src}
+                frame={isBackground ? "background" : "carousel"}
                 dialogTitle={isBackground ? "Editar el fondo de la portada" : `Editar la foto ${index + 1} del carrusel`}
                 actions={!isBackground && (
                   <ArrangeActions
@@ -112,7 +115,7 @@ export default async function CmsHeroPage() {
               >
                 <input type="hidden" name="index" value={index} />
                 <input type="hidden" name="version" value={version} />
-                <CmsImageField name="image" label="Foto" current={image.src} required={isBackground} />
+                <CmsImageField name="image" label="Foto" frame={isBackground ? "background" : "carousel"} current={image.src} required={isBackground} />
                 {isBackground ? (
                   <>
                     <input type="hidden" name="alt" value="" />

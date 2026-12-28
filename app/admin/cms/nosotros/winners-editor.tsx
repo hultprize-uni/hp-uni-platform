@@ -28,7 +28,7 @@ function WinnerFields({ winner, edition }: { winner?: Winner; edition?: string }
     <>
       {winner && <input type="hidden" name="id" value={winner.id} />}
       {winner && <input type="hidden" name="version" value={winner.version} />}
-      <CmsImageField name="image" label="Foto" current={winner?.photoUrl} />
+      <CmsImageField name="image" label="Foto" frame="winner" current={winner?.photoUrl} />
       <CmsField name="edition" label="Edición" type="number" defaultValue={winner ? String(winner.edition) : edition} />
       <CmsField name="place" label="Puesto" type="number" defaultValue={winner && String(winner.place)} />
       <CmsField name="teamName" label="Nombre del equipo" max={120} defaultValue={winner?.teamName} />
@@ -69,7 +69,7 @@ export function WinnersEditor({ winners, shown }: { winners: Winner[]; shown: st
   return (
     <CmsPieces
       title="Equipos premiados"
-      photos
+      frame="winner"
       action={
         <AddPiece label="Agregar ganador" title="Agregar ganador" action={saveWinnerAction}>
           <WinnerFields edition={shown} />
@@ -85,6 +85,7 @@ export function WinnersEditor({ winners, shown }: { winners: Winner[]; shown: st
           title={winner.teamName}
           detail={winner.description}
           image={winner.photoUrl}
+          frame="winner"
           dialogTitle={`Editar ${winner.teamName}`}
           actions={<DeleteWinner winner={winner} />}
         >

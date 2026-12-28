@@ -82,7 +82,7 @@ export function TeamEditor({ organizers }: { organizers: OrganizerView[] }) {
           action={(data) => saveOrganizerAction(person?.id ?? null, data)}
           onClose={() => setEditing(null)}
         >
-          <CmsImageField name="photo" label="Foto" current={person?.photoUrl} hint="De preferencia cuadrada, con el rostro al centro." />
+          <CmsImageField name="photo" label="Foto" frame="person" current={person?.photoUrl} />
           <CmsField name="name" label="Nombre y apellido" max={120} defaultValue={person?.name} />
           <CmsField name="role" label="Cargo" max={120} defaultValue={person?.role} />
           <CmsField name="group" label="Ubicación en la sección" defaultValue={person?.group ?? "AREA"} options={GROUPS} />

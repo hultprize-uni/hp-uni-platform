@@ -331,3 +331,11 @@ test("equipo y ganadores: LinkedIn opcional y solo de linkedin.com", () => {
   assert.equal(winnerSchema.parse(winner).edition, 2027);
   assert.equal(winnerSchema.safeParse({ ...winner, place: "0" }).success, false);
 });
+
+test("la vista previa calcula la zona de la foto que se ve en la web", async () => {
+  const { IMAGE_FRAMES, visibleArea } = await import("../components/admin/cms/image-frames.ts");
+  assert.deepEqual(visibleArea({ width: 600, height: 600 }, IMAGE_FRAMES.person), { left: 0, top: 0, width: 100, height: 100 });
+  assert.deepEqual(visibleArea({ width: 1200, height: 600 }, IMAGE_FRAMES.person), { left: 25, top: 0, width: 50, height: 100 });
+  // El recorte del ponente conserva la parte superior: el 25 % del sobrante queda arriba.
+  assert.deepEqual(visibleArea({ width: 900, height: 2000 }, IMAGE_FRAMES.speaker), { left: 0, top: 12.5, width: 100, height: 50 });
+});

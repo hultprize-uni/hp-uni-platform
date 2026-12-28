@@ -139,7 +139,6 @@ export function PartnersEditor({ partners }: { partners: PartnerView[] }) {
             name="logo"
             label="Logo"
             current={partner?.logoUrl}
-            logo
             hint="De preferencia, la versión para fondo claro. Sin logo se muestra el nombre."
           />
           <CmsField

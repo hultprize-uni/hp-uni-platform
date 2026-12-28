@@ -7,6 +7,7 @@ import type { ActionResult } from "@/lib/actions/types";
 import { publicImageSource } from "@/lib/cms/image-source";
 import { BUTTON, ICON_BUTTON } from "../ui";
 import { EditorDialog } from "./editor-dialog";
+import { getImageFrame, type ImageFrameName } from "./image-frames";
 
 type Props = {
   action: (data: FormData) => Promise<ActionResult>;
@@ -16,6 +17,8 @@ type Props = {
   eyebrow?: string;
   /** Presente en las piezas con foto, aunque todavía no tengan una. */
   image?: string | null;
+  /** Lugar de la web donde se muestra la foto; la miniatura toma su proporción, sin recortar la imagen. */
+  frame?: ImageFrameName;
   dialogTitle: string;
   /** Botones adicionales, como ordenar y eliminar. */
   actions?: ReactNode;
@@ -24,7 +27,7 @@ type Props = {
 };
 
 /** Pieza editable de la landing: tarjeta si lleva foto, fila si es solo texto. Va dentro de una lista. */
-export function EditCard({ action, title, detail, eyebrow, image, dialogTitle, actions, children }: Props) {
+export function EditCard({ action, title, detail, eyebrow, image, frame = "carousel", dialogTitle, actions, children }: Props) {
   const [open, setOpen] = useState(false);
   const source = publicImageSource(image);
   const dialog = open && (
@@ -55,11 +58,12 @@ export function EditCard({ action, title, detail, eyebrow, image, dialogTitle, a
     );
   }
 
+  const { width, height } = getImageFrame(frame);
   return (
     <li className="flex flex-col overflow-hidden rounded border border-white/10 bg-(--hp-panel-head)">
-      <div className="relative grid aspect-[16/10] place-items-center bg-white/5">
+      <div className="relative grid place-items-center bg-white/5" style={{ aspectRatio: `${width} / ${height}` }}>
         {source ? (
-          <Image src={source} alt="" fill sizes="(min-width: 1024px) 20rem, 50vw" className="object-cover" unoptimized={!source.startsWith("/")} />
+          <Image src={source} alt="" fill sizes="(min-width: 1024px) 20rem, 50vw" className="object-contain" unoptimized={!source.startsWith("/")} />
         ) : (
           <span className="text-xs text-white/55">Falta la foto</span>
         )}

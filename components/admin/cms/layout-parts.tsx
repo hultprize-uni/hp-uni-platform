@@ -4,6 +4,7 @@ import { ChevronRight, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import motion from "../motion.module.css";
 import { PageHeader } from "../page-header";
+import { getImageFrame, type ImageFrameName } from "./image-frames";
 import { BUTTON, PAGE, SURFACE } from "../ui";
 import { CMS_PATH, type CmsSection } from "./sections";
 
@@ -59,14 +60,24 @@ export function CmsPanel({ title, description, action, children }: { title: stri
 }
 
 /** Separa, dentro de un bloque, los textos de las piezas que se editan una a una. */
-export function CmsPieces({ title, photos = false, action, children }: { title: string; photos?: boolean; action?: ReactNode; children: ReactNode }) {
+export function CmsPieces({ title, frame, action, children }: {
+  title: string;
+  /** Presente si las piezas llevan foto: las muestra en cuadrícula e indica la medida recomendada. */
+  frame?: ImageFrameName;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const size = frame && getImageFrame(frame);
   return (
     <div className="[&:not(:first-child)]:mt-6 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-white/10 [&:not(:first-child)]:pt-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium text-white/70">{title}</h3>
+        <div>
+          <h3 className="text-sm font-medium text-white/70">{title}</h3>
+          {size && <p className="mt-0.5 text-xs text-white/60">Medida recomendada: {size.width} × {size.height} px</p>}
+        </div>
         {action}
       </div>
-      <ul className={cn(photos ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-3" : "divide-y divide-white/10")}>{children}</ul>
+      <ul className={cn(frame ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-3" : "divide-y divide-white/10")}>{children}</ul>
     </div>
   );
 }

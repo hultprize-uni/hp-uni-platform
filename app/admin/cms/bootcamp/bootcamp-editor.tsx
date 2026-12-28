@@ -146,7 +146,7 @@ export function BootcampEditor({ details, version }: { details: BootcampDetails;
           <CmsField name="speakers" label="Ponentes" max={200} defaultValue={session?.speakers} placeholder="Por confirmar" optional />
           <CmsField name="speakerRole" label="Cargo y organización" max={160} defaultValue={session?.speakerRole} optional />
           <CmsField name="speakerBio" label="Reseña del ponente" max={400} defaultValue={session?.speakerBio} rows={2} optional />
-          <CmsImageField name="photo" label="Foto del ponente (opcional)" current={session?.speakerPhoto} />
+          <CmsImageField name="photo" label="Foto del ponente (opcional)" frame="speaker" current={session?.speakerPhoto} />
           {session?.speakerPhoto && <CmsSwitch name="removePhoto" label="Quitar la foto actual" />}
         </EditorDialog>
       )}
