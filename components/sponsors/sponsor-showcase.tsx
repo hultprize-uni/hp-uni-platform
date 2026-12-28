@@ -1,15 +1,16 @@
 import type { CSSProperties } from 'react'
 import { ArrowUpRight } from 'lucide-react'
+import { AlliancesMarquee } from '@/components/alliances-marquee'
 import { PartnerLogo, hasLogo } from '@/components/partner-logo'
 import { Spotlight } from '@/components/sponsors/spotlight'
 import { httpsUrl } from '@/lib/public-content'
 import type { PartnerView } from '@/lib/queries/public'
-import { groupPartners } from '@/lib/sponsorship'
+import { groupPartners, isPremium } from '@/lib/sponsorship'
 
-function PartnerTile({ partner, index, large }: { partner: PartnerView; index: number; large?: boolean }) {
+function PartnerTile({ partner, index }: { partner: PartnerView; index: number }) {
   const website = httpsUrl(partner.websiteUrl)
-  const className = `sponsor-tile flex h-full items-center justify-center rounded-md border ${hasLogo(partner) ? 'partner-plate' : 'partner-pending'} ${large ? 'min-h-36 p-8' : 'min-h-26 p-4'}`
-  const logo = <PartnerLogo partner={partner} className={large ? 'max-h-20' : 'max-h-16'} textClassName={large ? 'text-2xl' : 'text-base'} />
+  const className = `sponsor-tile flex h-full items-center justify-center rounded-md border ${hasLogo(partner) ? 'partner-plate' : 'partner-pending'} min-h-36 p-8`
+  const logo = <PartnerLogo partner={partner} className="max-h-20" textClassName="text-2xl" />
 
   return (
     <li className="sponsor-tile-item" style={{ '--i': index } as CSSProperties}>
@@ -73,30 +74,32 @@ export function SponsorShowcase({ partners }: { partners: PartnerView[] }) {
   const { main, sponsors, allies } = groupPartners(partners)
 
   return (
-    <section aria-labelledby="sponsors-2027" className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-      <h2 id="sponsors-2027" className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Quiénes hacen posible la edición 2027</h2>
-      <div className="mt-8 space-y-4">
-        {main.length > 0 ? main.map(partner => <MainSponsor key={partner.id} partner={partner} />) : <OpenSlot />}
+    <section aria-labelledby="sponsors-2027" className="overflow-hidden py-12 sm:py-16">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <h2 id="sponsors-2027" className="text-3xl font-bold tracking-tight text-white">Sponsor principal</h2>
+        <div className="mt-8 space-y-4">
+          {main.length > 0 ? main.map(partner => <MainSponsor key={partner.id} partner={partner} />) : <OpenSlot />}
+        </div>
+        {sponsors.length > 0 && (
+          <>
+            <h3 className="mt-12 text-lg font-semibold text-white/85">{sponsors.every(isPremium) ? 'Premium' : 'Sponsors'}</h3>
+            <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+              {sponsors.map((partner, index) => <PartnerTile key={partner.id} partner={partner} index={index} />)}
+            </ul>
+          </>
+        )}
       </div>
-      {sponsors.length > 0 && (
-        <>
-          <h3 className="mt-10 text-lg font-semibold text-white">Sponsors</h3>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-            {sponsors.map((partner, index) => <PartnerTile key={partner.id} partner={partner} index={index} large />)}
-          </ul>
-        </>
-      )}
       {allies.length > 0 && (
         <>
-          <h3 className="mt-10 text-lg font-semibold text-white">Aliados</h3>
-          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
-            {allies.map((partner, index) => <PartnerTile key={partner.id} partner={partner} index={index} />)}
-            <li className="sponsor-tile-item" style={{ '--i': allies.length } as CSSProperties}>
-              <a href="#conversemos" className="flex h-full min-h-26 items-center justify-center rounded-md border border-brand-pink/60 p-4 text-balance text-center font-semibold text-brand-pink-3 transition-colors hover:bg-brand-pink/15 hover:text-white">
-                Sumar mi organización
-              </a>
-            </li>
-          </ul>
+          <div className="mx-auto mt-12 flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 sm:px-8">
+            <h3 className="text-lg font-semibold text-white/85">Aliados</h3>
+            <a href="#conversemos" className="inline-flex min-h-11 items-center font-semibold text-brand-pink-3 underline decoration-brand-pink/50 underline-offset-4 hover:text-white">
+              Sumar mi organización
+            </a>
+          </div>
+          <div className="mt-5">
+            <AlliancesMarquee partners={allies} />
+          </div>
         </>
       )}
     </section>
