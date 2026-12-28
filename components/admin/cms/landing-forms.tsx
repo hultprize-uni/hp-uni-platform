@@ -5,6 +5,7 @@ import { EditCard } from "./edit-card";
 import { CmsField } from "./field";
 import { CmsForm } from "./form";
 import { CmsImageField } from "./image-field";
+import { IMAGE_FRAMES, type ImageFrameName } from "./image-frames";
 import { CmsPieces } from "./layout-parts";
 import { AddPiece, ArrangeActions } from "./piece-actions";
 
@@ -57,6 +58,9 @@ export function EditorialForm<G extends TextGroup>({ group, fields, hints = {}, 
   );
 }
 
+/** Los grupos con foto se llaman igual que su marco; los de solo texto no tienen uno. */
+const photoFrame = (group: CardGroup): ImageFrameName | undefined => (group in IMAGE_FRAMES ? (group as ImageFrameName) : undefined);
+
 function CardFields({ group, index, version, card, titleLabel, textLabel }: {
   group: CardGroup;
   index: number;
@@ -65,16 +69,16 @@ function CardFields({ group, index, version, card, titleLabel, textLabel }: {
   titleLabel: string;
   textLabel: string;
 }) {
-  const { photo } = EDITORIAL_CARDS[group];
+  const frame = photoFrame(group);
   return (
     <>
       <input type="hidden" name="group" value={group} />
       <input type="hidden" name="index" value={index} />
       <input type="hidden" name="version" value={version} />
-      {photo && <CmsImageField name="image" label="Foto" current={card?.src} required={!card} />}
+      {frame && <CmsImageField name="image" label="Foto" frame={frame} current={card?.src} required={!card} />}
       <CmsField name="title" label={titleLabel} max={120} defaultValue={card?.title} wide />
       <CmsField name="description" label={textLabel} max={1000} defaultValue={card?.description} rows={4} optional />
-      {photo && (
+      {frame && (
         <CmsField name="alt" label="Descripción de la foto" max={180} defaultValue={card?.alt} wide hint="La leen en voz alta los lectores de pantalla. Cuenta qué se ve en la imagen." />
       )}
     </>
@@ -91,13 +95,13 @@ export function EditorialCards({ group, title, itemLabel, titleLabel = "Título"
   textLabel?: string;
 }) {
   const cards: Card[] = content[group];
-  const { photo, min, max } = EDITORIAL_CARDS[group];
+  const { min, max } = EDITORIAL_CARDS[group];
   const resizable = max > min;
   const fields = { group, version, titleLabel, textLabel };
   return (
     <CmsPieces
       title={title}
-      photos={photo}
+      frame={photoFrame(group)}
       action={resizable && cards.length < max && (
         <AddPiece label={`Agregar ${itemLabel}`} title={`Agregar ${itemLabel}`} action={updateLandingEditorial}>
           <CardFields {...fields} index={cards.length} />
@@ -111,6 +115,7 @@ export function EditorialCards({ group, title, itemLabel, titleLabel = "Título"
           title={card.title}
           detail={card.description}
           image={card.src}
+          frame={photoFrame(group)}
           dialogTitle={`Editar ${itemLabel}`}
           actions={resizable && (
             <ArrangeActions

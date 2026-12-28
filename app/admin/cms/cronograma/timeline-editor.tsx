@@ -86,7 +86,7 @@ export function TimelineEditor({ events }: { events: TimelineEventView[] }) {
           <CmsField name="date" label="Fecha de inicio" type="date" defaultValue={item?.date.slice(0, 10)} />
           <CmsField name="endDate" label="Fecha de fin" type="date" defaultValue={item?.endDate?.slice(0, 10)} optional />
           <CmsField name="description" label="Descripción" max={1000} defaultValue={item?.description} rows={4} />
-          <CmsImageField name="photo" label="Foto" current={item?.photoUrl} hint="Sin foto, la web usa una de respaldo." />
+          <CmsImageField name="photo" label="Foto" frame="milestone" current={item?.photoUrl} hint="Sin foto, la web usa una de respaldo." />
           <CmsSwitch name="isBootcamp" label="Es una actividad del Bootcamp" defaultChecked={item?.isBootcamp} />
         </EditorDialog>
       )}
