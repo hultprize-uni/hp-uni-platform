@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CircleCheck, Clock, Link2Off, UsersRound } from "lucide-react";
-import { Message, PublicShell } from "@/components/matchmaking/public-shell";
+import { Message } from "@/components/matchmaking/message";
+import { PublicShell } from "@/components/matchmaking/public-shell";
 import { ResponseButtons } from "@/components/matchmaking/response-buttons";
 import { AVAILABILITY, INTERESTS, labelFor, SKILLS } from "@/lib/matchmaking/profile";
 import { formatDeadline, type InvitationKind } from "@/lib/matchmaking/proposal";

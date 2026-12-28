@@ -8,13 +8,13 @@ import { ProgramNavigation } from '@/components/program-navigation'
 import { formatProgramDate } from '@/lib/competition-program'
 import { getBootcampMilestones, getBootcampProgram } from '@/lib/cms/bootcamp'
 import { getRegistrationHref } from '@/lib/public-content'
-import { getBootcampDetails, getHomeContent, listAdditionalTimelineEvents } from '@/lib/queries/public'
+import { getBootcampDetails, getHomeContent, getLandingEditorial, listAdditionalTimelineEvents } from '@/lib/queries/public'
 
 export const metadata: Metadata = { title: 'Cronograma 2027 | Hult Prize at UNI' }
 
 export default async function SchedulePage() {
   await connection()
-  const [home, { details }] = await Promise.all([getHomeContent(), getBootcampDetails()])
+  const [home, { details }, { content }] = await Promise.all([getHomeContent(), getBootcampDetails(), getLandingEditorial()])
   const program = getBootcampProgram(details)
   const events = await listAdditionalTimelineEvents(program.sessions)
   const registrationHref = getRegistrationHref(home)
@@ -29,7 +29,7 @@ export default async function SchedulePage() {
           <h1 className="mt-8 text-balance text-center text-4xl font-bold tracking-tight text-white sm:text-6xl">Cronograma 2027.</h1>
         </div>
         <div className="mt-8">
-          <StagesSection events={[...getBootcampMilestones(program), ...events]} detailed />
+          <StagesSection events={[...getBootcampMilestones(program, content.bootcampMilestone[0]), ...events]} detailed />
         </div>
         <section id="bootcamp" aria-labelledby="bootcamp-heading" className="mx-auto mt-12 max-w-5xl scroll-mt-24 px-5 text-center sm:px-8">
           <p className="text-sm font-semibold text-brand-pink-3">{program.dateLabel}</p>

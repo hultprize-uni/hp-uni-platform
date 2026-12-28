@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
-import { CAMPUS_HISTORY_SOURCE, GLOBAL_JOURNEY_SOURCE, type LandingEditorial } from '@/lib/cms/landing-editorial'
+import type { LandingEditorial } from '@/lib/cms/landing-editorial'
 
 const link = 'inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-cyan underline underline-offset-4 hover:text-white'
 
@@ -18,8 +18,8 @@ export function CompetitionOverview({ global, campus, stages, history }: Pick<La
               </li>
             ))}
           </ol>
-          <a href={GLOBAL_JOURNEY_SOURCE} className={link + ' mt-4'}>
-            Ver etapas en Hult Prize <ArrowUpRight size={16} aria-hidden="true" />
+          <a href={global.globalLinkUrl} className={link + ' mt-4'}>
+            {global.globalLinkLabel} <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>
       </section>
@@ -38,7 +38,7 @@ export function CompetitionOverview({ global, campus, stages, history }: Pick<La
                 <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-white/75">{campus.vision}</p>
               </div>
             </div>
-            <a href="#equipo" className={link + ' mt-5'}>Conoce al equipo organizador</a>
+            <a href="#equipo" className={link + ' mt-5'}>{campus.teamLinkLabel}</a>
           </div>
           <div className="border border-white/15 bg-white/5 p-5 sm:p-6">
             <h3 className="text-xl font-semibold text-white">{campus.historyHeading}</h3>
@@ -50,8 +50,8 @@ export function CompetitionOverview({ global, campus, stages, history }: Pick<La
                 </li>
               ))}
             </ul>
-            <a href={CAMPUS_HISTORY_SOURCE} className={link}>
-              Nota de la UNI sobre la edición 2026 <ArrowUpRight size={16} aria-hidden="true" />
+            <a href={campus.historyLinkUrl} className={link}>
+              {campus.historyLinkLabel} <ArrowUpRight size={16} aria-hidden="true" />
             </a>
           </div>
         </div>

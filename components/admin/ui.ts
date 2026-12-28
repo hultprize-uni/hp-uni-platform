@@ -14,8 +14,11 @@ export const BUTTON = {
   danger: `${BASE} bg-(--hp-danger) text-brand-ink hover:brightness-110`,
 } as const;
 
+export const ICON_BUTTON =
+  "inline-flex size-10 shrink-0 items-center justify-center rounded text-white/70 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-offset-[-2px]! disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-4";
+
 export const FIELD =
-  "h-11 w-full rounded border border-white/15 bg-black/25 px-3 text-base text-white outline-none transition-colors placeholder:text-white/50 hover:border-white/30 focus-visible:border-brand-pink focus-visible:outline-none! sm:text-sm";
+  "h-11 w-full rounded border border-white/15 bg-black/25 px-3 text-base text-white outline-none transition-colors placeholder:text-white/50 hover:border-white/30 focus-visible:border-brand-pink focus-visible:outline-none! aria-invalid:border-(--hp-danger) sm:text-sm";
 
 export const TH = "px-4 py-3 text-left text-xs font-medium text-white/60";
 

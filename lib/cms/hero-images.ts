@@ -18,4 +18,6 @@ export const defaultHeroImages: HeroImage[] = [
   { src: '/campus/uni-dron.webp', alt: '', caption: '' },
 ]
 
-export const heroImagesSchema = z.array(heroImageSchema).length(defaultHeroImages.length)
+/** Fotos del carrusel, sin contar el fondo, que ocupa siempre la última posición. */
+export const MAX_HERO_SLIDES = 8
+export const heroImagesSchema = z.array(heroImageSchema).min(2).max(MAX_HERO_SLIDES + 1)

@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 
 import { RegisterTeamForm } from "@/components/forms/register-team-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getContactInfo } from "@/lib/queries/public";
 
 export const metadata: Metadata = {
   title: "Inscripción | Hult Prize at UNI",
   description: "Inscríbete de forma individual o con tu equipo en Hult Prize at UNI.",
 };
 
-export default function RegistroPage() {
+export default async function RegistroPage() {
+  await connection();
+  const { email, whatsappUrl } = await getContactInfo();
   return (
     <>
       <SiteHeader showCta={false} />
@@ -40,7 +44,7 @@ export default function RegistroPage() {
           </p>
         </header>
 
-        <RegisterTeamForm />
+        <RegisterTeamForm contactEmail={email} whatsappUrl={whatsappUrl} />
       </main>
       <SiteFooter showCta={false} />
     </>
