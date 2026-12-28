@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import { LogoutButton } from "@/components/auth/logout-button";
 import type { GoogleError } from "@/lib/auth/google";
@@ -9,6 +8,7 @@ import { ParticipantScreen } from "./participant-screen";
 import { AdminScreen } from "./admin-screen";
 import { LOGIN_VARIANTS, type LoginVariant } from "./variants";
 import styles from "./login.module.css";
+import { BackLink } from "@/components/ui/back-link";
 
 type Props = {
   variant: LoginVariant;
@@ -40,13 +40,7 @@ export function LoginScreen({ variant, unauthorized, signedIn, googleEnabled, go
             className="h-16 w-auto object-contain sm:h-20"
           />
         </Link>
-        <Link
-          href="/"
-          className="inline-flex min-h-10 items-center gap-1.5 px-2 text-sm text-white/65 transition-colors hover:text-white"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Volver al sitio
-        </Link>
+        <BackLink>Volver al sitio</BackLink>
       </header>
 
       <div className="relative flex flex-1 items-center justify-center px-5 pb-12 pt-2 sm:px-8">

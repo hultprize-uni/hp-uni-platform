@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BackLink } from '@/components/ui/back-link'
 
 const sections = [
   { href: '/cronograma', label: 'Cronograma' },
@@ -8,9 +9,7 @@ const sections = [
 export function ProgramNavigation({ current }: { current: (typeof sections)[number]['href'] }) {
   return (
     <>
-      <Link href="/#inicio" className="inline-flex min-h-11 items-center text-sm text-white/70 hover:text-white">
-        ← Volver al inicio
-      </Link>
+      <BackLink href="/#inicio" />
       <nav aria-label="Programa del concurso" className="mt-4 flex gap-5 border-b border-white/20">
         {sections.map(({ href, label }) => (
           <Link
