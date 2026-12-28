@@ -106,6 +106,6 @@ export function HeroSection({ content, registrationHref, slides, background }: {
       </div>
     </div>
     </div>
-    <div className="relative mx-auto mt-7 flex max-w-7xl flex-wrap items-center justify-between gap-5 border-t border-white/15 px-5 pt-5 sm:px-8"><div aria-label="Hult Prize at UNI" className="hult-signature"><span>Hult Prize<span className="text-brand-pink"> at UNI</span></span><span className="text-xs font-normal tracking-[.18em] text-white/55">IDEAS QUE CONECTAN</span></div><Image src="/logos/ef-hult-uni-degradado.png" alt="EF Hult Prize at UNI, identidad actualizada" width={381} height={258} className="h-20 w-auto max-w-[42%] object-contain sm:h-28" /></div>
+    <div className="relative mx-auto mt-7 flex max-w-7xl flex-wrap items-center justify-between gap-5 border-t border-white/15 px-5 pt-5 sm:px-8"><div aria-label="Hult Prize at UNI" className="hult-signature"><span>Hult Prize<span className="text-brand-pink"> at UNI</span></span><span className="text-xs font-normal tracking-[.18em] text-white/65">IDEAS QUE CONECTAN</span></div><Image src="/logos/ef-hult-uni-degradado.png" alt="EF Hult Prize at UNI, identidad actualizada" width={381} height={258} className="h-20 w-auto max-w-[42%] object-contain sm:h-28" /></div>
   </section>
 }
