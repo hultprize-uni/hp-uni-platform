@@ -8,43 +8,65 @@ import { cn } from "@/lib/utils";
 import { MAX_LOGO_BYTES } from "@/lib/validations/cms-schema";
 import { BUTTON } from "../ui";
 import { useFieldError } from "./form";
+import { getImageFrame, visibleArea, type ImageFrameName } from "./image-frames";
 
 type Props = {
   name: string;
   label: string;
   current?: string | null;
   required?: boolean;
-  /** Muestra la imagen completa sobre fondo blanco, como se publica un logo. */
-  logo?: boolean;
+  /** Lugar de la web donde se muestra: define la medida recomendada y la zona visible. Sin él, se trata como un logo. */
+  frame?: ImageFrameName;
   hint?: string;
 };
 
-/** Selector de imagen con vista previa del archivo actual o del elegido. */
-export function CmsImageField({ name, label, current, required = false, logo = false, hint }: Props) {
+const LOGO_ADVICE = "De preferencia, horizontal y de 600 px de ancho o más.";
+
+/** Selector de imagen. La vista previa muestra la foto completa y oscurece lo que el recorte de la web deja fuera. */
+export function CmsImageField({ name, label, current, required = false, frame, hint }: Props) {
   const id = useId();
   const error = useFieldError(name);
   const [file, setFile] = useState<{ name: string; url: string } | null>(null);
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
   const source = file?.url ?? publicImageSource(current);
+  const [size, setSize] = useState<{ source: string; width: number; height: number } | null>(null);
+  const shape = frame && getImageFrame(frame);
+  const measured = size?.source === source ? size : null;
+  const area = shape && !shape.variable && measured ? visibleArea(measured, shape) : null;
+  const cropped = area !== null && (shape?.round || Math.min(area.width, area.height) < 98);
+  const small = shape && measured && (measured.width < shape.width * 0.75 || measured.height < shape.height * 0.75);
 
   return (
     <div className="grid gap-1.5 sm:col-span-2">
       <span className="text-sm font-medium text-white/85">{label}</span>
       <div className="flex flex-wrap items-center gap-4">
-        <div className={cn("grid h-28 w-44 shrink-0 place-items-center overflow-hidden rounded border border-white/15", logo && source ? "bg-white" : "bg-black/25")}>
-          {source ? (
+        {source ? (
+          <div className={cn("relative shrink-0 overflow-hidden rounded border border-white/15", frame ? "bg-black/25" : "bg-white p-2")}>
             <Image
               src={source}
               alt={file ? "Vista previa del archivo elegido" : "Imagen actual"}
-              width={352}
-              height={224}
+              width={416}
+              height={416}
               unoptimized
-              className={cn("size-full", logo ? "object-contain p-2" : "object-cover")}
+              onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) => setSize({ source, width, height })}
+              className="block h-auto max-h-52 w-auto max-w-52"
             />
-          ) : (
-            <span className="text-xs text-white/55">Sin imagen</span>
-          )}
-        </div>
+            {area && cropped && (
+              <div
+                aria-hidden="true"
+                className={cn("absolute shadow-[0_0_0_999px_rgb(0_0_0/0.65)] outline-1 -outline-offset-1 outline-white/70", shape?.round && "rounded-full")}
+                style={{ left: `${area.left}%`, top: `${area.top}%`, width: `${area.width}%`, height: `${area.height}%` }}
+              />
+            )}
+          </div>
+        ) : (
+          <div
+            className="grid w-44 shrink-0 place-items-center rounded border border-dashed border-white/25 bg-black/25 text-xs text-white/55"
+            style={{ aspectRatio: shape ? `${shape.width} / ${shape.height}` : "16 / 10" }}
+          >
+            Sin imagen
+          </div>
+        )}
         <div className="min-w-0 flex-1 basis-48">
           <input
             id={id}
@@ -70,9 +92,26 @@ export function CmsImageField({ name, label, current, required = false, logo = f
             <ImageUp aria-hidden="true" />
             {current ? "Reemplazar" : "Elegir imagen"}
           </label>
-          <p id={`${id}-hint`} className="mt-2 text-xs leading-5 text-white/55 [overflow-wrap:anywhere]">
-            {file ? file.name : <>PNG, JPG o WebP, hasta 2 MB. {hint}</>}
-          </p>
+          <div id={`${id}-hint`} className="mt-2 grid gap-1 text-xs leading-5 text-white/60 [overflow-wrap:anywhere]">
+            {shape ? (
+              <p>
+                <span className="font-semibold text-white/85">
+                  Medida recomendada: {shape.width} × {shape.height} px
+                </span>
+                {shape.width === shape.height ? " (cuadrada)." : "."} {shape.note}
+              </p>
+            ) : (
+              <p>{LOGO_ADVICE}</p>
+            )}
+            <p>PNG, JPG o WebP, hasta 2 MB. {hint}</p>
+            {measured && (
+              <p>
+                {file ? `${file.name}: ` : "Imagen actual: "}
+                {measured.width} × {measured.height} px.{cropped && " Lo oscurecido no se ve en la web."}
+              </p>
+            )}
+            {small && <p className="text-brand-yellow">Es más pequeña de lo recomendado y podría verse borrosa.</p>}
+          </div>
           {error && <p className="mt-1 text-xs leading-5 text-[#ff9aa0]">{error}</p>}
         </div>
       </div>
