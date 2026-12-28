@@ -1,13 +1,14 @@
 "use server";
 
-// Aceptar una postulación y entregar las credenciales (NEC-06, NEC-08), y reenviarlas si hace falta.
+// Aceptar una postulación, entregar las credenciales a quien lidera y avisar al resto (NEC-06, NEC-08), y reenviar
+// las credenciales si hace falta.
 // Toda acción llama primero a requireRole("ADMIN") y valida con Zod.
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/actions/types";
 import { canAdmit, canTransition, NEEDS_TEAM_MESSAGE } from "@/lib/admin/team-review";
-import { deliverCredentials, teamForDelivery } from "@/lib/admin/credentials-delivery";
+import { deliverCredentials, notifyAdmitted, teamForDelivery } from "@/lib/admin/credentials-delivery";
 import { isMailConfigured } from "@/lib/email/mailer";
 import { fail, INVALID, teamIdSchema } from "./team-action-utils";
 
@@ -31,7 +32,9 @@ async function acceptAndSend(teamId: string, options: { resend: boolean }): Prom
       return { success: false, message: "La postulación no se puede aceptar en su estado actual." };
   }
 
-  const failed = await deliverCredentials(team);
+  const [leader, ...others] = team.members;
+  const failed = (await deliverCredentials(team.name, leader)) ? [] : [leader.email];
+  if (!options.resend) failed.push(...(await notifyAdmitted(team.name, others)));
   if (failed.length) {
     return {
       success: false,
@@ -48,8 +51,8 @@ async function acceptAndSend(teamId: string, options: { resend: boolean }): Prom
   return {
     success: true,
     message: options.resend
-      ? `Credenciales reenviadas a ${team.members.length} integrante(s).`
-      : `Postulación aceptada. Se enviaron las credenciales a ${team.members.length} integrante(s).`,
+      ? `Credenciales reenviadas a ${leader.email}.`
+      : `Postulación aceptada. Se enviaron las credenciales a ${leader.email} y el aviso a ${others.length} integrante(s) más.`,
   };
 }
 
