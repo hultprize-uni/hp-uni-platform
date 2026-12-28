@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/session";
 import { getBotKnowledge, getWebsiteFacts } from "@/lib/bot/context";
 import { listUnansweredQuestions } from "@/lib/bot/handle";
+import { BotConnection } from "./bot-connection";
 import { BotEditor } from "./bot-editor";
 
 export const metadata: Metadata = { title: "Bot de WhatsApp" };
@@ -25,6 +27,12 @@ export default async function AdminBotPage() {
         El bot lee este texto completo antes de cada respuesta y solo contesta con lo que encuentra aquí y en la web.
         Escribe con tus palabras o pega un documento: no hace falta un formato especial. Los cambios se aplican al guardar.
       </p>
+      <section className="mt-8 border border-white/15 p-5">
+        <h2 className="text-xl font-semibold text-white">Conexión</h2>
+        <Suspense fallback={<p className="mt-4 text-sm text-white/65">Consultando el estado…</p>}>
+          <BotConnection enabled={knowledge.enabled} />
+        </Suspense>
+      </section>
       <BotEditor knowledge={knowledge} version={version} />
 
       <section className="mt-12 border-t border-white/20 pt-6">

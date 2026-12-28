@@ -7,9 +7,11 @@ import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/types";
 import { requireRole } from "@/lib/auth/session";
 import { isAnswerConfigured, type BotReply } from "@/lib/bot/answer";
+import { connectNumber, describeConnectionError, pinSchema } from "@/lib/bot/connection";
 import { askBot } from "@/lib/bot/handle";
 import { MAX_KNOWLEDGE_LENGTH, botKnowledgeSchema } from "@/lib/bot/knowledge";
 import { MAX_QUESTION_LENGTH } from "@/lib/bot/respond";
+import { getWhatsAppConfig } from "@/lib/bot/whatsapp";
 import { BOT_KNOWLEDGE_KEY } from "@/lib/cms/keys";
 import { prisma } from "@/lib/prisma";
 
@@ -41,6 +43,24 @@ export async function saveBotKnowledgeAction(input: unknown, version: unknown): 
   }
   revalidatePath("/admin/bot");
   return { success: true, message: "Información guardada." };
+}
+
+/** Registra el número en la API de Meta. El PIN no se guarda ni se escribe en los registros. */
+export async function connectBotNumberAction(pin: unknown): Promise<ActionResult> {
+  await requireRole("ADMIN");
+  const parsed = pinSchema.safeParse(pin);
+  if (!parsed.success) return { success: false, message: "El PIN debe tener 6 dígitos." };
+  const config = getWhatsAppConfig();
+  const accountId = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
+  if (!config || !accountId) return { success: false, message: "Faltan las claves de WhatsApp en el servidor." };
+  try {
+    await connectNumber(config, accountId, parsed.data);
+  } catch (error) {
+    console.error("[CONNECT_BOT_NUMBER_ERROR]", error instanceof Error ? error.name : "error");
+    return { success: false, message: describeConnectionError(error) };
+  }
+  revalidatePath("/admin/bot");
+  return { success: true, message: "Número conectado." };
 }
 
 const testSchema = z.object({

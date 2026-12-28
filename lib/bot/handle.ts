@@ -5,7 +5,7 @@ import { askModel } from "./answer.ts";
 import { getBotKnowledge, getWebsiteFacts } from "./context.ts";
 import { buildSystemPrompt } from "./prompt.ts";
 import { MAX_QUESTION_LENGTH, buildReplies, respond } from "./respond.ts";
-import { hashSender, sendText, showTyping, type IncomingMessage, type WhatsAppConfig } from "./whatsapp.ts";
+import { WhatsAppError, hashSender, sendText, showTyping, type IncomingMessage, type WhatsAppConfig } from "./whatsapp.ts";
 
 const HOUR = 60 * 60 * 1000;
 const HISTORY_TURNS = 4;
@@ -65,7 +65,7 @@ export async function handleMessage(message: IncomingMessage, config: WhatsAppCo
     });
   } catch (error) {
     // Los errores de Prisma pueden incluir el texto de la consulta: de ellos solo se registra el tipo.
-    console.error("[BOT_ERROR]", error instanceof Error && error.message.startsWith("WhatsApp") ? error.message : error instanceof Error ? error.name : "error");
+    console.error("[BOT_ERROR]", error instanceof WhatsAppError ? error.message : error instanceof Error ? error.name : "error");
   }
 }
 

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { askModel } from "../lib/bot/answer.ts";
+import { connectNumber, describeConnectionError, getMissingVariables, getNumberStatus, pinSchema } from "../lib/bot/connection.ts";
 import { DEFAULT_BOT_KNOWLEDGE, botKnowledgeSchema } from "../lib/bot/knowledge.ts";
 import { buildSystemPrompt, formatWebsiteFacts } from "../lib/bot/prompt.ts";
 import { DAILY_TOTAL_LIMIT, HOURLY_LIMIT, MAX_QUESTION_LENGTH, buildReplies, respond } from "../lib/bot/respond.ts";
@@ -66,6 +67,50 @@ test("el envío usa el número o, si falta, el identificador de usuario", async 
   assert.equal(bodies[0].text.body.length, 4096);
   assert.equal(bodies[1].recipient, "PE.1");
   assert.equal("to" in bodies[1], false);
+});
+
+const botConfig = { accessToken: "t", phoneNumberId: "100", appSecret: "s", verifyToken: "v" };
+
+test("conectar suscribe la cuenta antes de registrar el número", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    calls.push([init.method, new URL(url).pathname.replace(/^\/v[\d.]+/, ""), JSON.parse(init.body)]);
+    return Response.json({ success: true });
+  });
+  await connectNumber(botConfig, "200", "123456");
+  assert.deepEqual(calls, [
+    ["POST", "/200/subscribed_apps", {}],
+    ["POST", "/100/register", { messaging_product: "whatsapp", pin: "123456" }],
+  ]);
+});
+
+test("si la suscripción falla no se intenta registrar y se explica el motivo", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({ error: { code: 200 } }, { status: 403 }));
+  const error = await connectNumber(botConfig, "200", "123456").catch((cause) => cause);
+  assert.equal(fetchMock.mock.callCount(), 1);
+  assert.match(describeConnectionError(error), /permisos/);
+  assert.match(describeConnectionError(new Error("red")), /Inténtalo de nuevo/);
+});
+
+test("el estado distingue un número verificado de uno conectado", async (t) => {
+  let status = "PENDING";
+  let apps = [];
+  t.mock.method(globalThis, "fetch", async (url) =>
+    Response.json(String(url).includes("subscribed_apps")
+      ? { data: apps }
+      : { id: "100", display_phone_number: "+51 987 654 321", verified_name: "Hult", code_verification_status: "VERIFIED", status }));
+  assert.deepEqual(await getNumberStatus(botConfig, "200"), { phone: "+51 987 654 321", name: "Hult", verified: true, registered: false, subscribed: false });
+  status = "CONNECTED";
+  apps = [{ whatsapp_business_api_data: { id: "1" } }];
+  const ready = await getNumberStatus(botConfig, "200");
+  assert.equal(ready.registered && ready.subscribed, true);
+});
+
+test("se informan las variables faltantes y el PIN exige seis dígitos", () => {
+  assert.ok(getMissingVariables({}).includes("WHATSAPP_BUSINESS_ACCOUNT_ID"));
+  assert.equal(getMissingVariables({ WHATSAPP_ACCESS_TOKEN: "x" }).includes("WHATSAPP_ACCESS_TOKEN"), false);
+  for (const pin of ["12345", "1234567", "12345a", 123456]) assert.equal(pinSchema.safeParse(pin).success, false);
+  assert.equal(pinSchema.safeParse("012345").success, true);
 });
 
 const REPLIES = buildReplies("contacto@example.com");

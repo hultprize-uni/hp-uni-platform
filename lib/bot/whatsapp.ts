@@ -80,22 +80,37 @@ export function parseWebhook(payload: unknown, phoneNumberId: string): IncomingM
     });
 }
 
-async function post(config: WhatsAppConfig, body: object) {
-  const response = await fetch(`${GRAPH_URL}/${config.phoneNumberId}/messages`, {
-    method: "POST",
+export class WhatsAppError extends Error {
+  readonly code: number | undefined;
+  constructor(status: number, code: number | undefined) {
+    super(`WhatsApp HTTP ${status}, código ${code ?? "desconocido"}`);
+    this.name = "WhatsAppError";
+    this.code = code;
+  }
+}
+
+/** Solicitud a la API de Meta: POST si incluye cuerpo, GET si no. */
+export async function graph(config: WhatsAppConfig, path: string, body?: object): Promise<unknown> {
+  const response = await fetch(`${GRAPH_URL}/${path}`, {
+    method: body ? "POST" : "GET",
     headers: { Authorization: `Bearer ${config.accessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ messaging_product: "whatsapp", ...body }),
+    body: body && JSON.stringify(body),
+    cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) {
     const error = (await response.json().catch(() => null)) as { error?: { code?: number } } | null;
     // Solo el código: el mensaje de Meta puede incluir el número del destinatario.
-    throw new Error(`WhatsApp HTTP ${response.status}, código ${error?.error?.code ?? "desconocido"}`);
+    throw new WhatsAppError(response.status, error?.error?.code);
   }
+  return response.json();
 }
 
-export function sendText(config: WhatsAppConfig, { phone, userId }: Recipient, body: string) {
-  return post(config, {
+const post = (config: WhatsAppConfig, body: object) =>
+  graph(config, `${config.phoneNumberId}/messages`, { messaging_product: "whatsapp", ...body });
+
+export async function sendText(config: WhatsAppConfig, { phone, userId }: Recipient, body: string) {
+  await post(config, {
     recipient_type: "individual",
     ...(phone ? { to: "+" + phone } : { recipient: userId }),
     type: "text",
@@ -104,6 +119,6 @@ export function sendText(config: WhatsAppConfig, { phone, userId }: Recipient, b
 }
 
 /** Marca el mensaje como leído y muestra el indicador de escritura. */
-export function showTyping(config: WhatsAppConfig, messageId: string) {
-  return post(config, { status: "read", message_id: messageId, typing_indicator: { type: "text" } });
+export async function showTyping(config: WhatsAppConfig, messageId: string) {
+  await post(config, { status: "read", message_id: messageId, typing_indicator: { type: "text" } });
 }
