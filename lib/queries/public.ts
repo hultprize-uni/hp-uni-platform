@@ -2,7 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma.ts";
 import { BOOTCAMP_CONTENT_KEY, HERO_IMAGES_KEY, HOME_CONTENT_KEY, LANDING_EDITORIAL_KEY } from "../cms/keys.ts";
-import { DEFAULT_LANDING_EDITORIAL, landingEditorialSchema } from "../cms/landing-editorial.ts";
+import { DEFAULT_LANDING_EDITORIAL, fromLimaInput, landingEditorialSchema } from "../cms/landing-editorial.ts";
 import { defaultHeroImages, heroImagesSchema } from "../cms/hero-images.ts";
 import { storedBootcampDetailsSchema, emptyBootcampDetails } from "../cms/bootcamp.ts";
 import { BOOTCAMP_SESSIONS } from "../competition-program.ts";
@@ -19,6 +19,7 @@ export type TimelineEventView = {
   date: string;
   endDate: string | null;
   isBootcamp: boolean;
+  photoUrl: string | null;
   order: number;
 };
 
@@ -46,6 +47,7 @@ export async function listTimelineEvents(): Promise<TimelineEventView[]> {
     date: row.date.toISOString(),
     endDate: row.endDate?.toISOString() ?? null,
     isBootcamp: row.isBootcamp,
+    photoUrl: row.photoUrl,
     order: row.order,
   }));
 }
@@ -103,11 +105,12 @@ export type PastWinnerView = {
 };
 
 /** RF-17: equipo organizador; primero la dirección de campus y luego las áreas, según el orden del CMS. */
-export async function listOrganizers(): Promise<OrganizerView[]> {
-  return prisma.organizerProfile.findMany({
+export async function listOrganizers({ includeExamples = false } = {}): Promise<OrganizerView[]> {
+  const organizers = await prisma.organizerProfile.findMany({
     orderBy: [{ group: "asc" }, { order: "asc" }, { name: "asc" }, { id: "asc" }],
     select: { id: true, name: true, role: true, group: true, photoUrl: true, linkedinUrl: true, order: true },
   });
+  return includeExamples ? organizers : organizers.filter((organizer) => !isExampleLabel(organizer.name));
 }
 
 /** RF-18: ganadores de ediciones pasadas, de la edición más reciente a la más antigua y por puesto. */
@@ -196,4 +199,21 @@ export async function getLandingEditorial() {
   });
   const parsed = landingEditorialSchema.safeParse(row?.value);
   return { content: parsed.success ? parsed.data : DEFAULT_LANDING_EDITORIAL, version: row?.updatedAt.toISOString() ?? '' };
+}
+
+export type ContactInfo = { email: string | null; whatsappUrl: string | null; registrationCloseIso: string | null };
+
+/**
+ * Canales de contacto y cierre de inscripciones definidos en el CMS. Los usan la web y los correos: si la base no
+ * responde se devuelven los valores predeterminados, para no interrumpir un envío.
+ */
+export async function getContactInfo(): Promise<ContactInfo> {
+  const { site } = await getLandingEditorial().then(
+    ({ content }) => content,
+    (error) => {
+      console.error("[CONTACT_INFO_ERROR]", error);
+      return DEFAULT_LANDING_EDITORIAL;
+    },
+  );
+  return { email: site.contactEmail || null, whatsappUrl: site.whatsappUrl || null, registrationCloseIso: fromLimaInput(site.registrationClose) };
 }

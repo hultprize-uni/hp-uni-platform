@@ -8,7 +8,9 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/actions/types";
+import { mergeHomeContent } from "@/lib/cms/home-content";
 import { HOME_CONTENT_KEY } from "@/lib/cms/keys";
+import { getHomeContentRecord } from "@/lib/queries/public";
 import { removePublicAsset, uploadCmsImage } from "@/lib/supabase/public-assets";
 import {
   fieldErrors,
@@ -16,7 +18,6 @@ import {
   partnerSchema,
   reorderSchema,
   timelineEventSchema,
-  type HomeContent,
 } from "@/lib/validations/cms-schema";
 
 const INVALID = "Revisa los datos marcados.";
@@ -25,6 +26,8 @@ const FAILED = "No se pudo guardar el cambio. Inténtalo nuevamente.";
 function refreshPublic() {
   revalidatePath("/");
   revalidatePath("/cronograma");
+  revalidatePath("/sponsors");
+  revalidatePath("/admin/cms", "layout");
 }
 
 function fail(error: unknown, tag: string): ActionResult<never> {
@@ -38,22 +41,21 @@ function hasCode(error: unknown, code: string): boolean {
 }
 
 // ================================================================== Home (RF-06)
-export async function updateHomeContentAction(input: HomeContent, version?: string): Promise<ActionResult> {
+/** Guarda solo los campos enviados; el resto del Home conserva su valor vigente. */
+export async function updateHomeContentAction(formData: FormData): Promise<ActionResult> {
   await requireRole("ADMIN");
-  const parsed = homeContentSchema.safeParse(input);
-  if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
-  if (version !== undefined && (typeof version !== "string" || (version && Number.isNaN(Date.parse(version)))))
+  const version = formData.get("version");
+  if (typeof version !== "string" || (version && Number.isNaN(Date.parse(version))))
     return { success: false, message: INVALID };
-  const conflict = "Otra persona cambió el inicio. Recarga la página antes de guardar.";
+  const conflict = "Otra persona cambió la landing. Recarga la página antes de guardar.";
   try {
+    const current = await getHomeContentRecord();
+    if (version !== current.version) return { success: false, message: conflict };
+    const merged = mergeHomeContent(current.content, formData);
+    const parsed = homeContentSchema.safeParse(merged);
+    if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
     const value = parsed.data as Prisma.InputJsonObject;
-    if (version === undefined) {
-      await prisma.siteContent.upsert({
-        where: { key: HOME_CONTENT_KEY },
-        create: { key: HOME_CONTENT_KEY, value },
-        update: { value },
-      });
-    } else if (version) {
+    if (version) {
       const update = await prisma.siteContent.updateMany({
         where: { key: HOME_CONTENT_KEY, updatedAt: new Date(version) },
         data: { value },
@@ -64,11 +66,9 @@ export async function updateHomeContentAction(input: HomeContent, version?: stri
     }
     refreshPublic();
     revalidatePath("/bootcamp");
-    revalidatePath("/admin/textos-inicio");
-    return { success: true, message: "Contenido del Home actualizado." };
+    return { success: true, message: "Cambios publicados." };
   } catch (error) {
-    if (hasCode(error, "P2002"))
-      return { success: false, message: conflict };
+    if (hasCode(error, "P2002")) return { success: false, message: conflict };
     return fail(error, "UPDATE_HOME_ERROR");
   }
 }
@@ -76,40 +76,61 @@ export async function updateHomeContentAction(input: HomeContent, version?: stri
 // ============================================================ Cronograma (RF-11, RF-35)
 const TIMELINE_CONFLICT = "El cronograma cambió. Recarga la página antes de continuar.";
 
-function refreshTimeline() {
-  refreshPublic();
-  revalidatePath("/admin/cronograma");
+function timelineFields(formData: FormData) {
+  return timelineEventSchema.safeParse({
+    title: formData.get("title"),
+    description: formData.get("description"),
+    date: formData.get("date"),
+    endDate: formData.get("endDate") || undefined,
+    isBootcamp: formData.getAll("isBootcamp").includes("on"),
+  });
 }
 
-export async function createTimelineEventAction(input: unknown): Promise<ActionResult<{ id: string }>> {
+export async function createTimelineEventAction(formData: FormData): Promise<ActionResult<{ id: string }>> {
   await requireRole("ADMIN");
-  const parsed = timelineEventSchema.safeParse(input);
+  const parsed = timelineFields(formData);
   if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
+  let photoUrl: string | undefined;
   try {
+    const photo = await uploadCmsImage(formData.get("photo"), "timeline");
+    if (photo.error) return { success: false, message: photo.error, errors: { photo: [photo.error] } };
+    photoUrl = photo.url;
     const event = await prisma.$transaction(async (tx) => {
       const last = await tx.timelineEvent.aggregate({ _max: { order: true } });
       return tx.timelineEvent.create({
-        data: { ...parsed.data, order: (last._max.order ?? -1) + 1 },
+        data: { ...parsed.data, photoUrl, order: (last._max.order ?? -1) + 1 },
         select: { id: true },
       });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    refreshTimeline();
+    refreshPublic();
     return { success: true, message: "Hito creado.", data: event };
   } catch (error) {
+    if (photoUrl) await removePublicAsset(photoUrl);
     if (hasCode(error, "P2034")) return { success: false, message: TIMELINE_CONFLICT };
     return fail(error, "CREATE_TIMELINE_ERROR");
   }
 }
 
-export async function updateTimelineEventAction(id: string, input: unknown): Promise<ActionResult> {
+export async function updateTimelineEventAction(id: string, formData: FormData): Promise<ActionResult> {
   await requireRole("ADMIN");
-  const parsed = timelineEventSchema.safeParse(input);
+  const parsed = timelineFields(formData);
   if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
+  let uploaded: string | undefined;
   try {
-    await prisma.timelineEvent.update({ where: { id: String(id) }, data: { ...parsed.data, endDate: parsed.data.endDate ?? null } });
-    refreshTimeline();
+    const current = await prisma.timelineEvent.findUnique({ where: { id: String(id) }, select: { photoUrl: true } });
+    if (!current) return { success: false, message: "El hito ya no existe." };
+    const photo = await uploadCmsImage(formData.get("photo"), "timeline");
+    if (photo.error) return { success: false, message: photo.error, errors: { photo: [photo.error] } };
+    uploaded = photo.url;
+    await prisma.timelineEvent.update({
+      where: { id: String(id) },
+      data: { ...parsed.data, endDate: parsed.data.endDate ?? null, ...(uploaded ? { photoUrl: uploaded } : {}) },
+    });
+    if (uploaded && current.photoUrl) await removePublicAsset(current.photoUrl);
+    refreshPublic();
     return { success: true, message: "Hito actualizado." };
   } catch (error) {
+    if (uploaded) await removePublicAsset(uploaded);
     if (hasCode(error, "P2025")) return { success: false, message: "El hito ya no existe." };
     return fail(error, "UPDATE_TIMELINE_ERROR");
   }
@@ -118,8 +139,9 @@ export async function updateTimelineEventAction(id: string, input: unknown): Pro
 export async function deleteTimelineEventAction(id: string): Promise<ActionResult> {
   await requireRole("ADMIN");
   try {
-    await prisma.timelineEvent.delete({ where: { id: String(id) } });
-    refreshTimeline();
+    const deleted = await prisma.timelineEvent.delete({ where: { id: String(id) }, select: { photoUrl: true } });
+    if (deleted.photoUrl) await removePublicAsset(deleted.photoUrl);
+    refreshPublic();
     return { success: true, message: "Hito eliminado." };
   } catch (error) {
     if (hasCode(error, "P2025")) return { success: false, message: "El hito ya no existe." };
@@ -149,7 +171,7 @@ export async function reorderTimelineEventsAction(orderedIds: string[], previous
       return true;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     if (!reordered) return { success: false, message: TIMELINE_CONFLICT };
-    refreshTimeline();
+    refreshPublic();
     return { success: true, message: "Cronograma reordenado." };
   } catch (error) {
     if (hasCode(error, "P2034") || hasCode(error, "P2025")) return { success: false, message: TIMELINE_CONFLICT };

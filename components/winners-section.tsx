@@ -6,9 +6,8 @@ import { SectionHeading } from '@/components/section-heading'
 import { publicImageSource } from '@/lib/cms/image-source'
 import { httpsUrl } from '@/lib/public-content'
 import type { PastWinnerView } from '@/lib/queries/public'
-import { WINNERS_EDITION } from '@/lib/site-config'
 
-export function WinnersSection({ winners }: { winners: PastWinnerView[] }) {
+export function WinnersSection({ winners, edition, heading, description }: { winners: PastWinnerView[]; edition: string; heading: string; description: string }) {
   const [missingPhotos, setMissingPhotos] = useState<string[]>([])
 
   function markPhotoMissing(src: string) {
@@ -22,9 +21,9 @@ export function WinnersSection({ winners }: { winners: PastWinnerView[] }) {
     <section id="ganadores" className="bg-brand-ink py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-8">
         <SectionHeading
-          eyebrow={`Edición ${WINNERS_EDITION}`}
-          title="Ganadores de la edición anterior."
-          description="Los equipos que llegaron al podio en la final OnCampus de la UNI."
+          eyebrow={`Edición ${edition}`}
+          title={heading}
+          description={description}
         />
         <ol className="mt-8 grid gap-5 md:grid-cols-3">
           {winners.map((winner) => {

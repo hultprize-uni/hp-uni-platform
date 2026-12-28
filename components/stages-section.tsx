@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRef, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { SectionHeading } from '@/components/section-heading'
+import { publicImageSource } from '@/lib/cms/image-source'
 import type { TimelineEventView } from '@/lib/queries/public'
 
 // Las fechas del CMS se guardan como fechas ISO en UTC.
@@ -13,7 +14,7 @@ const dateFormat = new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZon
 // Con más hitos, las columnas quedan demasiado estrechas y la línea pasa a ser vertical.
 const MAX_STEPS_IN_ROW = 5
 
-// Los hitos del CMS no incluyen imagen. Las fotografías se asignan contando desde el último hito,
+// Fotografías de respaldo para los hitos sin foto propia. Se asignan contando desde el último hito,
 // de modo que la final conserve siempre la misma.
 const STEP_PHOTOS = ['/fotos/DSC05444.webp', '/fotos/proyecto-2.webp', '/fotos/proyecto-4.webp', '/fotos/DSC05686.webp']
 
@@ -23,10 +24,12 @@ function eventDates(event: TimelineEventView) {
   return dateFormat.formatRange(start, end)
 }
 
-export function StagesSection({ events, detailed = false }: {
+type Copy = { heading: string; scheduleCta: string; bootcampCta: string }
+
+/** Con `detailed` muestra las descripciones completas y omite los textos de la landing. */
+export function StagesSection({ events, detailed = false, copy }: {
   events: TimelineEventView[]
-  detailed?: boolean
-}) {
+} & ({ detailed: true; copy?: undefined } | { detailed?: false; copy: Copy })) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [selected, setSelected] = useState<TimelineEventView | null>(null)
   const firstBootcamp = events.find(event => event.isBootcamp)
@@ -40,13 +43,15 @@ export function StagesSection({ events, detailed = false }: {
   return (
     <section id={detailed ? 'hitos-programa' : 'cronograma'} className="scroll-mt-20 bg-brand-navy/25 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <SectionHeading title={detailed ? 'Hitos del programa' : 'Tu camino a la final.'} />
+        <SectionHeading title={copy?.heading ?? 'Hitos del programa'} />
         {events.length > 0 ? (
           <ol
             className={`journey-track relative mt-10 grid ${inRow ? 'journey-row lg:auto-cols-fr lg:grid-flow-col' : ''}`}
             style={{ '--steps': events.length } as CSSProperties}
           >
-            {events.map((event, index) => (
+            {events.map((event, index) => {
+              const photo = publicImageSource(event.photoUrl) ?? STEP_PHOTOS.at((index - events.length) % STEP_PHOTOS.length)!
+              return (
               <li
                 key={event.id}
                 id={!detailed && event.id === firstBootcamp?.id ? 'bootcamp' : undefined}
@@ -55,7 +60,7 @@ export function StagesSection({ events, detailed = false }: {
                 <span className="journey-node relative z-10 flex size-11 items-center justify-center rounded-full border-2 border-brand-pink bg-[#1b1822] text-base font-bold tabular-nums text-white transition-colors group-focus-within:bg-brand-pink group-focus-within:text-brand-ink group-hover:bg-brand-pink group-hover:text-brand-ink" aria-hidden="true">{index + 1}</span>
                 <p className="mt-4 text-sm font-medium text-brand-pink-3">{eventDates(event)}</p>
                 <div className="photo-reveal relative mt-4 aspect-[16/10] w-full max-w-sm overflow-hidden rounded-md border border-white/10 bg-brand-ink transition-colors group-focus-within:border-brand-pink group-hover:border-brand-pink">
-                  <Image src={STEP_PHOTOS.at((index - events.length) % STEP_PHOTOS.length)!} alt="" fill sizes="(max-width: 1023px) 384px, 33vw" className="object-cover" />
+                  <Image src={photo} unoptimized={!photo.startsWith('/')} alt="" fill sizes="(max-width: 1023px) 384px, 33vw" className="object-cover" />
                 </div>
                 <h3 className="mt-5 max-w-sm text-balance break-words text-xl font-semibold text-white transition-colors group-focus-within:text-brand-pink-3 group-hover:text-brand-pink-3">{event.title}</h3>
                 {detailed ? (
@@ -71,18 +76,19 @@ export function StagesSection({ events, detailed = false }: {
                   </button>
                 )}
               </li>
-            ))}
+              )
+            })}
           </ol>
         ) : (
           <p className="mt-6 text-center text-white/65">Todavía no hay hitos publicados.</p>
         )}
-        {!detailed && (
+        {copy && (
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Link href="/cronograma" className="inline-flex min-h-12 items-center rounded-md border border-white/25 px-5 text-sm font-medium text-white hover:bg-white/5">
-              Ver cronograma completo
+              {copy.scheduleCta}
             </Link>
             <Link href="/bootcamp" className="inline-flex min-h-12 items-center rounded-md border border-brand-pink/60 px-5 text-sm font-medium text-white hover:bg-brand-pink/15">
-              Ver Bootcamp
+              {copy.bootcampCta}
             </Link>
           </div>
         )}

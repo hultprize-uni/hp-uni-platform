@@ -10,8 +10,7 @@ import { SponsorLevels } from '@/components/sponsors/sponsor-levels'
 import { SponsorFigures } from '@/components/sponsors/sponsor-figures'
 import { SponsorShowcase } from '@/components/sponsors/sponsor-showcase'
 import { getRegistrationHref, httpsUrl } from '@/lib/public-content'
-import { getBootcampDetails, getHomeContent, listPartners } from '@/lib/queries/public'
-import { CONTACT_CHANNELS } from '@/lib/site-config'
+import { getBootcampDetails, getContactInfo, getHomeContent, listOrganizers, listPartners } from '@/lib/queries/public'
 import { sponsorPricesPublished } from '@/lib/sponsorship'
 
 export const metadata: Metadata = {
@@ -23,7 +22,13 @@ const TITLE = 'Las empresas que apuestan por las ideas de la UNI'
 
 export default async function SponsorsPage() {
   await connection()
-  const [home, partners, { details }] = await Promise.all([getHomeContent(), listPartners(), getBootcampDetails()])
+  const [home, partners, { details }, { email }, organizers] = await Promise.all([
+    getHomeContent(),
+    listPartners(),
+    getBootcampDetails(),
+    getContactInfo(),
+    listOrganizers(),
+  ])
   const registrationHref = getRegistrationHref(home)
   const brochure = httpsUrl(process.env.NEXT_PUBLIC_SPONSOR_BROCHURE_URL)
 
@@ -70,8 +75,8 @@ export default async function SponsorsPage() {
         </section>
         <SponsorShowcase partners={partners} />
         <SponsorFigures sessions={details.sessions.length} />
-        <SponsorLevels email={CONTACT_CHANNELS.email} showPrices={sponsorPricesPublished()} />
-        <SponsorContact email={CONTACT_CHANNELS.email} />
+        <SponsorLevels email={email ?? ''} showPrices={sponsorPricesPublished()} />
+        <SponsorContact email={email} organizers={organizers} />
       </main>
       {/* La página se dirige a empresas: el cierre es el contacto y no la inscripción de equipos. */}
       <SiteFooter showCta={false} />

@@ -5,8 +5,6 @@ import { useEffect, useRef } from "react";
 import { ArrowUpRight, CircleCheck } from "lucide-react";
 
 import { canSelfFormTeam, SELF_TEAM_DEADLINE } from "@/lib/matchmaking/proposal";
-import { WHATSAPP_GROUP_URL } from "@/lib/public-content";
-import { CONTACT_CHANNELS } from "@/lib/site-config";
 
 const secondaryAction =
   "inline-flex min-h-12 items-center justify-center rounded-md border border-white/25 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/5";
@@ -20,16 +18,19 @@ export function RegistrationConfirmation({
   message,
   emails,
   leaderEmail,
+  contactEmail,
+  whatsappUrl,
   onRestart,
 }: {
   message: string;
   emails: string[];
   /** `null` en una inscripción individual: el liderazgo se define al formar el equipo. */
   leaderEmail: string | null;
+  contactEmail: string | null;
+  whatsappUrl: string | null;
   onRestart: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
-  const contactEmail = CONTACT_CHANNELS.email;
 
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
@@ -98,9 +99,9 @@ export function RegistrationConfirmation({
       )}
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        {WHATSAPP_GROUP_URL && (
+        {whatsappUrl && (
           <a
-            href={WHATSAPP_GROUP_URL}
+            href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand-pink px-5 text-sm font-semibold text-brand-ink hover:bg-brand-pink-2"

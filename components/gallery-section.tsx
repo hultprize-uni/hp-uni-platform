@@ -12,10 +12,12 @@ export function GallerySection({ heading, description, photos }: {
   description: string
   photos: LandingEditorial['gallery']
 }) {
+  // La composición en mosaico corresponde a cuatro fotos; con otra cantidad se usa una cuadrícula uniforme.
+  const mosaic = photos.length === 4
   return <section id="galeria" className="bg-[#201d2e] py-12 sm:py-16"><div className="mx-auto max-w-7xl px-5 sm:px-8">
     <SectionHeading title={heading} description={description} />
-    <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:grid-rows-[240px_240px]">{photos.map((edition,index) => <figure key={index} className={`photo-reveal photo-card group relative min-h-60 overflow-hidden rounded-md border border-white/10 bg-brand-ink ${index === 0 ? 'lg:row-span-2' : index === 3 ? 'lg:col-span-2' : ''}`}>
-      <Image src={edition.src} alt={edition.alt} unoptimized={!edition.src.startsWith('/')} fill sizes={index === 3 ? '(max-width: 639px) 95vw, (max-width: 1023px) 45vw, 66vw' : '(max-width: 639px) 95vw, (max-width: 1023px) 45vw, 33vw'} className="object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transform-none" />
+    <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:auto-rows-[240px]">{photos.map((edition,index) => <figure key={index} className={`photo-reveal photo-card group relative min-h-60 overflow-hidden rounded-md border border-white/10 bg-brand-ink ${mosaic && index === 0 ? 'lg:row-span-2' : mosaic && index === 3 ? 'lg:col-span-2' : ''}`}>
+      <Image src={edition.src} alt={edition.alt} unoptimized={!edition.src.startsWith('/')} fill sizes={mosaic && index === 3 ? '(max-width: 639px) 95vw, (max-width: 1023px) 45vw, 66vw' : '(max-width: 639px) 95vw, (max-width: 1023px) 45vw, 33vw'} className="object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transform-none" />
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-brand-ink/90 via-transparent to-transparent" />
       <figcaption className="absolute inset-x-0 bottom-0 p-6 text-lg font-semibold text-white">
         {edition.title}

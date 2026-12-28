@@ -10,8 +10,13 @@ import {
   rubricSchema,
   timelineEventSchema,
 } from "../lib/validations/cms-schema.ts";
+import { homeValues, mergeHomeContent } from "../lib/cms/home-content.ts";
+import { swapped } from "../components/admin/cms/order.ts";
 import { isUniMember, teamRegistrationSchema } from "../lib/validations/team-schema.ts";
 import { DuplicateEmailError, DuplicateUniversityCodeError, registerTeam } from "../lib/registration/team-registration-service.ts";
+const { arrange, arrangeSchema } = await import("../lib/cms/arrange.ts");
+const { DEFAULT_LANDING_EDITORIAL, fromLimaInput, landingEditorialSchema, toLimaInput } = await import("../lib/cms/landing-editorial.ts");
+const { organizerSchema, winnerSchema } = await import("../lib/validations/people-schema.ts");
 
 const criteria = [
   { id: "c1", name: "Impacto", maxScore: 10, weight: 2 },
@@ -247,4 +252,82 @@ test("registro: guarda como líder al integrante elegido", async () => {
   await registerTeam({ ...teamData, leaderIndex: 1 }, f.store, f.auth);
   assert.deepEqual(f.saved.members.map((m) => m.isLeader), [false, true]);
   assert.equal(teamRegistrationSchema.safeParse({ ...teamData, leaderIndex: 2 }).success, false);
+});
+
+// ------------------------------------------------------------ Guardado parcial del Home (RF-34)
+test("guardar un bloque del Home conserva los demás campos", () => {
+  const current = { ...homeValues(null), heroTitle: "Título vigente", registrationOpen: false };
+  const form = new FormData();
+  form.set("version", "2027-01-01T00:00:00.000Z");
+  form.set("footerHeading", "Nuevo cierre");
+  const merged = mergeHomeContent(current, form);
+  assert.equal(merged.footerHeading, "Nuevo cierre");
+  assert.equal(merged.heroTitle, "Título vigente");
+  assert.equal(merged.registrationOpen, false);
+  assert.equal("version" in merged, false);
+  assert.ok(homeContentSchema.safeParse(merged).success);
+});
+
+test("el interruptor de inscripciones distingue apagado de no enviado", () => {
+  const form = new FormData();
+  form.append("registrationOpen", "off");
+  assert.equal(mergeHomeContent(null, form).registrationOpen, false);
+  form.append("registrationOpen", "on");
+  assert.equal(mergeHomeContent(null, form).registrationOpen, true);
+  assert.equal(mergeHomeContent(null, new FormData()).registrationOpen, true);
+});
+
+test("reordenar intercambia dos posiciones sin alterar la lista original", () => {
+  const list = ["a", "b", "c"];
+  assert.deepEqual(swapped(list, 0, 2), ["c", "b", "a"]);
+  assert.deepEqual(list, ["a", "b", "c"]);
+});
+
+test("ordenar y eliminar piezas respeta los límites de la lista", () => {
+  const items = ["a", "b", "c"];
+  assert.deepEqual(arrange(items, { type: "move", index: 0, offset: 1 }, 1), ["b", "a", "c"]);
+  assert.deepEqual(arrange(items, { type: "delete", index: 1 }, 1), ["a", "c"]);
+  assert.equal(arrange(items, { type: "move", index: 0, offset: -1 }, 1), null);
+  assert.equal(arrange(items, { type: "delete", index: 3 }, 1), null);
+  assert.equal(arrange(items, { type: "delete", index: 0 }, 3), null);
+  assert.deepEqual(items, ["a", "b", "c"]);
+  assert.equal(arrangeSchema.safeParse({ type: "move", index: 0, offset: 5 }).success, false);
+});
+
+test("landing: el contenido guardado antes de ampliar el CMS sigue siendo válido", () => {
+  const { site, bootcampMilestone, ...stored } = structuredClone(DEFAULT_LANDING_EDITORIAL);
+  delete stored.home.winnersEdition;
+  delete stored.global.globalLinkUrl;
+  const parsed = landingEditorialSchema.parse(stored);
+  assert.deepEqual(parsed.site, site);
+  assert.deepEqual(parsed.bootcampMilestone, bootcampMilestone);
+  assert.equal(parsed.home.winnersEdition, "2026");
+});
+
+test("landing: valida enlaces, correo, edición y fecha, y admite vacíos los opcionales", () => {
+  const withSite = (values) => landingEditorialSchema.safeParse({ ...DEFAULT_LANDING_EDITORIAL, site: { ...DEFAULT_LANDING_EDITORIAL.site, ...values } }).success;
+  assert.equal(withSite({ contactEmail: "", whatsappUrl: "", registrationClose: "" }), true);
+  assert.equal(withSite({ contactEmail: "hola@example.org", whatsappUrl: "https://chat.whatsapp.com/abc", registrationClose: "2027-01-10T23:59" }), true);
+  assert.equal(withSite({ contactEmail: "hola" }), false);
+  assert.equal(withSite({ whatsappUrl: "https://example.org/abc" }), false);
+  assert.equal(withSite({ registrationClose: "2027-13-40T99:99" }), false);
+  assert.equal(withSite({ footerText: " " }), false);
+  const withGlobal = (globalLinkUrl) => landingEditorialSchema.safeParse({ ...DEFAULT_LANDING_EDITORIAL, global: { ...DEFAULT_LANDING_EDITORIAL.global, globalLinkUrl } }).success;
+  assert.equal(withGlobal("javascript:alert(1)"), false);
+});
+
+test("cierre de inscripciones: se edita en hora de Perú y se guarda sin desfase", () => {
+  assert.equal(fromLimaInput("2027-01-10T23:59"), "2027-01-11T04:59:00.000Z");
+  assert.equal(toLimaInput("2027-01-11T04:59:00.000Z"), "2027-01-10T23:59");
+  assert.equal(fromLimaInput(""), null);
+});
+
+test("equipo y ganadores: LinkedIn opcional y solo de linkedin.com", () => {
+  const person = { name: "Ana", role: "Directora", group: "AREA", linkedinUrl: "" };
+  assert.equal(organizerSchema.parse(person).linkedinUrl, null);
+  assert.equal(organizerSchema.safeParse({ ...person, linkedinUrl: "https://linkedin.com.example.org/in/ana" }).success, false);
+  assert.equal(organizerSchema.safeParse({ ...person, group: "OTRO" }).success, false);
+  const winner = { edition: "2027", place: "1", teamName: "Equipo", description: "Texto", linkedinUrl: "https://www.linkedin.com/in/ana" };
+  assert.equal(winnerSchema.parse(winner).edition, 2027);
+  assert.equal(winnerSchema.safeParse({ ...winner, place: "0" }).success, false);
 });

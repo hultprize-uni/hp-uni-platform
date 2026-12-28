@@ -6,7 +6,7 @@ import { createAgreedTeamAction } from "@/lib/actions/matchmaking-self-service";
 import { agreedTeamSchema } from "@/lib/matchmaking/proposal";
 import { MAX_TEAM_SIZE } from "@/lib/matchmaking/team-formation";
 import { BUTTON, FIELD } from "@/components/admin/ui";
-import { Message } from "./public-shell";
+import { Message } from "./message";
 
 /** Segundo paso: nombre del equipo y correos de quienes la persona quiere sumar. */
 export function TeamForm({ token, name }: { token: string; name: string }) {
