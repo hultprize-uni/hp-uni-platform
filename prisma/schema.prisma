@@ -426,3 +426,19 @@ model SiteContent {
 
   @@map("site_content")
 }
+
+// Consultas recibidas por el bot de WhatsApp. `id` es el identificador del mensaje en Meta y evita responder dos
+// veces el mismo mensaje. `sender` es un HMAC del remitente: el numero de telefono no se guarda. Las filas se
+// eliminan a los 30 dias (ver /api/cron/cleanup-bot-messages).
+model BotMessage {
+  id        String   @id
+  sender    String
+  question  String   @db.Text
+  answer    String?  @db.Text
+  covered   Boolean? // false: la informacion disponible no alcanzo para responder
+  createdAt DateTime @default(now())
+
+  @@index([sender, createdAt])
+  @@index([createdAt])
+  @@map("bot_messages")
+}

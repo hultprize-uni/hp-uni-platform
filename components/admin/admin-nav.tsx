@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartColumn, FileText, IdCard, LayoutTemplate, Trophy, UserPlus, Users } from "lucide-react";
+import { ChartColumn, FileText, IdCard, LayoutTemplate, MessageCircle, Trophy, UserPlus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CMS_ADMIN_PATH, CMS_SECTIONS } from "./cms-sections";
 
@@ -14,6 +14,7 @@ const SECTIONS = [
   { href: "/admin/entregables", label: "Entregables", icon: FileText },
   { href: "/admin/scoring", label: "Puntajes", icon: Trophy },
   { href: "/admin/credenciales", label: "Credenciales", icon: IdCard },
+  { href: "/admin/bot", label: "Bot", icon: MessageCircle },
 ] as const;
 
 /** Secciones del panel: columna en pantallas anchas; en el celular se reparten en filas, todas a la vista. */
