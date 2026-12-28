@@ -16,21 +16,28 @@ const SECTIONS = [
   { href: "/admin/credenciales", label: "Credenciales", icon: IdCard },
 ] as const;
 
-/** Secciones del contenido, bajo su entrada del menú. En el celular se llega a ellas desde la portada del CMS. */
+/**
+ * Secciones del contenido, bajo su entrada del menú. Los grupos son rótulos con una línea y solo las secciones llevan
+ * icono, para distinguir lo que se puede abrir. En el celular se llega a ellas desde la portada del CMS.
+ */
 function CmsSubnav({ pathname }: { pathname: string }) {
   return (
-    <div className="my-1 ml-[1.3rem] hidden border-l border-white/10 pl-3 lg:block">
-      {CMS_GROUPS.map(({ title, sections }) => (
-        <div key={title} className="pb-2">
-          <p className="px-2 pb-1 pt-1.5 text-xs text-white/50">{title}</p>
-          <ul>
-            {sections.map(({ slug, label }) => (
+    <div className="mb-3 hidden pl-3 lg:block">
+      {CMS_GROUPS.map(({ title, sections }, index) => (
+        <div key={title} className="pt-4">
+          <p id={`cms-grupo-${index}`} className="flex items-center gap-2.5 text-xs font-medium text-[#aaa2d6]">
+            {title}
+            <span aria-hidden="true" className="h-px flex-1 bg-[#6c639f]/50" />
+          </p>
+          <ul aria-labelledby={`cms-grupo-${index}`} className="mt-1.5">
+            {sections.map(({ slug, label, icon: Icon }) => (
               <li key={slug}>
                 <Link
                   href={cmsHref(slug)}
                   aria-current={pathname === cmsHref(slug) ? "page" : undefined}
-                  className="flex min-h-9 items-center rounded px-2 text-[0.8125rem] text-white/65 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-offset-[-2px]! aria-[current=page]:font-semibold aria-[current=page]:text-brand-pink-3"
+                  className="group flex min-h-9 items-center gap-2.5 rounded px-2 text-[0.8125rem] text-white/75 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-offset-[-2px]! aria-[current=page]:bg-white/[0.07] aria-[current=page]:font-semibold aria-[current=page]:text-white"
                 >
+                  <Icon aria-hidden="true" className="size-4 shrink-0 text-white/50 transition-colors group-hover:text-white/80 group-aria-[current=page]:text-brand-pink-3" />
                   {label}
                 </Link>
               </li>
