@@ -158,7 +158,7 @@ export async function reorderTimelineEventsAction(orderedIds: string[], previous
 }
 
 // ======================================================== Aliados (RF-15, RF-35, RF-36)
-// FormData: name, type, category?, websiteUrl?, logo (File; obligatorio al crear, opcional al editar).
+// FormData: name, type, category?, websiteUrl?, logo (File opcional; sin logo, la landing muestra el nombre como marcador).
 function partnerFields(formData: FormData) {
   const value = (key: string) => {
     const raw = formData.get(key);
@@ -180,11 +180,10 @@ export async function createPartnerAction(formData: FormData): Promise<ActionRes
   try {
     const logo = await uploadCmsImage(formData.get("logo"), "logos");
     if (logo.error) return { success: false, message: logo.error, errors: { logo: [logo.error] } };
-    if (!logo.url) return { success: false, message: "Sube el logo del aliado.", errors: { logo: ["Sube el logo del aliado."] } };
     logoUrl = logo.url;
     const last = await prisma.partner.aggregate({ _max: { order: true } });
     const partner = await prisma.partner.create({
-      data: { ...parsed.data, logoUrl, order: (last._max.order ?? -1) + 1 },
+      data: { ...parsed.data, logoUrl: logoUrl ?? "", order: (last._max.order ?? -1) + 1 },
       select: { id: true },
     });
     refreshPublic();
