@@ -20,7 +20,7 @@ type Props = {
   status: TeamStatusValue;
   /** Con una sola persona no hay equipo que admitir: se ofrece formarlo en lugar de admitir. */
   memberCount?: number;
-  /** Correos que recibirían las credenciales; se listan en la confirmación cuando se conocen. */
+  /** Correos del equipo, con quien lidera primero; se listan en la confirmación cuando se conocen. */
   recipients?: string[];
   /** Dentro de la lista solo se ofrece la decisión que corresponde al estado, junto al acceso al detalle. */
   inRow?: boolean;
@@ -43,6 +43,9 @@ export function ReviewActions({ teamId, teamName, status, memberCount = 2, recip
   const [pending, startTransition] = useTransition();
   const showOutcome = useShowOutcome();
 
+  // Las credenciales se reenvían solo a quien lidera.
+  const recipientsFor = (chosen: Intent | null) => (chosen === "resend" ? recipients.slice(0, 1) : recipients);
+
   function ask(next: Intent) {
     setIntent(next);
     dialog.current?.showModal();
@@ -55,7 +58,7 @@ export function ReviewActions({ teamId, teamName, status, memberCount = 2, recip
   }
 
   function run(chosen: Intent) {
-    const outcome = { intent: chosen, teamName, recipients };
+    const outcome = { intent: chosen, teamName, recipients: recipientsFor(chosen) };
     const failed = (message: string) => showOutcome({ ...outcome, state: "error", message, onRetry: () => run(chosen) });
     setRunning(chosen);
     // Fuera de la transición para que el aviso de envío aparezca de inmediato.
@@ -160,19 +163,19 @@ export function ReviewActions({ teamId, teamName, status, memberCount = 2, recip
           <p>
             {status === "ACEPTADA"
               ? "El equipo dejará de participar en el concurso."
-              : "El equipo no recibirá credenciales ni el enlace al grupo de WhatsApp."}{" "}
+              : "El equipo no recibirá el aviso de admisión ni las credenciales."}{" "}
             Podrás volver a admitirlo desde el filtro Rechazados.
           </p>
         ) : (
           <>
             <p>
               {intent === "resend"
-                ? "Cada integrante recibirá una contraseña temporal nueva; las enviadas antes dejarán de funcionar."
-                : "Cada integrante recibirá por correo su usuario, una contraseña temporal y el enlace del portal."}
+                ? "Quien lidera el equipo recibirá una contraseña temporal nueva; la enviada antes dejará de funcionar."
+                : "Todo el equipo recibirá por correo el aviso de que ya está inscrito. El usuario y la contraseña del portal le llegarán solo a quien lidera."}
             </p>
-            {recipients.length > 0 && (
+            {recipientsFor(intent).length > 0 && (
               <ul className="space-y-1 break-all rounded border border-white/10 bg-black/20 p-3 text-white/85">
-                {recipients.map((email) => (
+                {recipientsFor(intent).map((email) => (
                   <li key={email}>{email}</li>
                 ))}
               </ul>

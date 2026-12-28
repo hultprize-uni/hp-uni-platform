@@ -1,11 +1,13 @@
 "use server";
 
+import { after } from "next/server";
 import {
   teamRegistrationSchema,
   TeamRegistrationFormValues,
 } from "@/lib/validations/team-schema";
 import type { ActionResult } from "@/lib/actions/types";
 import { registerTeam } from "@/lib/registration/team-registration-service";
+import { sendRegistrationEmails } from "@/lib/registration/notify";
 import {
   createPostulanteAuthAdmin,
   prismaTeamRegistrationStore,
@@ -36,6 +38,8 @@ export async function registerTeamAction(
     const result = await registerTeam(data, prismaTeamRegistrationStore, createPostulanteAuthAdmin());
 
     if (result.ok) {
+      // Se envía después de responder: el correo no demora ni condiciona la inscripción.
+      after(() => sendRegistrationEmails(data));
       return {
         success: true,
         message:

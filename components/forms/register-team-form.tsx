@@ -57,7 +57,7 @@ const memberFields = [
 ] as const;
 
 type ServerError = { message: string; details?: string[] };
-type Confirmation = { message: string; emails: string[] };
+type Confirmation = { message: string; emails: string[]; leaderEmail: string | null };
 
 export function RegisterTeamForm() {
   const [serverError, setServerError] = useState<ServerError | null>(null);
@@ -137,7 +137,11 @@ export function RegisterTeamForm() {
     }
 
     if (response.success) {
-      setConfirmation({ message: response.message, emails: values.members.map((member) => member.email) });
+      setConfirmation({
+        message: response.message,
+        emails: values.members.map((member) => member.email),
+        leaderEmail: values.registrationType === "TEAM" ? values.members[values.leaderIndex ?? 0].email : null,
+      });
       reset(defaultValues);
       return;
     }

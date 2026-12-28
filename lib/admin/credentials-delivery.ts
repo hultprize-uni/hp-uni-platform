@@ -2,43 +2,51 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { temporaryPassword } from "@/lib/admin/team-review";
 import { credentialsEmail } from "@/lib/email/credentials-email";
+import { admittedEmail } from "@/lib/email/registration-email";
 import { sendMail } from "@/lib/email/mailer";
+import { memberOrder } from "@/lib/queries/admin-teams";
 import { createCredentialsAuthAdmin } from "@/lib/supabase/admin";
 import { WHATSAPP_GROUP_URL } from "@/lib/public-content";
 import { CONTACT_CHANNELS } from "@/lib/site-config";
 
-// Entrega de credenciales a los integrantes de un equipo aceptado (NEC-08, PTE-01).
-// Archivo sin "use server": solo lo importan las Server Actions de lib/actions/admin/teams.ts.
+// Correos de un equipo aceptado (NEC-08, PTE-01): las credenciales solo las recibe quien lidera; el resto recibe el
+// aviso de admisión. Archivo sin "use server": lo importan las Server Actions y lib/matchmaking/notify.ts.
 
 function portalUrl(): string {
   const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hultprizeuni.org").replace(/\/+$/, "");
   return `${base}/login`;
 }
 
-export type TeamForDelivery = {
-  id: string;
-  name: string;
-  members: { id: string; name: string; email: string }[];
-};
+type Recipient = { id: string; name: string; email: string };
 
-/** Asigna una contraseña temporal a cada integrante y le envía su correo. Devuelve los correos que fallaron. */
-export async function deliverCredentials(team: TeamForDelivery): Promise<string[]> {
-  const auth = createCredentialsAuthAdmin();
+const links = () => ({ whatsappUrl: WHATSAPP_GROUP_URL, contactEmail: CONTACT_CHANNELS.email || null });
+
+/** Asigna una contraseña temporal a quien lidera y se la envía. Devuelve `false` si algo falla. */
+export async function deliverCredentials(teamName: string, leader: Recipient): Promise<boolean> {
+  try {
+    const password = temporaryPassword((max) => randomInt(max));
+    await createCredentialsAuthAdmin().setTemporaryPassword(leader.id, password);
+    const message = credentialsEmail({
+      memberName: leader.name,
+      teamName,
+      loginEmail: leader.email,
+      temporaryPassword: password,
+      portalUrl: portalUrl(),
+      ...links(),
+    });
+    await sendMail({ to: leader.email, ...message });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Avisa a quienes no lideran que el equipo quedó admitido. Devuelve los correos que fallaron. */
+export async function notifyAdmitted(teamName: string, members: Recipient[]): Promise<string[]> {
   const failed: string[] = [];
-  for (const member of team.members) {
+  for (const member of members) {
     try {
-      const password = temporaryPassword((max) => randomInt(max));
-      await auth.setTemporaryPassword(member.id, password);
-      const message = credentialsEmail({
-        memberName: member.name,
-        teamName: team.name,
-        loginEmail: member.email,
-        temporaryPassword: password,
-        portalUrl: portalUrl(),
-        whatsappUrl: WHATSAPP_GROUP_URL,
-        contactEmail: CONTACT_CHANNELS.email || null,
-      });
-      await sendMail({ to: member.email, ...message });
+      await sendMail({ to: member.email, ...admittedEmail({ memberName: member.name, teamName, ...links() }) });
     } catch {
       failed.push(member.email);
     }
@@ -51,5 +59,10 @@ export const teamForDelivery = {
   name: true,
   status: true,
   credentialsSentAt: true,
-  members: { where: { role: "POSTULANTE" as const }, select: { id: true, name: true, email: true } },
+  // Quien lidera va primero. Si nadie figura como líder, ocupa su lugar la persona inscrita antes.
+  members: {
+    where: { role: "POSTULANTE" as const },
+    orderBy: memberOrder,
+    select: { id: true, name: true, email: true },
+  },
 };

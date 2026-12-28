@@ -181,7 +181,7 @@ test("una persona se suma a un equipo cuando ella y el líder aceptan", { skip }
 
   assert.equal(settlement.teamId, base.id);
   assert.equal(settlement.members.length, 3);
-  assert.deepEqual(settlement.newMember.needsCredentials, true);
+  assert.deepEqual(settlement.newMember.teamAdmitted, true);
   const joined = await db.user.findUnique({ where: { id: eva.id } });
   assert.equal(joined.teamId, base.id);
   assert.equal(joined.isLeader, false);

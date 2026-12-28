@@ -66,10 +66,10 @@ function copyFor({ intent, state, teamName, message }: Outcome): { title: string
       : { title: "Devuelta a pendientes", body: `${teamName} volvió a la lista. Ya puede formar equipo desde Formar equipos.` };
   }
   if (state === "sending")
-    return { title: "Enviando credenciales…", body: "Estamos creando las contraseñas y enviando los correos. No cierres esta pestaña." };
+    return { title: "Enviando credenciales…", body: "Estamos creando la contraseña y enviando los correos. No cierres esta pestaña." };
   return intent === "resend"
-    ? { title: "Credenciales reenviadas", body: "Cada integrante tiene en su correo una contraseña temporal nueva." }
-    : { title: `¡${teamName} ya está dentro!`, body: "Cada integrante recibió su usuario, una contraseña temporal y el enlace del portal." };
+    ? { title: "Credenciales reenviadas", body: "Quien lidera el equipo tiene en su correo una contraseña temporal nueva." }
+    : { title: `¡${teamName} ya está dentro!`, body: "Todo el equipo recibió el aviso y quien lidera, su acceso al portal." };
 }
 
 function OutcomeContent({ outcome, titleId, onDismiss }: { outcome: Outcome; titleId: string; onDismiss: () => void }) {

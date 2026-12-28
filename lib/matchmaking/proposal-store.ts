@@ -18,8 +18,8 @@ export type Invite = { invitationId: string; userId: string; name: string; email
 
 export type Contact = { name: string; email: string; phone: string | null; isLeader: boolean };
 
-/** Persona que se sumó a un equipo existente. Si el equipo ya estaba admitido, le faltan las credenciales. */
-export type NewMember = { id: string; name: string; email: string; needsCredentials: boolean };
+/** Persona que se sumó a un equipo existente. Si el equipo ya estaba admitido, le falta el aviso de admisión. */
+export type NewMember = { id: string; name: string; email: string; teamAdmitted: boolean };
 
 /** Desenlace de una propuesta, con los datos necesarios para avisar por correo. */
 export type Settlement =
@@ -220,7 +220,7 @@ async function addToTeam(tx: Prisma.TransactionClient, proposal: OpenProposal, t
       id: newcomer.userId,
       name: newcomer.user.name,
       email: newcomer.user.email,
-      needsCredentials: team.status === "ACEPTADA",
+      teamAdmitted: team.status === "ACEPTADA",
     },
   };
 }
