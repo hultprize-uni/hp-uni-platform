@@ -9,6 +9,21 @@
 :where(a, button, input, select, textarea):focus-visible { outline: 2px solid #f384bc; outline-offset: 4px; }
 :where(section[id], div[id]) { scroll-margin-top: 5.5rem; }
 dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+
+/* Barras de desplazamiento delgadas. En pantallas táctiles se conserva la barra superpuesta del sistema. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  html::-webkit-scrollbar-track { background: #191919; }
+  /* El borde transparente reduce el trazo visible sin achicar la zona que se puede arrastrar. */
+  ::-webkit-scrollbar-thumb { min-height: 48px; border: 3px solid transparent; border-radius: 999px; background: #6c639f content-box; }
+  ::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: #f384bc; }
+  ::-webkit-scrollbar-thumb:active { border-width: 2px; background-color: #ea4899; }
+}
+/* Firefox no admite los selectores anteriores; en Chrome estas propiedades los anularían. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #6c639f transparent; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition-duration: 0s !important; }
