@@ -14,9 +14,7 @@ type AgendaModule = {
   sessions: ProgramSession[]
 }
 
-const dayFormat = new Intl.DateTimeFormat('es-PE', { day: 'numeric', timeZone: 'UTC' })
 const weekdayFormat = new Intl.DateTimeFormat('es-PE', { weekday: 'long', timeZone: 'UTC' })
-const monthFormat = new Intl.DateTimeFormat('es-PE', { month: 'long', timeZone: 'UTC' })
 
 /** Progreso del recorrido (0 a 1) de la linea vertical segun el punto medio de la ventana. */
 function railProgress(top: number, height: number, viewportHeight: number) {
@@ -33,7 +31,7 @@ function SessionVisual({ session, number }: { session: ProgramSession; number: n
         alt={session.speakers ? `Retrato de ${session.speakers}` : ''}
         fill
         unoptimized={!photo.startsWith('/')}
-        sizes="(max-width: 767px) 100vw, 20rem"
+        sizes="(max-width: 767px) 100vw, 18rem"
         className="object-cover object-[center_25%]"
       />
     )
@@ -140,55 +138,53 @@ export function BootcampAgenda({ modules, nextSessionId }: { modules: AgendaModu
 
                 return (
                   <li key={session.id} id={`sesion-${session.id}`} className="relative scroll-mt-24">
-                    <div aria-hidden="true" className="bootcamp-date hidden lg:block">
-                      <p className="sticky top-28 pt-5 text-right">
-                        <span className="block text-6xl font-bold leading-none tracking-tight tabular-nums text-white">{dayFormat.format(date)}</span>
-                        <span className="mt-2 block text-sm leading-tight text-white/75">{weekdayFormat.format(date)}<br />{monthFormat.format(date)}</span>
-                      </p>
-                    </div>
                     <span
                       aria-hidden="true"
                       data-active={session.id === activeId || undefined}
                       data-next={next || undefined}
-                      className="bootcamp-node absolute top-8 size-3.5 rounded-full border-2 border-brand-ink bg-[#6b6b6b]"
+                      className="bootcamp-node absolute top-9 size-3.5 rounded-full border-2 border-brand-ink bg-[#6b6b6b]"
                     />
                     <article
                       data-card
                       data-id={session.id}
                       data-side={reversed ? 'right' : 'left'}
-                      className={`bootcamp-card grid min-w-0 overflow-hidden rounded-md border bg-[#201d2e] ${next ? 'border-brand-pink' : 'border-white/12'} ${reversed ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]' : 'md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]'}`}
+                      className={`bootcamp-card min-w-0 overflow-hidden rounded-md border bg-[#201d2e] p-5 sm:p-8 ${next ? 'border-brand-pink' : 'border-white/12'}`}
                     >
-                      <div className={`bootcamp-photo relative aspect-[16/9] overflow-hidden md:aspect-auto md:min-h-80 ${reversed ? 'md:order-last' : ''}`}>
-                        <SessionVisual session={session} number={index + 1} />
-                      </div>
-                      <div className="flex min-w-0 flex-col p-5 sm:p-8">
-                        <p className="flex flex-wrap items-center gap-x-3 gap-y-2 font-semibold text-brand-pink-3">
+                      <header className="text-center">
+                        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-semibold text-brand-pink-3">
                           {session.label}
                           {next && <span className="rounded-full bg-brand-pink px-3 py-0.5 text-sm text-brand-ink">Próxima sesión</span>}
                         </p>
                         <h4 className="mt-2 text-balance text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl">{session.title}</h4>
-                        {session.description && (
-                          <p className="bootcamp-step mt-3 max-w-prose whitespace-pre-line text-pretty leading-relaxed text-white/80" style={{ '--i': 0 } as CSSProperties}>{session.description}</p>
-                        )}
-                        <ul className="bootcamp-step mt-5 flex flex-wrap gap-2 text-sm font-medium text-white" style={{ '--i': 1 } as CSSProperties}>
-                          <li className="bootcamp-chip lg:sr-only">
-                            <CalendarDays aria-hidden="true" className="size-4 text-brand-pink-3" />
-                            <time dateTime={session.date}>{weekdayFormat.format(date)} {formatProgramDate(session.date)}</time>
-                          </li>
-                          {time && <li className="bootcamp-chip"><Clock aria-hidden="true" className="size-4 text-brand-pink-3" />{time}</li>}
-                          {session.place && <li className="bootcamp-chip"><MapPin aria-hidden="true" className="size-4 text-brand-pink-3" />{session.place}</li>}
-                        </ul>
-                        <div className="bootcamp-step mt-auto pt-6" style={{ '--i': 2 } as CSSProperties}>
-                          <div className="border-t border-white/15 pt-5">
-                            {session.speakers ? (
-                              <>
-                                <p className="whitespace-pre-line wrap-break-word text-lg font-semibold text-white">{session.speakers}</p>
-                                {session.speakerRole && <p className="mt-0.5 text-brand-pink-3">{session.speakerRole}</p>}
-                                {session.speakerBio && <p className="mt-2 max-w-prose whitespace-pre-line text-pretty text-sm leading-relaxed text-white/75">{session.speakerBio}</p>}
-                              </>
-                            ) : (
-                              <p className="text-white/70">Ponente por confirmar</p>
-                            )}
+                      </header>
+                      <div className={`mt-6 grid gap-6 md:gap-9 ${reversed ? 'md:grid-cols-[minmax(0,1fr)_18rem]' : 'md:grid-cols-[18rem_minmax(0,1fr)]'}`}>
+                        <div className={`bootcamp-photo relative overflow-hidden rounded-md ${session.speakerPhoto ? 'aspect-[4/3] md:aspect-[9/10]' : 'aspect-[16/9] md:aspect-[4/3]'} ${reversed ? 'md:order-last' : ''}`}>
+                          <SessionVisual session={session} number={index + 1} />
+                        </div>
+                        <div className="flex min-w-0 flex-col">
+                          {session.description && (
+                            <p className="bootcamp-step max-w-prose whitespace-pre-line text-pretty leading-relaxed text-white/80" style={{ '--i': 0 } as CSSProperties}>{session.description}</p>
+                          )}
+                          <ul className="bootcamp-step mt-5 flex flex-wrap gap-2 text-sm font-medium text-white" style={{ '--i': 1 } as CSSProperties}>
+                            <li className="bootcamp-chip">
+                              <CalendarDays aria-hidden="true" className="size-4 text-brand-pink-3" />
+                              <time dateTime={session.date}>{weekdayFormat.format(date)} {formatProgramDate(session.date)}</time>
+                            </li>
+                            {time && <li className="bootcamp-chip"><Clock aria-hidden="true" className="size-4 text-brand-pink-3" />{time}</li>}
+                            {session.place && <li className="bootcamp-chip"><MapPin aria-hidden="true" className="size-4 text-brand-pink-3" />{session.place}</li>}
+                          </ul>
+                          <div className="bootcamp-step pt-6" style={{ '--i': 2 } as CSSProperties}>
+                            <div className="border-t border-white/15 pt-5">
+                              {session.speakers ? (
+                                <>
+                                  <p className="whitespace-pre-line wrap-break-word text-lg font-semibold text-white">{session.speakers}</p>
+                                  {session.speakerRole && <p className="mt-0.5 text-brand-pink-3">{session.speakerRole}</p>}
+                                  {session.speakerBio && <p className="mt-2 max-w-prose whitespace-pre-line text-pretty text-sm leading-relaxed text-white/75">{session.speakerBio}</p>}
+                                </>
+                              ) : (
+                                <p className="text-white/70">Ponente por confirmar</p>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>

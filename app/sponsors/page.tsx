@@ -2,12 +2,12 @@ import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { connection } from 'next/server'
-import { ArrowDown, Download, Trophy } from 'lucide-react'
+import { ArrowDown, ArrowRight, Download, Trophy } from 'lucide-react'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { SponsorContact } from '@/components/sponsors/sponsor-contact'
 import { SponsorLevels } from '@/components/sponsors/sponsor-levels'
-import { SponsorRoute } from '@/components/sponsors/sponsor-route'
+import { SponsorFigures } from '@/components/sponsors/sponsor-figures'
 import { SponsorShowcase } from '@/components/sponsors/sponsor-showcase'
 import { getRegistrationHref, httpsUrl } from '@/lib/public-content'
 import { getBootcampDetails, getHomeContent, listPartners } from '@/lib/queries/public'
@@ -43,16 +43,16 @@ export default async function SponsorsPage() {
               Patrocina a estudiantes que convierten un problema real en un emprendimiento de impacto, rumbo al Hult Prize global.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <a href="#conversemos" className="inline-flex min-h-14 items-center justify-center rounded-md bg-brand-pink px-7 text-lg font-semibold text-brand-ink transition-colors hover:bg-brand-pink-2">
-                Quiero ser sponsor
+              <a href="#conversemos" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-md bg-brand-pink px-7 text-lg font-semibold text-brand-ink transition-colors hover:bg-brand-pink-2">
+                Quiero ser sponsor <ArrowRight aria-hidden="true" className="size-5" />
               </a>
               {brochure ? (
-                <a href={brochure} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-md border border-white/25 px-7 text-lg font-medium text-white transition-colors hover:bg-white/10">
+                <a href={brochure} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-md border border-white/20 bg-[#292540] px-7 text-lg font-medium text-white transition-colors hover:border-white/45">
                   Descargar brochure <Download aria-hidden="true" className="size-5" />
                   <span className="sr-only"> (abre en una pestaña nueva)</span>
                 </a>
               ) : (
-                <a href="#niveles" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-md border border-white/25 px-7 text-lg font-medium text-white transition-colors hover:bg-white/10">
+                <a href="#niveles" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-md border border-white/20 bg-[#292540] px-7 text-lg font-medium text-white transition-colors hover:border-white/45">
                   Ver los niveles <ArrowDown aria-hidden="true" className="size-5" />
                 </a>
               )}
@@ -69,7 +69,7 @@ export default async function SponsorsPage() {
           </div>
         </section>
         <SponsorShowcase partners={partners} />
-        <SponsorRoute sessions={details.sessions.length} />
+        <SponsorFigures sessions={details.sessions.length} />
         <SponsorLevels email={CONTACT_CHANNELS.email} showPrices={sponsorPricesPublished()} />
         <SponsorContact email={CONTACT_CHANNELS.email} />
       </main>

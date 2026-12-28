@@ -315,37 +315,48 @@ dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 }
 .sponsors-spotlight::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .4; background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse at center, black, transparent 70%); }
 /* Carrusel de alianzas: dos filas en sentido opuesto, a la misma velocidad y sin pausa. */
+/* La segunda fila arranca media tarjeta desplazada, como ladrillos. La duración es proporcional al número de tarjetas,
+   de modo que ambas filas avanzan a la misma velocidad: 8 tarjetas tardan 40 s en escritorio y 28 s en móvil. */
+.partner-marquee-rows {
+  --edge: 48px; --card: 10rem; --gap: .75rem; --card-time: 3.5s;
+  display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--gap);
+}
+@media (min-width: 768px) { .partner-marquee-rows { --edge: 160px; --card: 14.5rem; --gap: 1rem; --card-time: 5s; } }
 .partner-marquee {
-  --edge: 48px;
-  --partner-duration: 28s;
   overflow: hidden;
   mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent);
 }
-@media (min-width: 768px) { .partner-marquee { --edge: 160px; --partner-duration: 40s; } }
-.partner-marquee-track { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; animation: partner-marquee-left var(--partner-duration) linear infinite; }
-.partner-marquee-track-reverse { animation-name: partner-marquee-right; }
-.partner-marquee-item { flex: none; margin-right: 1rem; }
+.partner-marquee-track { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; animation: partner-marquee-left calc(var(--cards) * var(--card-time)) linear infinite; }
+.partner-marquee-track-reverse { margin-left: calc((var(--card) + var(--gap)) / -2); animation-name: partner-marquee-right; }
+.partner-marquee-item { flex: none; margin-right: var(--gap); }
 @keyframes partner-marquee-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes partner-marquee-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 .partner-marquee-card {
-  display: flex; align-items: center; justify-content: center;
-  width: 11rem; height: 5.5rem; padding: 1rem 1.25rem;
-  border-radius: .5rem; border-width: 1px; border-style: solid;
+  display: flex; align-items: center; justify-content: center; isolation: isolate;
+  width: var(--card); height: 5rem; padding: .75rem 1.25rem;
+  border: 1px solid #ffffff1a; border-radius: .25rem; background: #191919;
   transition: border-color .2s ease, background-color .2s ease;
 }
-@media (min-width: 640px) { .partner-marquee-card { width: 13rem; height: 6rem; } }
-/* Placa clara para los logos y tarjeta discreta con el nombre mientras falta el logo. */
+@media (min-width: 768px) { .partner-marquee-card { height: 6rem; } }
+.partner-marquee-name { display: inline-flex; align-items: center; gap: .625rem; font-weight: 600; line-height: 1.2; color: #fff; opacity: .72; transition: opacity .2s ease; }
+.partner-marquee-mark { display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: .25rem; background: #b8b8b8; color: #191919; font-weight: 700; transition: background-color .2s ease; }
+/* Los logos para fondo claro se invierten a gris y el modo screen elimina su fondo blanco sobre la tarjeta oscura. */
+.partner-marquee-logo { filter: grayscale(1) invert(1); mix-blend-mode: screen; opacity: .8; transition: opacity .2s ease; }
+.partner-marquee-logo-plain { filter: grayscale(1); mix-blend-mode: normal; }
+/* Con el cursor o el foco, el logo recupera sus colores originales sobre una placa blanca. */
+.partner-marquee-card:is(:hover, :focus-visible) { border-color: #ffffff66; background: #201d2e; }
+.partner-marquee-card:is(:hover, :focus-visible) .partner-marquee-name { opacity: 1; }
+.partner-marquee-card:is(:hover, :focus-visible) .partner-marquee-mark { background: var(--color-brand-pink); }
+.partner-marquee-card-logo:is(:hover, :focus-visible) { border-color: #fff; background: #fff; }
+.partner-marquee-card:is(:hover, :focus-visible) .partner-marquee-logo { filter: none; mix-blend-mode: normal; opacity: 1; }
+.partner-marquee-card:focus-visible { outline: 2px solid var(--color-brand-pink); outline-offset: -4px; }
+/* Tarjetas fijas de los sponsors en /sponsors. */
 .partner-plate { border-color: transparent; background: #fff; }
-.partner-pending { border-style: dashed; border-color: #ffffff3d; background: #ffffff0a; }
-@media (hover: hover) {
-  .partner-marquee-logo { filter: grayscale(1); opacity: .8; transition: filter .2s ease, opacity .2s ease; }
-  .partner-marquee-card:is(:hover, :focus-visible) .partner-marquee-logo { filter: none; opacity: 1; }
-}
-.partner-pending:is(:hover, :focus-visible) { border-color: #ffffff80; }
-.partner-marquee-card:focus-visible { outline: 2px solid var(--color-brand-pink); outline-offset: 3px; }
+.partner-pending { border-color: #ffffff1a; background: #201d2e; }
 @media (prefers-reduced-motion: reduce) {
   .partner-marquee { overflow-x: auto; mask-image: none; padding-bottom: .5rem; }
-  .partner-marquee-track { animation: none; }
+  .partner-marquee-track { margin-left: 0; animation: none; }
+  .partner-marquee-track-reverse { padding-left: calc((var(--card) + var(--gap)) / 2); }
   .partner-marquee-dup { display: none; }
 }
 
@@ -355,14 +366,13 @@ dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
    --lane es el espacio a la izquierda de las tarjetas; --axis, la posicion del riel dentro de ese espacio. */
 .bootcamp-timeline { --lane: 1.75rem; --axis: .4rem; }
 @media (min-width: 640px) { .bootcamp-timeline { --lane: 2.5rem; --axis: .5rem; } }
-@media (min-width: 1024px) { .bootcamp-timeline { --lane: 12rem; --axis: 9.75rem; } }
+@media (min-width: 1024px) { .bootcamp-timeline { --lane: 5rem; --axis: 1.25rem; } }
 .bootcamp-lane { padding-left: var(--lane); }
 .bootcamp-rail { left: var(--axis); transform: translateX(-50%); }
 .bootcamp-rail-fill {
   background: linear-gradient(to bottom, var(--color-brand-cyan), var(--color-brand-pink));
   clip-path: inset(0 0 calc((1 - var(--rail, 1)) * 100%) 0);
 }
-.bootcamp-date { position: absolute; top: 0; bottom: 0; left: calc(var(--lane) * -1); width: calc(var(--axis) - 1.75rem); }
 .bootcamp-node { left: calc(var(--axis) - var(--lane)); transform: translateX(-50%); transition: background-color .3s ease, box-shadow .3s ease; }
 .bootcamp-node[data-next] { background: var(--color-brand-pink); }
 .bootcamp-node[data-active] { background: var(--color-brand-pink); box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-brand-pink) 30%, transparent); }
@@ -372,7 +382,7 @@ dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 .bootcamp-poster[data-module='valida'] { --poster-a: #6d2080; --poster-b: #292563; }
 .bootcamp-poster[data-module='pitch'] { --poster-a: #b8286f; --poster-b: #8a2899; }
 .bootcamp-poster-number { position: absolute; right: .1em; bottom: -.12em; font-size: 11rem; font-weight: 700; line-height: 1; letter-spacing: -.06em; color: #ffffff2e; }
-@media (min-width: 768px) { .bootcamp-poster-number { font-size: 18rem; } }
+@media (min-width: 768px) { .bootcamp-poster-number { font-size: 15rem; } }
 @media (prefers-reduced-motion: no-preference) {
   .bootcamp-timeline[data-ready] .bootcamp-card { opacity: 0; transform: translateY(48px); }
   .bootcamp-timeline[data-ready] .bootcamp-card[data-in] { opacity: 1; transform: none; transition: opacity .6s cubic-bezier(.16, 1, .3, 1), transform .6s cubic-bezier(.16, 1, .3, 1); }
@@ -388,7 +398,7 @@ dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 }
 
 /* Pagina de sponsors. El degradado de marca se reserva para la portada, el sponsor principal y el contacto. */
-.sponsor-gradient { background: linear-gradient(135deg, #0b86b0 0%, #8a2899 52%, #d6307f 100%); }
+.sponsor-gradient { background: linear-gradient(155deg, var(--color-brand-cyan) 8%, #8a2899 52%, var(--color-brand-pink) 88%); }
 .sponsor-slab { transform: translate(1.25rem, 1.25rem); }
 @media (min-width: 640px) { .sponsor-slab { transform: translate(2rem, 2rem); } }
 .sponsor-hero-photo img { filter: saturate(.85) contrast(1.04) brightness(.95); }
@@ -400,8 +410,6 @@ dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 }
 .sponsor-tile { transition: border-color .2s ease, transform .2s ease, background-color .2s ease; }
 .sponsor-tile:is(:hover, :focus-visible) { transform: translateY(-2px); }
-.sponsor-route::before { content: ''; position: absolute; top: .5rem; bottom: .5rem; left: 0; width: 3px; background: linear-gradient(to bottom, var(--color-brand-cyan), var(--color-brand-pink) 60%, var(--color-brand-yellow)); }
-@media (min-width: 1024px) { .sponsor-route::before { inset: 0 0 auto; width: auto; height: 3px; background: linear-gradient(to right, var(--color-brand-cyan), var(--color-brand-pink) 60%, var(--color-brand-yellow)); } }
 @keyframes sponsor-word { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes sponsor-slab { from { transform: none; } }
 @keyframes sponsor-rise { from { transform: translateY(calc(3rem + var(--i, 0) * 2.5rem)); } to { transform: none; } }
