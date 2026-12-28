@@ -10,6 +10,8 @@ import { BUTTON } from "../ui";
 import { useFieldError } from "./form";
 import { getImageFrame, visibleArea, type ImageFrameName } from "./image-frames";
 
+type Spec = readonly [term: string, value: string];
+
 type Props = {
   name: string;
   label: string;
@@ -20,7 +22,8 @@ type Props = {
   hint?: string;
 };
 
-const LOGO_ADVICE = "De preferencia, horizontal y de 600 px de ancho o más.";
+const FORMAT: Spec = ["Formato", "PNG, JPG o WebP, hasta 2 MB"];
+const LOGO_SPECS: Spec[] = [["Medida ideal", "Horizontal, 600 px de ancho o más"], ["Versión", "Para fondo claro"], FORMAT];
 
 /** Selector de imagen. La vista previa muestra la foto completa y oscurece lo que el recorte de la web deja fuera. */
 export function CmsImageField({ name, label, current, required = false, frame, hint }: Props) {
@@ -35,30 +38,35 @@ export function CmsImageField({ name, label, current, required = false, frame, h
   const area = shape && !shape.variable && measured ? visibleArea(measured, shape) : null;
   const cropped = area !== null && (shape?.round || Math.min(area.width, area.height) < 98);
   const small = shape && measured && (measured.width < shape.width * 0.75 || measured.height < shape.height * 0.75);
+  const specs: Spec[] = shape ? [["Medida ideal", `${shape.width} × ${shape.height} px`], FORMAT] : LOGO_SPECS;
+  const note = [shape?.note, hint].filter(Boolean).join(" ");
 
   return (
     <div className="grid gap-1.5 sm:col-span-2">
       <span className="text-sm font-medium text-white/85">{label}</span>
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-4">
         {source ? (
-          <div className={cn("relative shrink-0 overflow-hidden rounded border border-white/15", frame ? "bg-black/25" : "bg-white p-2")}>
-            <Image
-              src={source}
-              alt={file ? "Vista previa del archivo elegido" : "Imagen actual"}
-              width={416}
-              height={416}
-              unoptimized
-              onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) => setSize({ source, width, height })}
-              className="block h-auto max-h-52 w-auto max-w-52"
-            />
-            {area && cropped && (
-              <div
-                aria-hidden="true"
-                className={cn("absolute shadow-[0_0_0_999px_rgb(0_0_0/0.65)] outline-1 -outline-offset-1 outline-white/70", shape?.round && "rounded-full")}
-                style={{ left: `${area.left}%`, top: `${area.top}%`, width: `${area.width}%`, height: `${area.height}%` }}
+          <figure className="shrink-0">
+            <div className={cn("relative w-fit overflow-hidden rounded border border-white/15", frame ? "bg-black/25" : "bg-white p-2")}>
+              <Image
+                src={source}
+                alt={file ? "Vista previa del archivo elegido" : "Imagen actual"}
+                width={416}
+                height={416}
+                unoptimized
+                onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) => setSize({ source, width, height })}
+                className="block h-auto max-h-52 w-auto max-w-52"
               />
-            )}
-          </div>
+              {area && cropped && (
+                <div
+                  aria-hidden="true"
+                  className={cn("absolute shadow-[0_0_0_999px_rgb(0_0_0/0.65)] outline-1 -outline-offset-1 outline-white/70", shape?.round && "rounded-full")}
+                  style={{ left: `${area.left}%`, top: `${area.top}%`, width: `${area.width}%`, height: `${area.height}%` }}
+                />
+              )}
+            </div>
+            {cropped && <figcaption className="mt-1.5 text-xs text-white/60">Lo oscurecido no se ve en la web</figcaption>}
+          </figure>
         ) : (
           <div
             className="grid w-44 shrink-0 place-items-center rounded border border-dashed border-white/25 bg-black/25 text-xs text-white/55"
@@ -92,25 +100,24 @@ export function CmsImageField({ name, label, current, required = false, frame, h
             <ImageUp aria-hidden="true" />
             {current ? "Reemplazar" : "Elegir imagen"}
           </label>
-          <div id={`${id}-hint`} className="mt-2 grid gap-1 text-xs leading-5 text-white/60 [overflow-wrap:anywhere]">
-            {shape ? (
-              <p>
-                <span className="font-semibold text-white/85">
-                  Medida recomendada: {shape.width} × {shape.height} px
-                </span>
-                {shape.width === shape.height ? " (cuadrada)." : "."} {shape.note}
-              </p>
-            ) : (
-              <p>{LOGO_ADVICE}</p>
-            )}
-            <p>PNG, JPG o WebP, hasta 2 MB. {hint}</p>
-            {measured && (
-              <p>
-                {file ? `${file.name}: ` : "Imagen actual: "}
-                {measured.width} × {measured.height} px.{cropped && " Lo oscurecido no se ve en la web."}
-              </p>
-            )}
-            {small && <p className="text-brand-yellow">Es más pequeña de lo recomendado y podría verse borrosa.</p>}
+          <div id={`${id}-hint`} className="mt-3 text-xs leading-5">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+              {specs.map(([term, value]) => (
+                <div key={term} className="col-span-2 grid grid-cols-subgrid">
+                  <dt className="text-white/55">{term}</dt>
+                  <dd className="min-w-0 font-medium text-white/85">{value}</dd>
+                </div>
+              ))}
+              {measured && (
+                <div className="col-span-2 grid grid-cols-subgrid">
+                  <dt className="text-white/55">{file ? "Elegida" : "Actual"}</dt>
+                  <dd className={cn("min-w-0 font-medium", small ? "text-brand-yellow" : "text-white/85")}>
+                    {measured.width} × {measured.height} px{small && " (puede verse borrosa)"}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {note && <p className="mt-2.5 border-l-2 border-(--hp-bar) pl-2.5 text-white/65">{note}</p>}
           </div>
           {error && <p className="mt-1 text-xs leading-5 text-[#ff9aa0]">{error}</p>}
         </div>

@@ -100,7 +100,7 @@ export function BootcampEditor({ details, version }: { details: BootcampDetails;
                     <div className="grid min-w-0 flex-1 basis-full gap-x-5 gap-y-1 sm:basis-auto md:grid-cols-[7rem_minmax(0,1fr)]">
                       <p className="text-sm tabular-nums text-white/65">
                         {formatDay(item.date)}
-                        {item.startTime && <span className="text-white/55"> · {item.startTime}</span>}
+                        {item.startTime && <span className="text-white/55">, {item.startTime}</span>}
                       </p>
                       <div className="min-w-0">
                         <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">{item.title}</h3>
