@@ -7,6 +7,8 @@ El panel vive en `/admin` y solo admite sesiones con rol `ADMIN`. La pestaña di
 
 1. Cada inscripción desde la landing crea un equipo en estado `PENDIENTE` y envía a cada integrante un correo con el
    enlace de la comunidad de WhatsApp. Si ese correo falla, la inscripción se conserva.
+   En las individuales indica el plazo para armar equipo por cuenta propia (`SELF_TEAM_DEADLINE`, en
+   `lib/matchmaking/proposal.ts`); el plazo es informativo y no bloquea la página `/formar-equipo`.
 2. Desde la lista o desde el detalle, la directiva acepta o rechaza el equipo.
 3. Rechazar solicita confirmación y es reversible: un equipo rechazado puede volver a aceptarse.
 4. Al aceptar, todo el equipo recibe el aviso de admisión, con la indicación de esperar el grupo de WhatsApp por
