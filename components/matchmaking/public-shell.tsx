@@ -24,7 +24,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         {email && (
           <p className="mt-10 text-center text-sm text-white/55">
             ¿Dudas? Escríbenos a{" "}
-            <a href={`mailto:${email}`} className="break-all text-brand-pink-3 underline underline-offset-4 hover:text-white">
+            <a href={`mailto:${email}`} className="inline-block max-w-full py-1 wrap-anywhere text-brand-pink-3 underline underline-offset-4 hover:text-white">
               {email}
             </a>
           </p>

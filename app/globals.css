@@ -254,7 +254,7 @@ dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 
 /* Institutional signature; background restored from the original landing. */
 .hult-signature { display: flex; flex-direction: column; gap: .3rem; font-size: 1.7rem; line-height: 1.1; font-weight: 700; letter-spacing: -.06em; }
-@media (max-width: 639px) { .hult-signature { font-size: 1.4rem; } .hult-signature > span:last-child { font-size: .55rem; } }
+@media (max-width: 639px) { .hult-signature { font-size: 1.4rem; } }
 
 /* Team portraits inspired by the supplied Hult Prize reference. */
 
