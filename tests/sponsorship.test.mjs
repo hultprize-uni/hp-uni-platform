@@ -26,5 +26,6 @@ test("los montos permanecen ocultos salvo confirmación explícita", () => {
 
 test("formatSoles separa los miles y sponsorMailto codifica el asunto", () => {
   assert.equal(formatSoles(5000), "S/ 5\u00a0000");
-  assert.equal(sponsorMailto("a@b.pe", "Premium"), "mailto:a@b.pe?subject=Quiero%20ser%20sponsor%20Premium%20de%20Hult%20Prize%20at%20UNI%202027");
+  assert.equal(sponsorMailto("a@b.pe", { level: "Premium" }), "mailto:a@b.pe?subject=Quiero%20ser%20sponsor%20Premium%20de%20Hult%20Prize%20at%20UNI%202027");
+  assert.equal(sponsorMailto("a@b.pe", { person: "Ana Paz" }), "mailto:a@b.pe?subject=Para%20Ana%20Paz%3A%20Quiero%20apoyar%20Hult%20Prize%20at%20UNI%202027");
 });

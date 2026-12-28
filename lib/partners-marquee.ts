@@ -5,7 +5,7 @@
  */
 
 /** Cantidad minima de tarjetas por mitad de la pista para cubrir pantallas anchas. */
-export const MIN_CARDS_PER_HALF = 10;
+export const MIN_CARDS_PER_HALF = 12;
 
 /** Con menos entidades que este valor se usa una sola fila. */
 export const MIN_PARTNERS_FOR_TWO_ROWS = 4;
