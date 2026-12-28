@@ -21,7 +21,7 @@ export function GallerySection({ heading, description, photos }: {
         {edition.title}
         {edition.description && <p className="mt-1 whitespace-pre-line text-sm font-normal text-white/90">{edition.description}</p>}
         {editionCredits[edition.src] && (
-          <a href="/fotos/ediciones/fuentes.txt" className="mt-1 block w-fit text-xs font-normal text-white/80 underline underline-offset-2 hover:text-white">
+          <a href="/fotos/ediciones/fuentes.txt" className="mt-1 block w-fit py-1.5 text-xs font-normal text-white/80 underline underline-offset-2 hover:text-white">
             {editionCredits[edition.src]}<span className="sr-only"> · fuente y licencia</span>
           </a>
         )}
