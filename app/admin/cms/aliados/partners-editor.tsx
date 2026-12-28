@@ -40,6 +40,24 @@ const TYPES = [
   { value: "ALIADO", label: "Comunidad aliada o medio" },
 ] as const;
 
+const LEVELS = [
+  { value: "", label: "Sin nivel" },
+  ...SPONSOR_LEVELS.map(({ id, name }) => ({
+    value: name,
+    label: name,
+    hint: id === "principal" ? "Destacado en la página de sponsors" : undefined,
+  })),
+];
+
+/** Opciones y valor inicial del nivel. Una categoría escrita antes a mano que no sea un nivel se conserva como opción. */
+function levelField(category?: string | null) {
+  const saved = category?.trim() ?? "";
+  const known = LEVELS.find(({ value }) => value.toLowerCase() === saved.toLowerCase());
+  return known
+    ? { options: LEVELS, defaultValue: known.value }
+    : { options: [...LEVELS, { value: saved, label: saved }], defaultValue: saved };
+}
+
 export function PartnersEditor({ partners }: { partners: PartnerView[] }) {
   const { pending, run } = useCmsAction();
   const [editing, setEditing] = useState<{ type: PartnerType; partner?: PartnerView } | null>(null);
@@ -127,17 +145,9 @@ export function PartnersEditor({ partners }: { partners: PartnerView[] }) {
           <CmsField
             name="category"
             label="Nivel de patrocinio"
-            max={60}
-            defaultValue={partner?.category}
-            list="niveles-patrocinio"
+            {...levelField(partner?.category)}
             optional
-            hint="«Principal» lo destaca en la página de sponsors."
           />
-          <datalist id="niveles-patrocinio">
-            {SPONSOR_LEVELS.map((level) => (
-              <option key={level.id} value={level.name} />
-            ))}
-          </datalist>
           <CmsField name="websiteUrl" label="Enlace a su web o redes" type="url" defaultValue={partner?.websiteUrl} placeholder="https://" optional />
         </EditorDialog>
       )}

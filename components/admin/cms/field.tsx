@@ -2,6 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Select, type SelectOption } from "../select";
 import { FIELD } from "../ui";
 import { useFieldError } from "./form";
 
@@ -18,12 +19,12 @@ type Props = {
   wide?: boolean;
   placeholder?: string;
   hint?: ReactNode;
-  list?: string;
-  options?: readonly { value: string; label: string }[];
+  /** Con opciones, el campo es un desplegable. */
+  options?: readonly SelectOption[];
 };
 
 /** Campo del CMS con su etiqueta, ayuda y error. */
-export function CmsField({ name, label, defaultValue, max, type = "text", optional, rows = 1, wide = rows > 1, placeholder, hint, list, options }: Props) {
+export function CmsField({ name, label, defaultValue, max, type = "text", optional, rows = 1, wide = rows > 1, placeholder, hint, options }: Props) {
   const id = useId();
   const error = useFieldError(name);
   const shared = {
@@ -31,7 +32,7 @@ export function CmsField({ name, label, defaultValue, max, type = "text", option
     name,
     required: !optional,
     defaultValue: defaultValue ?? "",
-    "aria-invalid": error ? true : undefined,
+    "aria-invalid": error ? (true as const) : undefined,
     "aria-describedby": cn(hint && `${id}-hint`, error && `${id}-error`) || undefined,
   };
 
@@ -42,17 +43,11 @@ export function CmsField({ name, label, defaultValue, max, type = "text", option
         {optional && <span className="font-normal text-white/55"> (opcional)</span>}
       </label>
       {options ? (
-        <select {...shared} className={FIELD}>
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <Select {...shared} options={options} />
       ) : rows > 1 ? (
         <textarea {...shared} rows={rows} maxLength={max} placeholder={placeholder} className={cn(FIELD, "h-auto py-2.5 leading-6")} />
       ) : (
-        <input {...shared} type={type} maxLength={max} placeholder={placeholder} list={list} className={FIELD} />
+        <input {...shared} type={type} maxLength={max} placeholder={placeholder} className={FIELD} />
       )}
       {hint && (
         <p id={`${id}-hint`} className="text-xs leading-5 text-white/55">
