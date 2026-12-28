@@ -1,8 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { redirect, unstable_rethrow } from 'next/navigation'
+import { unstable_rethrow } from 'next/navigation'
 import { Prisma } from '@prisma/client'
+import type { ActionResult } from '@/lib/actions/types'
 import { requireRole } from '@/lib/auth/session'
 import { bootcampDetailsSchema, type BootcampDetails } from '@/lib/cms/bootcamp'
 import { BOOTCAMP_CONTENT_KEY } from '@/lib/cms/keys'
@@ -14,7 +15,9 @@ function speakerPhotos({ sessions }: BootcampDetails) {
   return new Set(sessions.map(session => session.speakerPhoto).filter(Boolean))
 }
 
-export async function updateBootcampAction(_: string, formData: FormData): Promise<string> {
+const fail = (message: string): ActionResult => ({ success: false, message })
+
+export async function updateBootcampAction(formData: FormData): Promise<ActionResult> {
   await requireRole('ADMIN')
 
   const version = formData.get('version')
@@ -23,14 +26,14 @@ export async function updateBootcampAction(_: string, formData: FormData): Promi
   try {
     if (typeof raw === 'string' && raw.length <= 120000) sessions = JSON.parse(raw)
   } catch {
-    return 'No se pudo leer la lista de sesiones.'
+    return fail('No se pudo leer la lista de sesiones.')
   }
   const parsed = bootcampDetailsSchema.safeParse({ lumaUrl: formData.get('lumaUrl'), sessions })
   if (!parsed.success || typeof version !== 'string' || (version && Number.isNaN(Date.parse(version)))) {
-    return 'Revisa las fechas, los horarios, los campos de las sesiones y el enlace de Luma.'
+    return fail('Revisa las fechas, los horarios y el enlace de Luma. La hora de fin debe ser posterior a la de inicio.')
   }
 
-  const conflict = 'Otra persona actualizó el Bootcamp. Recarga la página antes de guardar.'
+  const conflict = fail('Otra persona actualizó el Bootcamp. Recarga la página antes de guardar.')
   const current = await getBootcampDetails()
   if (version !== current.version) return conflict
 
@@ -42,7 +45,7 @@ export async function updateBootcampAction(_: string, formData: FormData): Promi
       const asset = await uploadCmsImage(formData.get('photo-' + session.id), 'speakers')
       if (asset.error) {
         await discardUploads()
-        return `${session.title}: ${asset.error}`
+        return fail(`${session.title}: ${asset.error}`)
       }
       if (asset.url) {
         uploaded.push(asset.url)
@@ -67,7 +70,7 @@ export async function updateBootcampAction(_: string, formData: FormData): Promi
     await discardUploads()
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return conflict
     console.error('[UPDATE_BOOTCAMP_ERROR]', error)
-    return 'No se pudo guardar el Bootcamp. Inténtalo de nuevo.'
+    return fail('No se pudo guardar el Bootcamp. Inténtalo de nuevo.')
   }
 
   // Las fotos que ya no usa ninguna sesión se borran del almacenamiento después de guardar.
@@ -78,6 +81,6 @@ export async function updateBootcampAction(_: string, formData: FormData): Promi
   revalidatePath('/sponsors')
   revalidatePath('/cronograma')
   revalidatePath('/')
-  revalidatePath('/admin/bootcamp')
-  redirect('/admin/bootcamp?guardado=1')
+  revalidatePath('/admin/cms', 'layout')
+  return { success: true, message: 'Bootcamp actualizado.' }
 }

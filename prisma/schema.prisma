@@ -217,6 +217,7 @@ model TimelineEvent {
   date        DateTime
   endDate     DateTime?
   isBootcamp  Boolean   @default(false)
+  photoUrl    String?
   order       Int       @default(0)
 
   createdAt DateTime @default(now())

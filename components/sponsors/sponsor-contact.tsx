@@ -1,21 +1,20 @@
 import Image from 'next/image'
 import { ArrowUpRight, Mail } from 'lucide-react'
-import { TEAM_PROFILES, httpsUrl } from '@/lib/public-content'
+import { publicImageSource } from '@/lib/cms/image-source'
+import { httpsUrl, initials } from '@/lib/public-content'
+import type { OrganizerView } from '@/lib/queries/public'
 import { sponsorMailto } from '@/lib/sponsorship'
 
-type Contact = { name: string; role: string; photo?: string; linkedin?: string | null }
+type Contact = Pick<OrganizerView, 'name' | 'role' | 'photoUrl' | 'linkedinUrl'>
 
-// La foto y el cargo provienen de los perfiles validados del equipo; sin perfil se muestran las iniciales.
-const profile = (id: string): Contact[] => TEAM_PROFILES.filter(person => person.id === id)
-const CONTACTS: Contact[] = [
-  ...profile('diego-lopez'),
-  { name: 'Saúl Canturín', role: 'Equipo de alianzas' },
-  ...profile('renato-gutierrez'),
-]
-
-const initials = (name: string) => name.split(' ').slice(0, 2).map(word => word.charAt(0)).join('')
-
-export function SponsorContact({ email }: { email: string }) {
+export function SponsorContact({ email, organizers }: { email: string | null; organizers: OrganizerView[] }) {
+  // La foto y el cargo provienen del equipo editado en el CMS; sin foto se muestran las iniciales.
+  const profile = (id: string): Contact[] => organizers.filter(person => person.id === id)
+  const contacts: Contact[] = [
+    ...profile('diego-lopez'),
+    { name: 'Saúl Canturín', role: 'Equipo de alianzas', photoUrl: null, linkedinUrl: null },
+    ...profile('renato-gutierrez'),
+  ]
   return (
     <section id="conversemos" aria-labelledby="conversemos-titulo" className="mx-auto max-w-7xl scroll-mt-20 px-5 pb-16 pt-4 sm:px-8 sm:pb-20">
       <div className="sponsor-gradient grid items-center gap-9 rounded-md p-6 sm:p-10 lg:grid-cols-[1.35fr_1fr] lg:p-14">
@@ -31,14 +30,15 @@ export function SponsorContact({ email }: { email: string }) {
           )}
         </div>
         <ul className="grid gap-3">
-          {CONTACTS.map(person => {
-            const linkedin = httpsUrl(person.linkedin)
+          {contacts.map(person => {
+            const photo = publicImageSource(person.photoUrl)
+            const linkedin = httpsUrl(person.linkedinUrl)
             const href = email ? sponsorMailto(email, { person: person.name }) : linkedin
             const Icon = email ? Mail : ArrowUpRight
             const content = (
               <>
-                {person.photo ? (
-                  <Image src={person.photo} alt="" width={112} height={112} className="size-12 shrink-0 rounded-full object-cover" />
+                {photo ? (
+                  <Image src={photo} unoptimized={!photo.startsWith('/')} alt="" width={112} height={112} className="size-12 shrink-0 rounded-full object-cover" />
                 ) : (
                   <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-pink/25 font-semibold text-brand-pink-3">{initials(person.name)}</span>
                 )}

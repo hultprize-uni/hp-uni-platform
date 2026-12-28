@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { CONTACT_CHANNELS } from "@/lib/site-config";
+import { connection } from "next/server";
+import { getContactInfo } from "@/lib/queries/public";
 import { BackLink } from "@/components/ui/back-link";
 
 // Política de privacidad. Google la exige para publicar el acceso con Google. Describe los datos que la aplicación
@@ -23,8 +24,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export default function PrivacyPage() {
-  const email = CONTACT_CHANNELS.email;
+export default async function PrivacyPage() {
+  await connection();
+  const { email } = await getContactInfo();
   return (
     <div className="min-h-dvh bg-brand-ink text-white">
       <header className="mx-auto flex w-full max-w-3xl items-center justify-between px-5 py-5 sm:px-8">

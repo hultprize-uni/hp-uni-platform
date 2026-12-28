@@ -4,11 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChartColumn, FileText, IdCard, LayoutTemplate, Trophy, UserPlus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CMS_ADMIN_PATH, CMS_SECTIONS } from "./cms-sections";
+import { CMS_GROUPS, CMS_PATH, cmsHref } from "./cms/sections";
 
 const SECTIONS = [
   { href: "/admin/dashboard", label: "Métricas", icon: ChartColumn },
-  { href: CMS_ADMIN_PATH, label: "Contenido", icon: LayoutTemplate },
+  { href: CMS_PATH, label: "Contenido", icon: LayoutTemplate },
   { href: "/admin/inscripciones", label: "Inscripciones", icon: Users },
   { href: "/admin/matchmaking", label: "Formar equipos", icon: UserPlus },
   { href: "/admin/entregables", label: "Entregables", icon: FileText },
@@ -16,17 +16,42 @@ const SECTIONS = [
   { href: "/admin/credenciales", label: "Credenciales", icon: IdCard },
 ] as const;
 
+/** Secciones del contenido, bajo su entrada del menú. En el celular se llega a ellas desde la portada del CMS. */
+function CmsSubnav({ pathname }: { pathname: string }) {
+  return (
+    <div className="my-1 ml-[1.3rem] hidden border-l border-white/10 pl-3 lg:block">
+      {CMS_GROUPS.map(({ title, sections }) => (
+        <div key={title} className="pb-2">
+          <p className="px-2 pb-1 pt-1.5 text-xs text-white/50">{title}</p>
+          <ul>
+            {sections.map(({ slug, label }) => (
+              <li key={slug}>
+                <Link
+                  href={cmsHref(slug)}
+                  aria-current={pathname === cmsHref(slug) ? "page" : undefined}
+                  className="flex min-h-9 items-center rounded px-2 text-[0.8125rem] text-white/65 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-offset-[-2px]! aria-[current=page]:font-semibold aria-[current=page]:text-brand-pink-3"
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Secciones del panel: columna en pantallas anchas; en el celular se reparten en filas, todas a la vista. */
 export function AdminNav() {
   const pathname = usePathname();
-  const cmsEditor = CMS_SECTIONS.some(({ href }) => pathname === href);
 
   return (
     <nav aria-label="Secciones del panel">
       <ul className="flex flex-wrap gap-1 px-3 pb-2 lg:flex-col lg:flex-nowrap lg:pb-0">
         {SECTIONS.map(({ href, label, icon: Icon }) => {
           const currentPage = pathname === href;
-          const active = currentPage || pathname.startsWith(`${href}/`) || (href === CMS_ADMIN_PATH && cmsEditor);
+          const active = currentPage || pathname.startsWith(`${href}/`);
           return (
             <li key={href} className="grow lg:grow-0">
               <Link
@@ -40,25 +65,11 @@ export function AdminNav() {
                 <Icon aria-hidden="true" className={cn("size-4 max-[359px]:hidden lg:size-[1.15rem]", active && "text-brand-pink-3")} />
                 {label}
               </Link>
+              {href === CMS_PATH && active && <CmsSubnav pathname={pathname} />}
             </li>
           );
         })}
       </ul>
-      {cmsEditor && (
-        <ul aria-label="Editores del contenido" className="flex flex-wrap gap-x-1 border-t border-white/10 px-3 py-2 lg:mt-2 lg:flex-col lg:flex-nowrap">
-          {CMS_SECTIONS.map(({ href, label }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={pathname === href ? "page" : undefined}
-                className="flex min-h-11 items-center rounded px-2 text-[0.8125rem] text-white/65 hover:text-white focus-visible:outline-offset-[-2px]! aria-[current=page]:font-semibold aria-[current=page]:text-brand-cyan lg:px-3"
-              >
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
     </nav>
   );
 }

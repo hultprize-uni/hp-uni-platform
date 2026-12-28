@@ -22,7 +22,7 @@ export async function uploadPublicAsset(path: string, body: ArrayBuffer, content
   return bucket.getPublicUrl(path).data.publicUrl;
 }
 
-export async function uploadCmsImage(file: FormDataEntryValue | null, folder: "logos" | "home" | "winners" | "speakers") {
+export async function uploadCmsImage(file: FormDataEntryValue | null, folder: "logos" | "home" | "winners" | "speakers" | "team" | "timeline") {
   if (!(file instanceof File) || file.size === 0) return {};
   const check = checkLogo({
     name: file.name,

@@ -3,8 +3,7 @@ import { notifyAdmitted } from "../admin/credentials-delivery.ts";
 import { invitationEmail, startLinkEmail, teamFormedEmail, teamNotFormedEmail } from "../email/match-proposal-email.ts";
 import { sendMail } from "../email/mailer.ts";
 import { prisma } from "../prisma.ts";
-import { WHATSAPP_GROUP_URL } from "../public-content.ts";
-import { CONTACT_CHANNELS } from "../site-config.ts";
+import { getContactInfo } from "../queries/public.ts";
 import { AVAILABILITY, INTERESTS, labelFor, SKILLS } from "./profile.ts";
 import { firstName, formatDeadline, invitationKind } from "./proposal.ts";
 import { settleExpiredProposals, START_LINK_HOURS, type Invite, type Settlement } from "./proposal-store.ts";
@@ -15,8 +14,6 @@ import { settleExpiredProposals, START_LINK_HOURS, type Invite, type Settlement 
 function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hultprizeuni.org").replace(/\/+$/, "");
 }
-
-const contactEmail = () => CONTACT_CHANNELS.email || null;
 
 const person = {
   select: { name: true, matchProfile: { select: { skill: true, interests: true, availability: true } } },
@@ -53,6 +50,7 @@ export async function sendInvitations(proposalId: string, invites: Invite[]): Pr
     ? await prisma.user.findMany({ where: { teamId: proposal.targetTeamId, role: "POSTULANTE" }, ...person })
     : [];
 
+  const { email: contactEmail } = await getContactInfo();
   const failed: string[] = [];
   for (const invite of invites) {
     try {
@@ -70,7 +68,7 @@ export async function sendInvitations(proposalId: string, invites: Invite[]): Pr
         teammates: others.map(describe),
         url: `${siteUrl()}/propuesta/${invite.token}`,
         deadline: formatDeadline(proposal.expiresAt),
-        contactEmail: contactEmail(),
+        contactEmail,
       });
       await sendMail({ to: invite.email, ...message });
       await prisma.matchInvitation.update({ where: { id: invite.invitationId }, data: { sentAt: new Date() } });
@@ -87,7 +85,7 @@ export async function sendStartLink(link: { name: string; email: string; token: 
       memberName: firstName(link.name),
       url: `${siteUrl()}/formar-equipo/${link.token}`,
       hours: START_LINK_HOURS,
-      contactEmail: contactEmail(),
+      contactEmail: (await getContactInfo()).email,
     });
     await sendMail({ to: link.email, ...message });
   } catch {
@@ -96,6 +94,7 @@ export async function sendStartLink(link: { name: string; email: string; token: 
 }
 
 export async function notifySettlement(settlement: Settlement): Promise<void> {
+  const { email: contactEmail, whatsappUrl } = await getContactInfo();
   const messages =
     settlement.kind === "FORMADO"
       ? settlement.members.map((member) => ({
@@ -104,8 +103,8 @@ export async function notifySettlement(settlement: Settlement): Promise<void> {
             memberName: firstName(member.name),
             teamName: settlement.teamName,
             members: settlement.members,
-            whatsappUrl: WHATSAPP_GROUP_URL,
-            contactEmail: contactEmail(),
+            whatsappUrl,
+            contactEmail,
             joined: settlement.newMember?.name,
           }),
         }))
@@ -114,7 +113,7 @@ export async function notifySettlement(settlement: Settlement): Promise<void> {
           ...teamNotFormedEmail({
             memberName: firstName(member.name),
             teamName: settlement.teamName,
-            contactEmail: contactEmail(),
+            contactEmail,
           }),
         }));
   for (const message of messages) {

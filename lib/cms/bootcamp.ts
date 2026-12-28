@@ -99,11 +99,15 @@ export function getNextSession<T extends { date: string; startTime: string }>(se
 }
 
 /** Resume el Bootcamp en un solo hito del cronograma. No devuelve hitos si no hay sesiones. */
-export function getBootcampMilestones({ start, end }: { start: string | null; end: string | null }): TimelineEventView[] {
+export function getBootcampMilestones(
+  { start, end }: { start: string | null; end: string | null },
+  { title, description, src }: { title: string; description: string; src: string },
+): TimelineEventView[] {
   return start ? [{
     id: 'programa-bootcamp',
-    title: 'Bootcamp de emprendimiento',
-    description: 'Sesiones para desarrollar tu propuesta y preparar el pitch.',
+    title,
+    description,
+    photoUrl: src,
     date: start,
     endDate: end,
     isBootcamp: true,
