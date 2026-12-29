@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: "Qué datos personales recoge la web de Hult Prize at UNI, para qué se usan y cómo ejercer tus derechos.",
 };
 
-const UPDATED = "11 de diciembre de 2026";
+const UPDATED = "29 de diciembre de 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -77,6 +77,13 @@ export default async function PrivacyPage() {
               <strong className="text-white">Visitas:</strong> contamos las visitas a las páginas públicas con un
               identificador aleatorio guardado en una cookie. No guardamos tu dirección IP junto a ese conteo.
             </li>
+            <li>
+              <strong className="text-white">Bot de WhatsApp:</strong> si le escribes a nuestro asistente virtual,
+              guardamos tus consultas y sus respuestas por 30 días para dar seguimiento a la conversación y mejorar la
+              información. En lugar de tu número, guardamos un código derivado de él. Las respuestas las genera una
+              inteligencia artificial de Google (Gemini). Google puede usar esos mensajes y respuestas para mejorar sus
+              productos, y personas autorizadas por Google pueden revisarlos. No le envíes datos personales.
+            </li>
           </ul>
         </Section>
 
@@ -87,6 +94,7 @@ export default async function PrivacyPage() {
             <li>Enviarte tus credenciales de acceso y comunicaciones sobre el concurso.</li>
             <li>Recibir y evaluar las entregas, y definir a los equipos finalistas.</li>
             <li>Conocer cuántas personas visitan la web.</li>
+            <li>Responder las consultas que envías al bot de WhatsApp.</li>
           </ul>
           <p>No vendemos tus datos ni los usamos para publicidad.</p>
         </Section>
@@ -96,8 +104,9 @@ export default async function PrivacyPage() {
             El equipo organizador y el jurado, en la medida en que lo necesiten para realizar el concurso, y tus
             compañeros de equipo según lo descrito en «Búsqueda de equipo». Para que la web
             funcione usamos servicios de terceros que procesan datos por encargo nuestro: Supabase (base de datos, cuentas y
-            archivos), Vercel (alojamiento de la web), Resend (envío de correos) y Google (inicio de sesión y correo de
-            contacto). Sus servidores pueden estar fuera del Perú.
+            archivos), Vercel (alojamiento de la web), Resend (envío de correos), Google (inicio de sesión y correo de
+            contacto) y Meta (mensajes de WhatsApp). En el bot de WhatsApp, Google también genera las respuestas y trata
+            los mensajes según sus propias condiciones, como se explica en «Bot de WhatsApp». Sus servidores pueden estar fuera del Perú.
           </p>
         </Section>
 
@@ -109,7 +118,7 @@ export default async function PrivacyPage() {
         </Section>
 
         <Section title="Cuánto tiempo los conservamos">
-          <p>Conservamos los datos mientras sean necesarios para organizar el concurso. Puedes pedir antes su eliminación.</p>
+          <p>Conservamos los datos mientras sean necesarios para organizar el concurso, salvo las consultas al bot de WhatsApp, que eliminamos de nuestra base de datos a los 30 días. Puedes pedir antes su eliminación. Google puede conservar por más tiempo los mensajes que usa para mejorar sus productos.</p>
         </Section>
 
         <Section title="Tus derechos">

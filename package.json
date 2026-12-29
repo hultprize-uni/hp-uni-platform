@@ -14,6 +14,7 @@
     "test:auth:browser": "node tests/auth-browser.mjs",
     "test:deliverables": "node --test tests/deliverables.test.mjs",
     "test:admin": "node --test \"tests/admin-*.test.mjs\"",
+    "test:bot": "node --conditions=react-server --test tests/bot.test.mjs",
     "test:cms": "node --test tests/cms-evaluations.test.mjs",
     "test:jury": "node --test tests/jury-rules.test.mjs",
     "test:portal": "node --test tests/portal-format.test.mjs tests/partners-marquee.test.mjs tests/bootcamp-program.test.mjs tests/sponsorship.test.mjs",
