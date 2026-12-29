@@ -8,6 +8,8 @@ export type PhaseStatus =
   | { published: false }
   | { published: true; semifinal: { qualified: boolean; rank: number | null; average: number | null } };
 
+export { getTeamJuryResults, type TeamJuryResults, type TeamStageScore } from "../queries/jury-stages.ts";
+
 /**
  * Resultado de la fase de entregables para un equipo. Los puntajes se calculan siempre, pero solo se muestran a los
  * participantes cuando la directiva activa SEMIFINAL_RESULTS_PUBLISHED=true y todas las notas están completas, para

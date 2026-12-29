@@ -36,6 +36,18 @@ enum TeamStatus {
   RECHAZADA
 }
 
+// Etapas que califica el jurado. Los mismos criterios se guardan por separado en cada una (JUR-03).
+enum CompetitionStage {
+  SEMIFINAL
+  FINAL
+}
+
+enum StageStatus {
+  BLOQUEADA
+  ABIERTA
+  CERRADA
+}
+
 enum MatchOrigin {
   SUGERIDA
   ACORDADA
@@ -106,6 +118,7 @@ model Team {
   deliverables     Deliverable[]
   evaluations      Evaluation[]
   judgeAssignments JudgeAssignment[]
+  stages           StageTeam[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -338,10 +351,11 @@ model RubricCriterion {
   rubric   Rubric @relation(fields: [rubricId], references: [id], onDelete: Cascade)
 
   name        String
-  description String? @db.Text
+  description String?  @db.Text
   maxScore    Float
-  weight      Float   @default(1) // RF-39: peso del criterio en el puntaje final
-  order       Int     @default(0)
+  weight      Float    @default(1) // RF-39: peso del criterio en el puntaje final
+  order       Int      @default(0)
+  levels      String[] @default([]) // Descripción de cada nota, de 1 al máximo, según las bases
 
   // Relationships
   scores EvaluationScore[]
@@ -368,8 +382,9 @@ model Evaluation {
   rubricId String
   rubric   Rubric @relation(fields: [rubricId], references: [id])
 
-  feedback    String? @db.Text
-  isCompleted Boolean @default(false) // Allows partial save / draft mode
+  stage       CompetitionStage @default(SEMIFINAL)
+  feedback    String?          @db.Text
+  isCompleted Boolean          @default(false) // Allows partial save / draft mode
 
   // Scores per criterion
   scores EvaluationScore[]
@@ -377,7 +392,7 @@ model Evaluation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([judgeId, teamId, rubricId])
+  @@unique([judgeId, teamId, rubricId, stage])
   @@index([judgeId])
   @@index([teamId])
   @@index([rubricId])
@@ -406,15 +421,38 @@ model EvaluationScore {
 // ==========================================
 
 // RF-30: equipos que cada jurado tiene asignados.
-model JudgeAssignment {
-  id        String   @id @default(uuid())
-  judgeId   String   @db.Uuid
-  judge     User     @relation("JudgeAssignments", fields: [judgeId], references: [id], onDelete: Cascade)
-  teamId    String
-  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+// Estado de cada etapa: el jurado solo escribe notas mientras está ABIERTA.
+model EvaluationStage {
+  stage              CompetitionStage @id
+  status             StageStatus      @default(BLOQUEADA)
+  resultsPublishedAt DateTime? // Desde cuándo cada equipo ve sus notas de la etapa en el portal (PTE-07)
+  updatedAt          DateTime         @updatedAt
 
-  @@unique([judgeId, teamId])
+  @@map("evaluation_stages")
+}
+
+// Equipos que compiten en cada etapa, confirmados por la directiva.
+model StageTeam {
+  stage     CompetitionStage
+  teamId    String
+  team      Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+
+  @@id([stage, teamId])
+  @@index([teamId])
+  @@map("stage_teams")
+}
+
+model JudgeAssignment {
+  id        String           @id @default(uuid())
+  judgeId   String           @db.Uuid
+  judge     User             @relation("JudgeAssignments", fields: [judgeId], references: [id], onDelete: Cascade)
+  teamId    String
+  team      Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  stage     CompetitionStage @default(SEMIFINAL)
+  createdAt DateTime         @default(now())
+
+  @@unique([judgeId, teamId, stage])
   @@index([teamId])
   @@map("judge_assignments")
 }

@@ -123,7 +123,7 @@ export function MatchmakingView({ people, suggestions, completions, proposals }:
             type="button"
             aria-pressed={tab === value}
             onClick={() => setTab(value)}
-            className={`-mb-px flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-1 text-[0.8125rem] font-semibold transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-sm ${
+            className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-1 text-[0.8125rem] font-semibold transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-sm ${
               tab === value ? "border-brand-pink text-white" : "border-transparent text-white/60 hover:text-white"
             }`}
           >

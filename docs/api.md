@@ -11,7 +11,7 @@ Actualizado: 28/10/2026. No se agrega una API REST ni el CMS completo.
 | `@/lib/auth/roles` | Roles exactos `ADMIN`, `JURADO`, `POSTULANTE`; valor inesperado → null. `panelForRole` solo devuelve destinos internos conocidos. |
 | `@/app/login/actions` | `signIn(email, password)` → `{ path }` o `{ error }`. La contraseña no se guarda en documentos/logs ni se devuelve. |
 | `@/app/logout/actions` | `signOut()` cierra la sesión actual y redirige; si falla devuelve `{ error }`. |
-| `@/app/admin/jurados/actions` | `createJury(input: unknown)` exige `ADMIN`. Entrada: nombre, correo, contraseña temporal; nunca un rol seleccionable. Crea la cuenta en Supabase Auth, la vincula en la tabla `users` con Prisma y asigna `app_metadata.role = "JURADO"`. |
+| `@/app/admin/jurados/actions` | `createJudgeAction`, `renewJudgeAccessAction` y `removeJudgeAction` exigen `ADMIN`. Entrada del alta: nombre, correo y clave opcional; nunca un rol seleccionable. La clave se devuelve una sola vez. Crea la cuenta en Supabase Auth, la vincula en la tabla `users` con Prisma y asigna `app_metadata.role = "JURADO"`. |
 
 `SessionUser.authUserId` nombra el UUID de Supabase Auth en nuestro contrato de aplicación y se vincula directamente con `User.id` (`@id @db.Uuid`) en el modelo Prisma `User`.
 La Issue #9 deberá resolver el usuario/equipo mediante este vínculo (`User.id = auth.users.id`).

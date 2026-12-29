@@ -12,6 +12,7 @@ const skip = isLocal ? false : "requiere DATABASE_URL apuntando a una base local
 const { prisma } = await import("../lib/prisma.ts");
 const portal = await import("../lib/queries/portal.ts");
 const jury = await import("../lib/queries/jury.ts");
+const juryStages = await import("../lib/queries/jury-stages.ts");
 const admin = await import("../lib/queries/admin.ts");
 const publicContent = await import("../lib/queries/public.ts");
 const { DELIVERABLE_SLOTS } = await import("../lib/deliverables/rules.ts");
@@ -80,7 +81,7 @@ before(async () => {
     },
     include: { criteria: true },
   });
-  ids.rubrics.push(f.rubric.id);
+  ids.rubrics.push(f.rubric.id, "SEMIFINAL");
   f.inactive = await prisma.rubric.create({ data: { title: `${tag} inactiva`, isActive: false } });
   ids.rubrics.push(f.inactive.id);
 
@@ -94,11 +95,12 @@ before(async () => {
   });
   await prisma.judgeAssignment.createMany({
     data: [
-      { judgeId: f.judgeA.id, teamId: f.alpha.id },
-      { judgeId: f.judgeA.id, teamId: f.beta.id },
-      { judgeId: f.judgeB.id, teamId: f.alpha.id },
+      { judgeId: f.judgeA.id, teamId: f.alpha.id, stage: "SEMIFINAL" },
+      { judgeId: f.judgeA.id, teamId: f.beta.id, stage: "SEMIFINAL" },
+      { judgeId: f.judgeB.id, teamId: f.alpha.id, stage: "SEMIFINAL" },
     ],
   });
+  await prisma.stageTeam.createMany({ data: [f.alpha, f.beta].map((team) => ({ stage: "SEMIFINAL", teamId: team.id })) });
 });
 
 after(async () => {
@@ -160,24 +162,25 @@ test("jurado: rúbrica activa con criterios ordenados, sin rúbricas inactivas",
   const rubric = await jury.getActiveRubric();
   assert.ok(rubric);
   assert.notEqual(rubric.id, f.inactive.id);
-  const mine = (await admin.listRubrics()).find((item) => item.id === f.rubric.id);
+  const mine = (await admin.listRubrics()).find((item) => item.id === f.rubric.id, "SEMIFINAL");
   assert.deepEqual(mine.criteria.map((criterion) => criterion.name), ["Viabilidad", "Impacto"]);
 });
 
 test("jurado: lista solo los equipos asignados con su avance", { skip }, async () => {
-  const teams = await jury.listAssignedTeams(f.judgeA.id, f.rubric.id);
+  const teams = await jury.listAssignedTeams(f.judgeA.id, f.rubric.id, "SEMIFINAL");
   assert.deepEqual(teams.map((team) => team.id).sort(), [f.alpha.id, f.beta.id].sort());
   const alpha = teams.find((team) => team.id === f.alpha.id);
   assert.deepEqual(alpha.deliverables, { required: 3, uploaded: 2 });
   assert.equal(alpha.memberCount, 2);
   assert.ok(teams.every((team) => team.evaluationState === "pending"));
-  assert.deepEqual((await jury.listAssignedTeams(f.judgeB.id, f.rubric.id)).map((team) => team.id), [f.alpha.id]);
-  assert.deepEqual(await jury.listAssignedTeams(f.loner.id, f.rubric.id), []);
+  assert.deepEqual((await jury.listAssignedTeams(f.judgeB.id, f.rubric.id, "SEMIFINAL")).map((team) => team.id), [f.alpha.id]);
+  assert.deepEqual(await jury.listAssignedTeams(f.loner.id, f.rubric.id, "SEMIFINAL"), []);
+  assert.deepEqual(await jury.listAssignedTeams(f.judgeA.id, f.rubric.id, "FINAL"), []);
 });
 
 test("jurado: no entrega equipos no asignados", { skip }, async () => {
-  assert.equal(await jury.getAssignedTeamDetail(f.judgeB.id, f.beta.id, f.rubric.id), null);
-  assert.equal(await jury.getAssignedTeamDetail(f.judgeA.id, randomUUID(), f.rubric.id), null);
+  assert.equal(await jury.getAssignedTeamDetail(f.judgeB.id, f.beta.id, f.rubric.id, "SEMIFINAL"), null);
+  assert.equal(await jury.getAssignedTeamDetail(f.judgeA.id, randomUUID(), f.rubric.id, "SEMIFINAL"), null);
 });
 
 test("jurado: detalle con entregables por tipo de origen y evaluación", { skip }, async () => {
@@ -187,18 +190,19 @@ test("jurado: detalle con entregables por tipo de origen y evaluación", { skip 
       judgeId: f.judgeA.id,
       teamId: f.alpha.id,
       rubricId: f.rubric.id,
+      stage: "SEMIFINAL",
       scores: { create: [{ criterionId: impact.id, score: 10 }, { criterionId: viability.id, score: 0 }] },
     },
   });
-  const detail = await jury.getAssignedTeamDetail(f.judgeA.id, f.alpha.id, f.rubric.id);
+  const detail = await jury.getAssignedTeamDetail(f.judgeA.id, f.alpha.id, f.rubric.id, "SEMIFINAL");
   assert.deepEqual(detail.deliverables.map((item) => item.source.kind), ["storage", "link"]);
   assert.equal(detail.evaluation.isCompleted, false);
   assert.equal(detail.evaluation.total, 66.67);
-  assert.equal((await jury.listAssignedTeams(f.judgeA.id, f.rubric.id)).find((team) => team.id === f.alpha.id).evaluationState, "in-progress");
+  assert.equal((await jury.listAssignedTeams(f.judgeA.id, f.rubric.id, "SEMIFINAL")).find((team) => team.id === f.alpha.id).evaluationState, "in-progress");
 
   await prisma.evaluation.update({ where: { id: draft.id }, data: { isCompleted: true } });
-  assert.equal((await jury.listAssignedTeams(f.judgeA.id, f.rubric.id)).find((team) => team.id === f.alpha.id).evaluationState, "completed");
-  assert.equal((await jury.getAssignedTeamDetail(f.judgeA.id, f.beta.id, null)).evaluation, null);
+  assert.equal((await jury.listAssignedTeams(f.judgeA.id, f.rubric.id, "SEMIFINAL")).find((team) => team.id === f.alpha.id).evaluationState, "completed");
+  assert.equal((await jury.getAssignedTeamDetail(f.judgeA.id, f.beta.id, null, "SEMIFINAL")).evaluation, null);
 });
 
 // ------------------------------------------------------------------ Admin
@@ -232,9 +236,10 @@ test("admin: entregables por estado de revisión y búsqueda", { skip }, async (
 });
 
 test("admin: jurados con equipos asignados y ranking ponderado", { skip }, async () => {
-  const judges = (await admin.listJudges()).filter((judge) => judge.email.startsWith(tag));
-  assert.equal(judges.length, 2);
-  assert.equal(judges.find((judge) => judge.id === f.judgeA.id).assignedTeams.length, 2);
+  const { judges } = await juryStages.getStageBoard("SEMIFINAL");
+  const mine = judges.filter((judge) => judge.email.startsWith(tag));
+  assert.equal(mine.length, 2);
+  assert.equal(mine.find((judge) => judge.id === f.judgeA.id).teamIds.length, 2);
 
   const [impact, viability] = ["Impacto", "Viabilidad"].map((name) => f.rubric.criteria.find((criterion) => criterion.name === name));
   await prisma.evaluation.create({
@@ -242,16 +247,43 @@ test("admin: jurados con equipos asignados y ranking ponderado", { skip }, async
       judgeId: f.judgeB.id,
       teamId: f.alpha.id,
       rubricId: f.rubric.id,
+      stage: "SEMIFINAL",
       isCompleted: true,
       scores: { create: [{ criterionId: impact.id, score: 10 }, { criterionId: viability.id, score: 2.5 }] },
     },
   });
-  const ranking = await admin.getRanking(f.rubric.id);
-  assert.equal(ranking.length, 1);
-  assert.equal(ranking[0].teamId, f.alpha.id);
-  assert.equal(ranking[0].evaluations, 2);
-  assert.equal(ranking[0].averageTotal, 75); // (66.67 + 83.33) / 2
-  assert.deepEqual(await admin.getRanking(f.inactive.id), []);
+  const rubric = (await admin.listRubrics()).find((item) => item.id === f.rubric.id);
+  const { rows, max } = await juryStages.getStageResults("SEMIFINAL", rubric);
+  const alpha = rows.find((row) => row.id === f.alpha.id);
+  assert.equal(max, 100);
+  assert.deepEqual([alpha.judges, alpha.submitted, alpha.score], [2, 2, 75]); // (66.67 + 83.33) / 2
+  assert.deepEqual([alpha.rank, rows.find((row) => row.id === f.beta.id).rank], [1, null]);
+  assert.deepEqual((await juryStages.getStageResults("FINAL", rubric)).rows.filter((row) => row.name.startsWith(tag)), []);
+});
+
+test("portal: las notas del jurado se ven solo con la etapa cerrada y publicada", { skip }, async () => {
+  const where = { stage: "SEMIFINAL" };
+  const previous = await prisma.evaluationStage.findUnique({ where });
+  // La consulta usa la rúbrica vigente: se deja activa solo la de la prueba y luego se restaura.
+  const others = await prisma.rubric.findMany({ where: { isActive: true, id: { not: f.rubric.id } }, select: { id: true } });
+  await prisma.rubric.updateMany({ where: { id: { in: others.map((item) => item.id) } }, data: { isActive: false } });
+  try {
+    await prisma.evaluationStage.update({ where, data: { status: "BLOQUEADA", resultsPublishedAt: null } });
+    assert.equal((await juryStages.getTeamJuryResults(f.alpha.id)).semifinalist, null);
+    await prisma.evaluationStage.update({ where, data: { status: "ABIERTA", resultsPublishedAt: new Date() } });
+    const open = await juryStages.getTeamJuryResults(f.alpha.id);
+    assert.deepEqual([open.semifinalist, open.semifinal, open.finalist], [true, null, null]);
+    assert.equal((await juryStages.getTeamJuryResults(f.empty.id)).semifinalist, false);
+    await prisma.evaluationStage.update({ where, data: { status: "CERRADA", resultsPublishedAt: null } });
+    assert.equal((await juryStages.getTeamJuryResults(f.alpha.id)).semifinal, null);
+    await prisma.evaluationStage.update({ where, data: { resultsPublishedAt: new Date() } });
+    const published = await juryStages.getTeamJuryResults(f.alpha.id);
+    assert.equal(published.semifinal.score, 75);
+    assert.deepEqual(Object.keys(published.semifinal).sort(), ["criteria", "max", "score"]);
+  } finally {
+    await prisma.evaluationStage.update({ where, data: { status: previous.status, resultsPublishedAt: previous.resultsPublishedAt } });
+    await prisma.rubric.updateMany({ where: { id: { in: others.map((item) => item.id) } }, data: { isActive: true } });
+  }
 });
 
 // ------------------------------------------------------------------ Público

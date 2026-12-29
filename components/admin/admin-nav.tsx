@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartColumn, ChevronDown, FileText, IdCard, LayoutTemplate, MessageCircle, Trophy, UserPlus, Users } from "lucide-react";
+import { ChartColumn, ChevronDown, FileText, Gavel, IdCard, LayoutTemplate, MessageCircle, Trophy, UserPlus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CMS_GROUPS, CMS_PATH, cmsHref } from "./cms/sections";
 
@@ -14,6 +14,7 @@ const SECTIONS = [
   { href: "/admin/matchmaking", label: "Formar equipos", icon: UserPlus },
   { href: "/admin/entregables", label: "Entregables", icon: FileText },
   { href: "/admin/scoring", label: "Puntajes", icon: Trophy },
+  { href: "/admin/jurados", label: "Jurado", icon: Gavel },
   { href: "/admin/credenciales", label: "Credenciales", icon: IdCard },
   { href: "/admin/bot", label: "Bot", icon: MessageCircle },
 ] as const;
@@ -54,8 +55,10 @@ function CmsSubnav({ pathname }: { pathname: string }) {
 /** Secciones del panel: columna en pantallas anchas; en el celular se reparten en filas, todas a la vista. */
 export function AdminNav() {
   const pathname = usePathname();
-  // Sin una elección previa, las secciones del contenido se despliegan solo al estar en ellas.
-  const [cmsChoice, setCmsChoice] = useState<boolean>();
+  // Las secciones del contenido se despliegan al entrar en él y se contraen al salir. Lo elegido con el botón vale solo
+  // mientras no se cambie de sección del panel.
+  const [cmsChoice, setCmsChoice] = useState<{ section: string; open: boolean }>();
+  const section = pathname.split("/", 3).join("/");
 
   return (
     <nav aria-label="Secciones del panel">
@@ -64,11 +67,12 @@ export function AdminNav() {
           const currentPage = pathname === href;
           const active = currentPage || pathname.startsWith(`${href}/`);
           const isCms = href === CMS_PATH;
-          const expanded = cmsChoice ?? active;
+          const expanded = cmsChoice?.section === section ? cmsChoice.open : active;
           return (
             <li key={href} className="relative grow lg:grow-0">
               <Link
                 href={href}
+                onClick={() => setCmsChoice(undefined)}
                 aria-current={currentPage ? "page" : active ? "location" : undefined}
                 className={cn(
                   "flex min-h-11 items-center justify-center gap-1.5 rounded px-2 text-[0.8125rem] font-medium transition-colors focus-visible:outline-offset-[-2px]! lg:justify-start lg:gap-3 lg:px-3 lg:text-sm",
@@ -82,7 +86,7 @@ export function AdminNav() {
                 <>
                   <button
                     type="button"
-                    onClick={() => setCmsChoice(!expanded)}
+                    onClick={() => setCmsChoice({ section, open: !expanded })}
                     aria-expanded={expanded}
                     aria-controls="cms-secciones"
                     aria-label="Secciones de Contenido"
