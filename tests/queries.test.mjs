@@ -269,11 +269,17 @@ test("portal: las notas del jurado se ven solo con la etapa cerrada y publicada"
   await prisma.rubric.updateMany({ where: { id: { in: others.map((item) => item.id) } }, data: { isActive: false } });
   try {
     await prisma.evaluationStage.update({ where, data: { status: "BLOQUEADA", resultsPublishedAt: null } });
+    await prisma.team.update({ where: { id: f.alpha.id }, data: { status: "ACEPTADA" } });
     assert.equal((await juryStages.getTeamJuryResults(f.alpha.id)).semifinalist, null);
     await prisma.evaluationStage.update({ where, data: { status: "ABIERTA", resultsPublishedAt: new Date() } });
     const open = await juryStages.getTeamJuryResults(f.alpha.id);
     assert.deepEqual([open.semifinalist, open.semifinal, open.finalist], [true, null, null]);
-    assert.equal((await juryStages.getTeamJuryResults(f.empty.id)).semifinalist, false);
+    // Sin revisar no hay resultado que informar; una postulación aceptada que no compite sí lo tiene.
+    const withStatus = async (status) => {
+      await prisma.team.update({ where: { id: f.empty.id }, data: { status } });
+      return (await juryStages.getTeamJuryResults(f.empty.id)).semifinalist;
+    };
+    assert.deepEqual([await withStatus("PENDIENTE"), await withStatus("ACEPTADA")], [null, false]);
     await prisma.evaluationStage.update({ where, data: { status: "CERRADA", resultsPublishedAt: null } });
     assert.equal((await juryStages.getTeamJuryResults(f.alpha.id)).semifinal, null);
     await prisma.evaluationStage.update({ where, data: { resultsPublishedAt: new Date() } });
@@ -281,6 +287,8 @@ test("portal: las notas del jurado se ven solo con la etapa cerrada y publicada"
     assert.equal(published.semifinal.score, 75);
     assert.deepEqual(Object.keys(published.semifinal).sort(), ["criteria", "max", "score"]);
   } finally {
+    await prisma.team.update({ where: { id: f.empty.id }, data: { status: f.empty.status } });
+    await prisma.team.update({ where: { id: f.alpha.id }, data: { status: f.alpha.status } });
     await prisma.evaluationStage.update({ where, data: { status: previous.status, resultsPublishedAt: previous.resultsPublishedAt } });
     await prisma.rubric.updateMany({ where: { id: { in: others.map((item) => item.id) } }, data: { isActive: true } });
   }
