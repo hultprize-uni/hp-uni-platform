@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "../prisma.ts";
 import { DELIVERABLE_SLOTS, isStoragePath } from "../deliverables/rules.ts";
+import type { Stage, StageStatus } from "../jurado/stages.ts";
 import { weightedTotal } from "../evaluations/rules.ts";
 
 // Contratos de lectura del panel de jurado (RF-27 a RF-32).
@@ -13,6 +14,8 @@ export type CriterionView = {
   maxScore: number;
   weight: number;
   order: number;
+  /** Descripción de cada nota, de 1 al máximo; vacío si la rúbrica no la define. */
+  levels: string[];
 };
 
 export type RubricView = {
@@ -27,9 +30,12 @@ export type EvaluationState = "pending" | "in-progress" | "completed";
 export type AssignedTeamSummary = {
   id: string;
   name: string;
+  project: string | null;
   memberCount: number;
   deliverables: { required: number; uploaded: number };
   evaluationState: EvaluationState;
+  /** Notas guardadas por el jurado, por criterio. */
+  scores: Record<string, number>;
 };
 
 export type JuryDeliverableView = {
@@ -55,6 +61,7 @@ export type EvaluationView = {
 export type AssignedTeamDetail = {
   id: string;
   name: string;
+  project: string | null;
   memberCount: number;
   deliverables: JuryDeliverableView[];
   evaluation: EvaluationView | null;
@@ -71,61 +78,73 @@ export async function getActiveRubric(): Promise<RubricView | null> {
       description: true,
       criteria: {
         orderBy: [{ order: "asc" }, { createdAt: "asc" }],
-        select: { id: true, name: true, description: true, maxScore: true, weight: true, order: true },
+        select: { id: true, name: true, description: true, maxScore: true, weight: true, order: true, levels: true },
       },
     },
   });
   return rubric;
 }
 
-/** RF-28: equipos asignados al jurado, con avance de entregables y de su evaluación. */
-export async function listAssignedTeams(judgeId: string, rubricId: string | null): Promise<AssignedTeamSummary[]> {
+/** Estado de cada etapa. Sin fila registrada, la etapa se considera bloqueada. */
+export async function getStageStatuses(): Promise<Record<Stage, StageStatus>> {
+  const rows = await prisma.evaluationStage.findMany({ select: { stage: true, status: true } });
+  const statusOf = (stage: Stage) => rows.find((row) => row.stage === stage)?.status ?? "BLOQUEADA";
+  return { SEMIFINAL: statusOf("SEMIFINAL"), FINAL: statusOf("FINAL") };
+}
+
+/** RF-28: equipos asignados al jurado en una etapa, con avance de entregables y de su evaluación. */
+export async function listAssignedTeams(judgeId: string, rubricId: string | null, stage: Stage): Promise<AssignedTeamSummary[]> {
   const assignments = await prisma.judgeAssignment.findMany({
-    where: { judgeId },
-    orderBy: { team: { name: "asc" } },
+    where: { judgeId, stage },
     select: {
       team: {
         select: {
           id: true,
           name: true,
+          projectDescription: true,
           _count: { select: { members: true } },
           deliverables: {
             where: { title: { in: DELIVERABLE_SLOTS.map((slot) => slot.title) }, status: { not: "PENDIENTE" } },
             select: { title: true },
           },
-          evaluations: { where: { judgeId }, select: { rubricId: true, isCompleted: true } },
+          evaluations: { where: { judgeId, stage }, select: { rubricId: true, isCompleted: true, scores: { select: { criterionId: true, score: true } } } },
         },
       },
     },
   });
-  return assignments.map(({ team }) => {
+  // El orden se resuelve aquí: el de la base depende de su configuración regional y ubica la Ñ al final.
+  return assignments.map(({ team }): AssignedTeamSummary => {
     const evaluation = rubricId ? team.evaluations.find((item) => item.rubricId === rubricId) : undefined;
     return {
       id: team.id,
       name: team.name,
+      project: team.projectDescription,
       memberCount: team._count.members,
       deliverables: {
         required: DELIVERABLE_SLOTS.length,
         uploaded: new Set(team.deliverables.map((item) => item.title)).size,
       },
       evaluationState: !evaluation ? "pending" : evaluation.isCompleted ? "completed" : "in-progress",
+      scores: Object.fromEntries((evaluation?.scores ?? []).map((item) => [item.criterionId, item.score])),
     };
-  });
+  }).sort((a, b) => a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id));
 }
 
-/** RF-29, RF-30: detalle de un equipo asignado; null si no está asignado a este jurado. */
+/** RF-29, RF-30: detalle de un equipo asignado en la etapa; null si no está asignado a este jurado. */
 export async function getAssignedTeamDetail(
   judgeId: string,
   teamId: string,
   rubricId: string | null,
+  stage: Stage,
 ): Promise<AssignedTeamDetail | null> {
   const assignment = await prisma.judgeAssignment.findUnique({
-    where: { judgeId_teamId: { judgeId, teamId } },
+    where: { judgeId_teamId_stage: { judgeId, teamId, stage } },
     select: {
       team: {
         select: {
           id: true,
           name: true,
+          projectDescription: true,
           _count: { select: { members: true } },
           deliverables: {
             where: { title: { in: DELIVERABLE_SLOTS.map((slot) => slot.title) }, status: { not: "PENDIENTE" } },
@@ -151,7 +170,7 @@ export async function getAssignedTeamDetail(
   let evaluation: EvaluationView | null = null;
   if (rubricId) {
     const row = await prisma.evaluation.findUnique({
-      where: { judgeId_teamId_rubricId: { judgeId, teamId, rubricId } },
+      where: { judgeId_teamId_rubricId_stage: { judgeId, teamId, rubricId, stage } },
       select: {
         id: true,
         rubricId: true,
@@ -174,5 +193,12 @@ export async function getAssignedTeamDetail(
       };
   }
 
-  return { id: team.id, name: team.name, memberCount: team._count.members, deliverables, evaluation };
+  return {
+    id: team.id,
+    name: team.name,
+    project: team.projectDescription,
+    memberCount: team._count.members,
+    deliverables,
+    evaluation,
+  };
 }

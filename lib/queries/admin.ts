@@ -1,7 +1,6 @@
 import "server-only";
 import { prisma } from "../prisma.ts";
 import { DELIVERABLE_SLOTS } from "../deliverables/rules.ts";
-import { weightedTotal } from "../evaluations/rules.ts";
 import type { CriterionView } from "./jury.ts";
 
 // Contratos de lectura del panel de administración (RF-37 a RF-40).
@@ -41,14 +40,6 @@ export type ReviewableDeliverable = {
   uploadedAt: string | null;
 };
 
-export type JudgeView = {
-  id: string;
-  name: string;
-  email: string;
-  assignedTeams: { id: string; name: string }[];
-  completedEvaluations: number;
-};
-
 export type RubricAdminView = {
   id: string;
   title: string;
@@ -56,8 +47,6 @@ export type RubricAdminView = {
   isActive: boolean;
   criteria: CriterionView[];
 };
-
-export type RankingRow = { teamId: string; teamName: string; evaluations: number; averageTotal: number };
 
 const MAX_PAGE_SIZE = 100;
 
@@ -188,28 +177,6 @@ export async function listDeliverablesForReview(
   };
 }
 
-/** RF-37: jurados con sus equipos asignados y evaluaciones finalizadas. */
-export async function listJudges(): Promise<JudgeView[]> {
-  const rows = await prisma.user.findMany({
-    where: { role: "JURADO" },
-    orderBy: [{ name: "asc" }, { id: "asc" }],
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      judgeAssignments: { select: { team: { select: { id: true, name: true } } }, orderBy: { team: { name: "asc" } } },
-      _count: { select: { evaluationsGiven: { where: { isCompleted: true } } } },
-    },
-  });
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    assignedTeams: row.judgeAssignments.map((assignment) => assignment.team),
-    completedEvaluations: row._count.evaluationsGiven,
-  }));
-}
-
 /** RF-39: rúbricas con sus criterios. */
 export async function listRubrics(): Promise<RubricAdminView[]> {
   return prisma.rubric.findMany({
@@ -221,35 +188,8 @@ export async function listRubrics(): Promise<RubricAdminView[]> {
       isActive: true,
       criteria: {
         orderBy: [{ order: "asc" }, { createdAt: "asc" }],
-        select: { id: true, name: true, description: true, maxScore: true, weight: true, order: true },
+        select: { id: true, name: true, description: true, maxScore: true, weight: true, order: true, levels: true },
       },
     },
   });
-}
-
-/** Ranking por equipo: promedio del puntaje ponderado (0 a 100) de las evaluaciones finalizadas. */
-export async function getRanking(rubricId: string): Promise<RankingRow[]> {
-  const evaluations = await prisma.evaluation.findMany({
-    where: { rubricId, isCompleted: true },
-    select: {
-      teamId: true,
-      team: { select: { name: true } },
-      scores: { select: { criterionId: true, score: true } },
-      rubric: { select: { criteria: { select: { id: true, name: true, maxScore: true, weight: true } } } },
-    },
-  });
-  const byTeam = new Map<string, { teamName: string; totals: number[] }>();
-  for (const evaluation of evaluations) {
-    const entry = byTeam.get(evaluation.teamId) ?? { teamName: evaluation.team.name, totals: [] };
-    entry.totals.push(weightedTotal(evaluation.rubric.criteria, evaluation.scores));
-    byTeam.set(evaluation.teamId, entry);
-  }
-  return [...byTeam.entries()]
-    .map(([teamId, { teamName, totals }]) => ({
-      teamId,
-      teamName,
-      evaluations: totals.length,
-      averageTotal: Math.round((totals.reduce((sum, total) => sum + total, 0) / totals.length) * 100) / 100,
-    }))
-    .sort((a, b) => b.averageTotal - a.averageTotal || a.teamName.localeCompare(b.teamName));
 }

@@ -1,358 +1,296 @@
 "use client";
 
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ArrowRight, Check, CheckCircle2, ChevronRight, CircleAlert, LoaderCircle, Save, Video } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, CircleAlert, FileText, Home, Loader2, Lock, Save } from "lucide-react";
 import { Avatar } from "@/components/admin/avatar";
-import { BUTTON, pillClass } from "@/components/admin/ui";
-import type { AssignedTeam, CriterionAnswer, EvaluationDraft, EvaluationSubmission } from "@/lib/jurado/mock-data";
-import { evaluationRubric, MAX_SCORE, SCORE_SCALE } from "@/lib/jurado/mock-data";
+import { BUTTON, pillClass, SURFACE } from "@/components/admin/ui";
+import motion from "@/components/portal/portal.module.css";
+import { saveEvaluationAction } from "@/lib/actions/jurado/evaluations";
+import { createDraftSaver, type SaveStatus } from "@/lib/jurado/draft-saver";
+import { nextPendingTeam, partialAverage } from "@/lib/jurado/scoring";
+import { formatScore, scoreScale, STAGE_INFO, type Stage } from "@/lib/jurado/stages";
+import type { AssignedTeamSummary, EvaluationView, RubricView } from "@/lib/queries/jury";
 import { cn } from "@/lib/utils";
+import { CriterionCard, type CriterionAnswer } from "./criterion-card";
+import { TeamSwitcher } from "./team-switcher";
 
-type SaveStatus = "loading" | "saving" | "saved" | "error";
+export type TeamMaterial = { key: string; title: string; available: boolean };
 
-const saveStatusContent: Record<SaveStatus, { label: string; icon: typeof Check; className: string }> = {
-  loading: { label: "Cargando borrador", icon: LoaderCircle, className: "text-white/45" },
-  saving: { label: "Guardando...", icon: LoaderCircle, className: "text-brand-pink-3" },
-  saved: { label: "Borrador guardado en este dispositivo", icon: CheckCircle2, className: "text-(--hp-success)" },
-  error: { label: "No se pudo guardar el borrador", icon: CircleAlert, className: "text-[#ff9aa0]" },
-};
-
-// La versión del almacenamiento cambia cuando cambia la escala, para no leer notas guardadas con otra rúbrica.
-const STORAGE_PREFIX = "jury-evaluation:v2:";
-
-function readDraftAnswers(value: unknown, teamId: string): CriterionAnswer[] | null {
-  if (!value || typeof value !== "object") return null;
-
-  const draft = value as Partial<EvaluationDraft>;
-  if (draft.teamId !== teamId || !Array.isArray(draft.answers)) return null;
-
-  const savedAnswers = new Map(
-    draft.answers
-      .filter((answer): answer is CriterionAnswer => Boolean(answer) && typeof answer.criterionId === "string")
-      .map((answer) => [answer.criterionId, answer]),
-  );
-
-  return evaluationRubric.map((criterion) => {
-    const saved = savedAnswers.get(criterion.id);
-    const score = saved?.score;
-
-    return {
-      criterionId: criterion.id,
-      weight: criterion.weight,
-      score: typeof score === "number" && Number.isInteger(score) && score >= 1 && score <= MAX_SCORE ? score : null,
-      feedback: typeof saved?.feedback === "string" ? saved.feedback.slice(0, 1000) : "",
-    };
-  });
-}
-
-function emptyAnswers(): CriterionAnswer[] {
-  return evaluationRubric.map((criterion) => ({
-    criterionId: criterion.id,
-    weight: criterion.weight,
-    score: null,
-    feedback: "",
-  }));
-}
-
-function loadStoredEvaluation(storageKey: string, teamId: string) {
-  try {
-    const rawDraft = window.localStorage.getItem(storageKey);
-    const restored = rawDraft ? readDraftAnswers(JSON.parse(rawDraft), teamId) : null;
-    return {
-      answers: restored ?? emptyAnswers(),
-      submitted: window.localStorage.getItem(`${storageKey}:submitted`) === "true",
-      status: "saved" as SaveStatus,
-    };
-  } catch {
-    return { answers: emptyAnswers(), submitted: false, status: "error" as SaveStatus };
-  }
-}
-
-const subscribeNever = () => () => {};
-
-const STATUS_PILL = { pending: "neutral", "in-progress": "brand", completed: "success" } as const;
-const SCORE_FORMAT = new Intl.NumberFormat("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+type Answers = Record<string, CriterionAnswer>;
 
 type Props = {
-  team: AssignedTeam;
-  /** Todos los equipos asignados, para la lista lateral. */
-  teams: AssignedTeam[];
-  /** Equipo que sigue al actual; null si es el último. */
-  nextTeamId: string | null;
+  stage: Stage;
+  /** Con la etapa cerrada las notas quedan en solo lectura. */
+  open: boolean;
+  rubric: RubricView;
+  team: { id: string; name: string; project: string | null; memberCount: number };
+  evaluation: EvaluationView | null;
+  materials: TeamMaterial[];
+  teams: AssignedTeamSummary[];
+  /** Equipo cuya evaluación se acaba de enviar. */
+  sentTeam: string | null;
+  fileError: boolean;
 };
 
-export function TeamEvaluationWorkspace(props: Props) {
-  // El borrador local solo existe en el navegador: se monta de nuevo tras la hidratación.
-  const isClient = useSyncExternalStore(subscribeNever, () => true, () => false);
+const CONNECTION_ERROR = "No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.";
 
-  return <EvaluationWorkspace key={isClient ? "client" : "server"} {...props} isClient={isClient} />;
-}
+const cardId = (criterionId: string) => `criterio-${criterionId}`;
 
-function EvaluationWorkspace({ team, teams, nextTeamId, isClient }: Props & { isClient: boolean }) {
+/** Calificación de un equipo (JUR-03): criterios de la rúbrica, guardado automático y paso al siguiente equipo. */
+export function TeamEvaluationWorkspace({ stage, open, rubric, team, evaluation, materials, teams, sentTeam, fileError }: Props) {
   const router = useRouter();
-  const storageKey = `${STORAGE_PREFIX}${team.id}`;
-  const [initial] = useState(() =>
-    isClient
-      ? loadStoredEvaluation(storageKey, team.id)
-      : { answers: emptyAnswers(), submitted: false, status: "loading" as SaveStatus },
+  const { slug, label } = STAGE_INFO[stage];
+  const [answers, setAnswers] = useState<Answers>(() =>
+    Object.fromEntries((evaluation?.scores ?? []).map((item) => [item.criterionId, { score: item.score, comments: item.comments ?? "" }])),
   );
-  const [answers, setAnswers] = useState<CriterionAnswer[]>(initial.answers);
-  const [saveStatus, setSaveStatus] = useState<SaveStatus>(initial.status);
-  const [submitted, setSubmitted] = useState(initial.submitted);
-  const [submitError, setSubmitError] = useState("");
+  const [save, setSave] = useState<{ status: SaveStatus; message?: string }>({ status: "idle" });
+  const [submitting, setSubmitting] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
+  const [error, setError] = useState("");
+  const submitted = evaluation?.isCompleted ?? false;
 
-  function persistDraft() {
-    const draft: EvaluationDraft = { teamId: team.id, answers, updatedAt: new Date().toISOString() };
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(draft));
-      setSaveStatus("saved");
-    } catch {
-      setSaveStatus("error");
-    }
-  }
+  const payload = (values: Answers, finalize: boolean) => ({
+    stage,
+    teamId: team.id,
+    rubricId: rubric.id,
+    feedback: evaluation?.feedback ?? undefined,
+    finalize,
+    scores: rubric.criteria.flatMap(({ id }) =>
+      values[id] ? [{ criterionId: id, score: values[id].score, comments: values[id].comments.trim() || undefined }] : [],
+    ),
+  });
 
+  const [saver] = useState(() =>
+    createDraftSaver<Answers>({
+      send: async (values) => {
+        const result = await saveEvaluationAction(payload(values, false));
+        return result.success ? null : result.message;
+      },
+      onStatus: (status, message) => setSave({ status, message }),
+    }),
+  );
+
+  // Lo pendiente se envía al cambiar de equipo; al cerrar la pestaña el navegador pide confirmación.
   useEffect(() => {
-    if (!isClient || submitted) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (saver.hasUnsaved()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      if (saver.hasUnsaved()) void saver.flush();
+    };
+  }, [saver]);
 
-    const timeoutId = window.setTimeout(() => {
-      const draft: EvaluationDraft = { teamId: team.id, answers, updatedAt: new Date().toISOString() };
-      try {
-        window.localStorage.setItem(storageKey, JSON.stringify(draft));
-        setSaveStatus("saved");
-      } catch {
-        setSaveStatus("error");
-      }
-    }, 550);
+  const average = partialAverage(
+    rubric.criteria,
+    Object.fromEntries(Object.entries(answers).map(([id, answer]) => [id, answer.score])),
+  );
+  const missing = rubric.criteria.filter((criterion) => !answers[criterion.id]);
+  const nextTeam = nextPendingTeam(teams, team.id);
+  const max = scoreScale(rubric.criteria);
 
-    return () => window.clearTimeout(timeoutId);
-  }, [answers, isClient, storageKey, submitted, team.id]);
-
-  const answeredCount = answers.filter((answer) => answer.score !== null).length;
-  const missing = evaluationRubric.length - answeredCount;
-  const allAnswered = missing === 0;
-  // Promedio ponderado de los criterios ya puntuados, para ver el avance antes de terminar.
-  const scored = answers.filter((answer) => answer.score !== null);
-  const scoredWeight = scored.reduce((total, answer) => total + answer.weight, 0);
-  const partialScore =
-    scoredWeight > 0 ? scored.reduce((total, answer) => total + (answer.score ?? 0) * answer.weight, 0) / scoredWeight : null;
-  const currentSaveStatus = saveStatusContent[saveStatus];
-  const SaveStatusIcon = currentSaveStatus.icon;
-  const evaluatedCount = teams.filter((item) => item.evaluationStatus === "completed" || (item.id === team.id && submitted)).length;
-
-  function updateAnswer(criterionId: string, changes: Partial<Pick<CriterionAnswer, "score" | "feedback">>) {
-    setSaveStatus("saving");
-    setAnswers((current) =>
-      current.map((answer) => (answer.criterionId === criterionId ? { ...answer, ...changes } : answer)),
-    );
+  function change(criterionId: string, answer: CriterionAnswer) {
+    const next = { ...answers, [criterionId]: answer };
+    setAnswers(next);
+    setError("");
+    saver.queue(next);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!allAnswered || saveStatus === "saving" || submitted) return;
-
-    try {
-      const submittedAt = new Date().toISOString();
-      const submission: EvaluationSubmission = { teamId: team.id, answers, updatedAt: submittedAt, submittedAt };
-      window.localStorage.setItem(`${storageKey}:final`, JSON.stringify(submission));
-      window.localStorage.setItem(`${storageKey}:submitted`, "true");
-      setSubmitted(true);
-      setSubmitError("");
-      if (nextTeamId) router.push(`/jurado/equipos/${nextTeamId}`);
-    } catch {
-      setSubmitError("No se pudo confirmar el envío. Revisa el almacenamiento del navegador e intenta nuevamente.");
+    if (submitting) return;
+    if (missing.length > 0) {
+      setShowMissing(true);
+      const card = document.getElementById(cardId(missing[0].id));
+      card?.scrollIntoView({ block: "center" });
+      card?.querySelector("input")?.focus({ preventScroll: true });
+      return;
     }
+    setSubmitting(true);
+    setError("");
+    try {
+      // El borrador en curso termina antes, para que no se escriba después de la nota enviada.
+      await saver.flush();
+      const result = await saveEvaluationAction(payload(answers, true));
+      if (result.success) {
+        router.push(nextTeam ? `/jurado/${slug}/${nextTeam.id}?enviado=${encodeURIComponent(team.id)}` : "/jurado");
+        return;
+      }
+      setError(result.message);
+    } catch {
+      setError(CONNECTION_ERROR);
+    }
+    setSubmitting(false);
   }
+
+  const problem = error || (save.status === "error" ? (save.message ?? CONNECTION_ERROR) : "");
+  const deck = materials[0];
 
   return (
-    <div className="mx-auto grid w-full max-w-[1440px] gap-6 px-4 pb-32 pt-6 sm:px-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:pt-8">
-      <aside aria-label="Equipos asignados" className="lg:sticky lg:top-24 lg:self-start">
-        <div className="mb-2 flex items-center justify-between px-1 text-xs text-white/55">
-          <span>Equipos</span>
-          <span className="tabular-nums">
-            <span className="font-semibold text-brand-pink-3">{evaluatedCount}</span> / {teams.length}
-          </span>
-        </div>
-        <ol className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
-          {teams.map((item, index) => {
-            const current = item.id === team.id;
-            const done = item.evaluationStatus === "completed" || (current && submitted);
-            return (
-              <li key={item.id} className="shrink-0 lg:shrink">
-                <Link
-                  href={`/jurado/equipos/${item.id}`}
-                  aria-current={current ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 items-center gap-2.5 rounded px-3 text-sm transition-colors",
-                    current ? "bg-brand-pink/15 text-white" : "text-white/70 hover:bg-white/5 hover:text-white",
-                  )}
-                >
-                  <span className="w-5 text-xs tabular-nums text-white/45">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
-                  {done ? (
-                    <Check aria-label="Evaluado" className="size-4 text-(--hp-success)" />
-                  ) : current ? (
-                    <ChevronRight aria-hidden="true" className="hidden size-4 text-brand-pink-3 lg:block" />
-                  ) : null}
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      </aside>
+    <div className="mx-auto grid w-full max-w-[1440px] gap-5 px-4 pt-5 sm:px-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8 lg:pt-8">
+      <TeamSwitcher slug={slug} teams={teams} currentId={team.id} />
 
-      <form onSubmit={handleSubmit} className="min-w-0">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-4">
-            <Avatar name={team.name} className="size-14 text-base" />
+      <main className={`min-w-0 ${motion.rise}`}>
+        {sentTeam && open && (
+          <p role="status" className="mb-5 flex items-center gap-2.5 rounded border border-(--hp-success)/30 bg-(--hp-success)/10 px-4 py-3 text-sm text-(--hp-success)">
+            <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+            Enviaste la evaluación de {sentTeam}. Sigue con {team.name}.
+          </p>
+        )}
+        {!open && (
+          <p role="status" className="mb-5 flex items-center gap-2.5 rounded bg-brand-yellow/10 px-4 py-3 text-sm text-brand-yellow">
+            <Lock aria-hidden="true" className="size-4 shrink-0" />
+            La directiva cerró la {label.toLowerCase()}. Puedes consultar tus notas, pero ya no cambiarlas.
+          </p>
+        )}
+        {fileError && (
+          <p role="alert" className="mb-5 flex items-center gap-2.5 rounded bg-(--hp-danger)/10 px-4 py-3 text-sm text-[#ff9aa0]">
+            <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+            No pudimos abrir ese archivo. Inténtalo de nuevo o avisa a la directiva.
+          </p>
+        )}
+
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+          <div className="flex min-w-0 items-start gap-4">
+            <Avatar name={team.name} className="size-14 rounded! text-lg sm:size-16" />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{team.name}</h1>
-                <span className={pillClass(STATUS_PILL[submitted ? "completed" : team.evaluationStatus])}>
-                  {submitted ? "Completado" : team.evaluationStatus === "in-progress" ? "En progreso" : team.evaluationStatus === "completed" ? "Completado" : "Pendiente"}
-                </span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <h1 className="text-balance text-2xl font-semibold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-3xl">{team.name}</h1>
+                {submitted && (
+                  <span className={pillClass("success")}>
+                    <Check aria-hidden="true" className="size-3" />
+                    Enviada
+                  </span>
+                )}
               </div>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-white/65">
-                {team.project} <span className="text-white/40">· {team.category}</span>
+              <p className="mt-1.5 max-w-2xl text-pretty text-sm leading-6 text-white/70">
+                {team.project ?? `Equipo de ${team.memberCount} integrantes.`}
               </p>
             </div>
           </div>
-          <span
-            className={cn(
-              BUTTON.secondary,
-              "pointer-events-none opacity-70",
-              team.pitchStatus === "missing" && "opacity-40",
+          <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-col sm:items-end">
+            {deck.available ? (
+              <a href={`/jurado/${slug}/${team.id}/entregables/${deck.key}`} target="_blank" rel="noopener" className={BUTTON.secondary}>
+                <FileText aria-hidden="true" />
+                Ver pitch deck
+              </a>
+            ) : (
+              <span className="text-sm text-white/55">Sin pitch deck</span>
             )}
-            title="El pitch deck se conectará con las entregas del equipo"
-          >
-            <Video aria-hidden="true" />
-            {team.pitchStatus === "received" ? "Ver pitch deck" : "Pitch pendiente"}
-          </span>
-        </header>
-
-        <div className="mt-6 grid gap-4 xl:grid-cols-2">
-          {evaluationRubric.map((criterion, index) => {
-            const answer = answers.find((item) => item.criterionId === criterion.id);
-            const feedbackId = `${team.id}-${criterion.id}-feedback`;
-            const score = answer?.score ?? null;
-
-            return (
-              <fieldset
-                key={criterion.id}
-                disabled={submitted || !isClient}
-                className="min-w-0 rounded border border-white/10 bg-(--hp-panel) p-5 disabled:opacity-80"
-              >
-                <legend className="sr-only">{criterion.category}</legend>
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-base font-semibold">{criterion.category}</h2>
-                  <span className={cn("text-xs tabular-nums", score === null ? "text-white/45" : "text-brand-pink-3")}>
-                    {score === null ? "Sin nota" : `${score} / ${MAX_SCORE}`}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-sm leading-6 text-white/65">{criterion.question}</p>
-
-                <div role="radiogroup" aria-label={`Nota de ${criterion.category}`} className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2">
-                  {SCORE_SCALE.map(({ value, label }) => (
-                    <label key={value} className="min-w-0 cursor-pointer">
-                      <input
-                        type="radio"
-                        name={`${team.id}-${criterion.id}`}
-                        value={value}
-                        checked={score === value}
-                        onChange={() => updateAnswer(criterion.id, { score: value })}
-                        className="peer sr-only"
-                      />
-                      <span className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded border border-white/10 bg-black/25 px-0.5 py-2 text-center transition-[background-color,border-color,color,transform] duration-150 hover:border-white/30 active:scale-[0.97] peer-checked:border-brand-pink peer-checked:bg-brand-pink peer-checked:text-brand-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-pink-3 peer-disabled:cursor-not-allowed motion-reduce:transition-none">
-                        <span className="text-lg font-semibold tabular-nums leading-none">{value}</span>
-                        <span className="hidden max-w-full truncate text-[0.62rem] leading-tight opacity-75 sm:block">{label}</span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-                <p aria-live="polite" className="mt-2 h-4 text-xs text-white/50 sm:hidden">
-                  {score !== null ? SCORE_SCALE[score - 1].label : ""}
-                </p>
-
-                <label htmlFor={feedbackId} className="sr-only">
-                  Nota de {criterion.category}
-                </label>
-                <textarea
-                  id={feedbackId}
-                  maxLength={1000}
-                  rows={2}
-                  value={answer?.feedback ?? ""}
-                  onChange={(event) => updateAnswer(criterion.id, { feedback: event.target.value })}
-                  placeholder={index === 0 ? "Anota tus razones: experiencia previa, vacíos, riesgos..." : "Anota tus razones..."}
-                  className="mt-3 min-h-16 w-full resize-y rounded border border-white/10 bg-black/25 px-3 py-2.5 text-sm leading-5 text-white outline-none transition-colors placeholder:text-white/35 hover:border-white/25 focus:border-brand-pink disabled:cursor-not-allowed"
-                />
-              </fieldset>
-            );
-          })}
-        </div>
-
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-(--hp-sidebar)/95 backdrop-blur supports-[backdrop-filter]:bg-(--hp-sidebar)/85">
-          <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-8 lg:pl-[calc(2rem+15rem+2rem)]">
-            <div className="min-w-0">
-              <p className="text-xs text-white/55">Promedio parcial</p>
-              <p className="text-lg font-semibold tabular-nums">
-                {partialScore === null ? "--" : SCORE_FORMAT.format(partialScore)}
-                <span className="text-sm font-normal text-white/55"> / {MAX_SCORE}</span>
-                {missing > 0 && !submitted && (
-                  <span className="ml-2 text-xs font-normal text-white/55">
-                    · falta{missing === 1 ? "" : "n"} {missing} {missing === 1 ? "criterio" : "criterios"}
-                  </span>
-                )}
-              </p>
-              <p
-                aria-live="polite"
-                role={submitError ? "alert" : "status"}
-                className={cn("mt-0.5 flex items-center gap-1.5 text-xs", submitError ? "text-[#ff9aa0]" : currentSaveStatus.className)}
-              >
-                <SaveStatusIcon
-                  aria-hidden="true"
-                  className={cn("size-3.5", (saveStatus === "saving" || saveStatus === "loading") && "animate-spin motion-reduce:animate-none")}
-                />
-                {submitError || currentSaveStatus.label}
-              </p>
-            </div>
-
-            <div className="flex w-full items-center gap-2 sm:w-auto">
-              <button
-                type="button"
-                onClick={persistDraft}
-                disabled={!isClient || submitted}
-                className={`${BUTTON.secondary} flex-1 sm:flex-none`}
-              >
-                <Save aria-hidden="true" />
-                Guardar borrador
-              </button>
-              {submitted ? (
-                nextTeamId ? (
-                  <Link href={`/jurado/equipos/${nextTeamId}`} className={`${BUTTON.primary} flex-1 sm:flex-none`}>
-                    Siguiente equipo
-                    <ArrowRight aria-hidden="true" />
-                  </Link>
-                ) : (
-                  <Link href="/jurado" className={`${BUTTON.primary} flex-1 sm:flex-none`}>
-                    Volver al inicio
-                    <Check aria-hidden="true" />
-                  </Link>
-                )
-              ) : (
-                <button
-                  type="submit"
-                  disabled={!isClient || !allAnswered || saveStatus === "saving"}
-                  className={`${BUTTON.primary} flex-1 sm:flex-none`}
-                >
-                  {nextTeamId ? "Enviar y pasar al siguiente" : "Enviar evaluación"}
-                  <ArrowRight aria-hidden="true" />
-                </button>
+            <div className="flex sm:-mr-2">
+              {materials.slice(1).map(
+                (material) =>
+                  material.available && (
+                    <a
+                      key={material.key}
+                      href={`/jurado/${slug}/${team.id}/entregables/${material.key}`}
+                      target="_blank"
+                      rel="noopener"
+                      className="inline-flex min-h-10 items-center px-2 text-sm text-white/65 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
+                    >
+                      {material.title}
+                    </a>
+                  ),
               )}
             </div>
           </div>
-        </div>
-      </form>
+        </header>
+
+        <form onSubmit={submit} noValidate>
+          <div className="mt-6 grid gap-4 xl:grid-cols-2">
+            {rubric.criteria.map((criterion) => (
+              <CriterionCard
+                key={criterion.id}
+                id={cardId(criterion.id)}
+                criterion={criterion}
+                answer={answers[criterion.id]}
+                disabled={!open || submitting}
+                readOnly={!open}
+                missing={showMissing && !answers[criterion.id]}
+                onChange={(answer) => change(criterion.id, answer)}
+              />
+            ))}
+          </div>
+
+          <footer
+            className={cn(
+              SURFACE,
+              "sticky bottom-0 z-30 -mx-4 mt-6 rounded-none border-x-0 border-b-0 bg-(--hp-raised)/95 px-4 pt-3 backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-8 sm:px-8",
+              "lg:bottom-4 lg:mx-0 lg:mb-8 lg:rounded lg:border lg:px-6 lg:py-4 lg:shadow-[0_18px_50px_-12px_rgb(0_0_0/0.7)]",
+            )}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none">
+                <div>
+                  <p className="text-xs text-white/60">{missing.length === 0 ? "Tu puntaje" : "Promedio parcial"}</p>
+                  <p className="whitespace-nowrap text-2xl font-semibold leading-tight tabular-nums">
+                    {formatScore(average?.value ?? null)}
+                    <span className="text-sm font-normal text-white/55"> / {max}</span>
+                  </p>
+                </div>
+                <div aria-live="polite" className="min-w-0 text-xs leading-5">
+                  {missing.length > 0 && (
+                    <p className={showMissing ? "text-brand-yellow" : "text-white/65"}>
+                      Falta{missing.length === 1 ? "" : "n"} {missing.length} {missing.length === 1 ? "criterio" : "criterios"}
+                    </p>
+                  )}
+                  {open && !problem && save.status !== "idle" && (
+                    <p className={cn("flex items-center gap-1.5", save.status === "saved" ? "text-(--hp-success)" : "text-white/65")}>
+                      {save.status === "saved" ? (
+                        <Check aria-hidden="true" className="size-3.5" />
+                      ) : (
+                        <Loader2 aria-hidden="true" className="size-3.5 animate-spin motion-reduce:animate-none" />
+                      )}
+                      {save.status !== "saved" ? "Guardando..." : submitted ? "Cambios guardados" : "Borrador guardado"}
+                    </p>
+                  )}
+                  {submitted && open && save.status === "idle" && <p className="text-white/65">Puedes corregirla mientras la etapa siga abierta</p>}
+                </div>
+              </div>
+
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                {open && !submitted ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void saver.flush()}
+                      disabled={submitting || (save.status !== "saving" && save.status !== "error")}
+                      aria-label="Guardar borrador"
+                      className={`${BUTTON.secondary} min-h-12 max-sm:px-3.5`}
+                    >
+                      <Save aria-hidden="true" />
+                      <span className="max-sm:hidden">Guardar borrador</span>
+                    </button>
+                    <button type="submit" disabled={submitting} aria-busy={submitting} className={`${BUTTON.primary} min-h-12 flex-1 sm:flex-none`}>
+                      {submitting ? "Enviando..." : nextTeam ? "Enviar y pasar al siguiente" : "Enviar evaluación"}
+                      {submitting ? <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <ArrowRight aria-hidden="true" />}
+                    </button>
+                  </>
+                ) : open && nextTeam ? (
+                  <Link href={`/jurado/${slug}/${nextTeam.id}`} className={`${BUTTON.primary} min-h-12 flex-1 sm:flex-none`}>
+                    Siguiente pendiente
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <Link href="/jurado" className={`${BUTTON.secondary} min-h-12 flex-1 sm:flex-none`}>
+                    <Home aria-hidden="true" />
+                    Volver al inicio
+                  </Link>
+                )}
+              </div>
+            </div>
+            {problem && (
+              <p role="alert" className="mt-3 flex items-start gap-2 text-sm leading-5 text-[#ff9aa0]">
+                <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                {problem}
+              </p>
+            )}
+          </footer>
+        </form>
+      </main>
     </div>
   );
 }

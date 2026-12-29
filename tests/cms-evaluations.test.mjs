@@ -47,7 +47,7 @@ test("puntaje final ponderado sobre 100 (RF-39)", () => {
 });
 
 test("esquema de evaluación: sin negativos ni criterios repetidos", () => {
-  const base = { teamId: "t1", rubricId: "r1", finalize: false };
+  const base = { stage: "SEMIFINAL", teamId: "t1", rubricId: "r1", finalize: false };
   assert.equal(evaluationSchema.safeParse({ ...base, scores: [{ criterionId: "c1", score: -1 }] }).success, false);
   assert.equal(
     evaluationSchema.safeParse({ ...base, scores: [{ criterionId: "c1", score: 1 }, { criterionId: "c1", score: 2 }] }).success,

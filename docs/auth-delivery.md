@@ -7,7 +7,7 @@ Ramas de trabajo: `feature/auth-ssr-john` y `feature/auth-login-jairo` → integ
 
 1. **Roles unificados en español y mayúsculas:** Tanto en Supabase Auth (`app_metadata.role`) como en el esquema Prisma (`enum Role`) los valores son `POSTULANTE`, `JURADO` y `ADMIN`.
 2. **Formulario único de login (`/login`):** Se aprobó un único formulario en `/login` que redirige según el rol (`ADMIN` → `/admin`, `JURADO` → `/jurado`, `POSTULANTE` → `/`) y bloquea accesos cruzados redirigiendo al panel propio (`docs/adr/0002-auth-access-proposal.md`).
-3. **Alta de jurados activa (`RF-37`):** Se integró el esquema Prisma (`prisma/schema.prisma`, `lib/prisma.ts`) y se conectó el adaptador tipado en `lib/auth/jury-store.ts` para que `createJury` vincule `User.id` con el UUID de Supabase Auth (`auth.users.id`) y asigne `app_metadata.role = "JURADO"`. Asimismo, se eliminó el hostname hardcodeado en `lib/supabase/admin.ts`.
+3. **Alta de jurados activa (`RF-37`):** Se integró el esquema Prisma (`prisma/schema.prisma`, `lib/prisma.ts`) y se conectó el adaptador tipado en `lib/auth/jury-store.ts` para que `createJudgeAction` vincule `User.id` con el UUID de Supabase Auth (`auth.users.id`) y asigne `app_metadata.role = "JURADO"`. Asimismo, se eliminó el hostname hardcodeado en `lib/supabase/admin.ts`.
 4. **Flujo de ramas:** El trabajo de John y Jairo se une primero en `feature/auth-ssr-integration` y desde allí se abre el PR hacia `dev` para revisión de dirección.
 
 ## Archivos y propósito
@@ -47,7 +47,7 @@ Ramas de trabajo: `feature/auth-ssr-john` y `feature/auth-login-jairo` → integ
 | J5 Proxy raíz | `proxy.ts` implementado y reconocido en build | — |
 | J6 roles | `ADMIN`/`JURADO`/`POSTULANTE` y rechazo exacto probados en unitarias | — |
 | J7 guard rutas | Anónimo y cookie falsificada bloqueados por HTTP | Probar roles cruzados reales en DEV |
-| J8 guard servidor | Layouts/páginas y acción `createJury` invocan `requireRole` | — |
+| J8 guard servidor | Layouts/páginas y acción `createJudgeAction` invocan `requireRole` | — |
 | J9 logout contrato | Server Action compartida `signOut` y `LogoutButton` disponibles | Probar revocación con sesión real |
 | J10 pruebas técnicas | 27 unitarias pasan; HTTP y navegador pasan; Prisma + RF-37 activos | Completar pruebas manuales/integradas en Supabase DEV |
 
@@ -59,4 +59,4 @@ Ramas de trabajo: `feature/auth-ssr-john` y `feature/auth-login-jairo` → integ
 | Vistas conectadas (`RF-27`, `RF-33`) | Login único en `/login` y paneles protegidos en `/admin` y `/jurado` |
 | Interceptación (`RNF-04`) | `proxy.ts` por convención de Next.js 16; anónimos y JWT falso bloqueados |
 | Roles y noindex (`RNF-04`) | `app_metadata.role` validado con `getUser()`; `X-Robots-Tag: noindex, nofollow` y metadata configurados |
-| Alta de jurados (`RF-37`) | **Activa**: Server Action `createJury` exclusiva para `ADMIN`, adaptador Supabase Admin sin URLs hardcodeadas y adaptador Prisma (`JuryUserStore`) vinculado al modelo `User` con rol `JURADO` |
+| Alta de jurados (`RF-37`) | **Activa**: Server Action `createJudgeAction` exclusiva para `ADMIN`, adaptador Supabase Admin sin URLs hardcodeadas y adaptador Prisma (`JuryUserStore`) vinculado al modelo `User` con rol `JURADO` |

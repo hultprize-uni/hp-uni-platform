@@ -39,19 +39,9 @@ async function main() {
   const admin = await linkAccount("ADMIN", "SEED_ADMIN_USER_ID", "SEED_ADMIN_EMAIL", "Administrador de ejemplo");
   const judge = await linkAccount("JURADO", "SEED_JUDGE_USER_ID", "SEED_JUDGE_EMAIL", "Jurado de ejemplo");
 
-  // Rúbrica (RF-31, RF-39).
-  const rubric = await prisma.rubric.upsert({
-    where: { id: "seed-rubric" },
-    update: {},
-    create: { id: "seed-rubric", title: "Rúbrica de ejemplo", description: "Criterios de demostración; la rúbrica final se define en el CMS." },
-  });
-  const criteria = [
-    { id: "seed-criterion-impact", name: "Impacto", maxScore: 10, weight: 2, order: 0 },
-    { id: "seed-criterion-viability", name: "Viabilidad", maxScore: 10, weight: 2, order: 1 },
-    { id: "seed-criterion-innovation", name: "Innovación", maxScore: 5, weight: 1, order: 2 },
-  ];
-  for (const criterion of criteria)
-    await prisma.rubricCriterion.upsert({ where: { id: criterion.id }, update: {}, create: { ...criterion, rubricId: rubric.id } });
+  // La rúbrica oficial la crea la migración 20261228180000_jury_stages. La semifinal queda abierta para probar el
+  // panel del jurado.
+  await prisma.evaluationStage.update({ where: { stage: "SEMIFINAL" }, data: { status: "ABIERTA" } });
 
   // Home (RF-01 a RF-06).
   const home = {
@@ -152,7 +142,14 @@ async function main() {
         },
       });
     }
-    if (judge) await prisma.judgeAssignment.upsert({ where: { judgeId_teamId: { judgeId: judge.id, teamId: team.id } }, update: {}, create: { judgeId: judge.id, teamId: team.id } });
+    const stage = "SEMIFINAL";
+    await prisma.stageTeam.upsert({ where: { stage_teamId: { stage, teamId: team.id } }, update: {}, create: { stage, teamId: team.id } });
+    if (judge)
+      await prisma.judgeAssignment.upsert({
+        where: { judgeId_teamId_stage: { judgeId: judge.id, teamId: team.id, stage } },
+        update: {},
+        create: { judgeId: judge.id, teamId: team.id, stage },
+      });
   }
 
   console.log(

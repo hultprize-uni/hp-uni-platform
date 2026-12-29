@@ -1,6 +1,7 @@
 // Esquemas Zod del CMS, rúbricas, calificaciones y revisión de entregables (Issue #11).
 // Sin dependencias de Next/Prisma: se reutilizan en formularios y Server Actions, y se prueban con node --test.
 import { z } from "zod";
+import { STAGES } from "../jurado/stages.ts";
 
 const text = (max: number, label: string) =>
   z.string().trim().min(1, `${label} es obligatorio.`).max(max, `${label} admite hasta ${max} caracteres.`);
@@ -118,7 +119,10 @@ export const rubricSchema = z
 export type RubricInput = z.infer<typeof rubricSchema>;
 
 // ----------------------------------------------------------- Calificaciones (RF-30, RF-31)
+export const stageSchema = z.enum(STAGES, { message: "Etapa inválida." });
+
 export const evaluationSchema = z.object({
+  stage: stageSchema,
   teamId: id,
   rubricId: id,
   feedback: optionalText(4000),
@@ -127,7 +131,7 @@ export const evaluationSchema = z.object({
     .array(
       z.object({
         criterionId: id,
-        score: z.number({ message: "Puntaje inválido." }).min(0, "El puntaje no puede ser negativo."),
+        score: z.number({ message: "Puntaje inválido." }).int("El puntaje debe ser un número entero.").min(1, "El puntaje mínimo es 1."),
         comments: optionalText(2000),
       }),
     )
@@ -136,7 +140,17 @@ export const evaluationSchema = z.object({
 });
 export type EvaluationInput = z.infer<typeof evaluationSchema>;
 
-export const judgeAssignmentSchema = z.object({ judgeId: uuid, teamId: id });
+// ------------------------------------------------- Etapas del jurado (JUR-02, RF-37)
+const idList = (max: number) => z.array(id).max(max).transform((list) => [...new Set(list)]);
+
+export const stageTeamsSchema = z.object({ stage: stageSchema, teamIds: idList(300) });
+export const judgeTeamsSchema = z.object({
+  stage: stageSchema,
+  judgeIds: z.array(uuid).min(1, "Elige al menos un jurado.").max(100).transform((list) => [...new Set(list)]),
+  teamIds: idList(300),
+});
+export const stageStatusSchema = z.object({ stage: stageSchema, status: z.enum(["ABIERTA", "CERRADA"]) });
+export const stagePublicationSchema = z.object({ stage: stageSchema, published: z.boolean() });
 
 // ------------------------------------------------- Revisión de entregables (RF-38)
 export const deliverableReviewSchema = z
