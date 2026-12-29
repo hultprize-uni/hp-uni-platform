@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import { getPublicSupabaseConfig } from "./config";
+import { getPublicSupabaseConfig } from "./config.ts";
 
 // Cliente de Storage solo para el servidor (service_role). El bucket debe ser PRIVADO:
 // los archivos se leen con URLs firmadas de corta duración, nunca con URLs públicas.

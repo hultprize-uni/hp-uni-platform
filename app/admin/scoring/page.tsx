@@ -12,6 +12,6 @@ export default async function ScoringPage({
 }) {
   await requireRole("ADMIN");
   const { vista } = await searchParams;
-  const filter = vista === "todos" || vista === "final" ? vista : "semifinal";
+  const filter = vista === "todos" ? vista : "semifinal";
   return <ScoringView scoring={await getScoring()} filter={filter} />;
 }

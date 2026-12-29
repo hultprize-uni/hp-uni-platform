@@ -27,8 +27,8 @@ Este documento describe el contrato de las funciones de lectura que alimentan lo
 | Función | Requisito | Descripción |
 |---|---|---|
 | `getActiveRubric()` | RF-31, RF-39 | Rúbrica activa más reciente con sus criterios ordenados. |
-| `listAssignedTeams(judgeId, rubricId)` | RF-28 | Equipos asignados con avance de entregables y estado de la evaluación. |
-| `getAssignedTeamDetail(judgeId, teamId, rubricId)` | RF-29, RF-30 | Detalle con entregables y evaluación; `null` si el equipo no está asignado. |
+| `listAssignedTeams(judgeId, rubricId, stage)` | RF-28 | Equipos asignados con su proyecto, avance de entregables, estado de la evaluación y notas guardadas en la etapa. |
+| `getAssignedTeamDetail(judgeId, teamId, rubricId, stage)` | RF-29, RF-30 | Detalle con entregables y evaluación; `null` si el equipo no está asignado. |
 
 ## Panel de administración (`admin.ts`)
 
@@ -37,9 +37,17 @@ Este documento describe el contrato de las funciones de lectura que alimentan lo
 | `getAdminSummary()` | RF-38, RF-40 | Conteos para el inicio de `/admin`. |
 | `listRegistrants({ search, page, pageSize })` | RF-40 | Inscritos con contacto; tamaño de página máximo 100. |
 | `listDeliverablesForReview({ reviewStatus, search, page, pageSize })` | RF-38 | Entregables subidos con filtro de revisión. |
-| `listJudges()` | RF-37 | Jurados con equipos asignados y evaluaciones finalizadas. |
 | `listRubrics()` | RF-39 | Rúbricas con criterios. |
-| `getRanking(rubricId)` | RF-31 | Promedio del puntaje ponderado por equipo. |
+
+## Etapas del jurado (`jury-stages.ts`)
+
+| Función | Requisito | Descripción |
+|---|---|---|
+| `getStageBoard(stage)` | RF-37 | Estado de la etapa, equipos confirmados, candidatos, jurados con su avance y resultados. |
+| `getStageResults(stage, rubric)` | RF-31, RF-39 | Puntaje final por equipo según las evaluaciones enviadas. |
+| `getTeamJuryResults(teamId)` | PTE-06, PTE-07 | Promedios publicados que puede ver un equipo, y su paso a la semifinal y a la final. |
+
+El cálculo del puntaje se describe en `docs/jury.md`.
 
 ## Contenido público (`public.ts`)
 

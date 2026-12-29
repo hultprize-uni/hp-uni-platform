@@ -49,14 +49,14 @@ React `cache` solo evita comprobaciones duplicadas dentro del render de una peti
 
 ## Alta de jurados (RF-37)
 
-La Server Action `app/admin/jurados/actions.ts:createJury` exige `ADMIN` antes de
+La Server Action `app/admin/jurados/actions.ts:createJudgeAction` exige `ADMIN` antes de
 cualquier operación. El proveedor `getJuryUserStore` (`lib/auth/jury-store.ts`)
 utiliza Prisma (`lib/prisma.ts`) contra el modelo `User` (`users`), vinculando `User.id`
 con el UUID de Supabase Auth (`auth.users.id`) y el enum unificado `Role` (`POSTULANTE`, `JURADO`, `ADMIN`).
 El adaptador `lib/supabase/admin.ts` utiliza `SUPABASE_SERVICE_ROLE_KEY` exclusivamente en el servidor
 y sin URLs de proyecto hardcodeadas.
 
-La UI de gestión de jurados corresponde al squad de #12 y deberá importar `createJury`.
+La gestión de jurados reside en `/admin/jurados` (véase `docs/jury.md`).
 
 Estrategia de orquestación (`lib/auth/jury-registration.ts`):
 1. Verificar duplicado en BD (`existsByEmail`);

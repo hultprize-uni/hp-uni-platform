@@ -28,8 +28,9 @@ export type HomeData = {
   now: Date;
 };
 
-const DAY = new Intl.DateTimeFormat("es-PE", { day: "numeric", timeZone: "America/Lima" });
-const MONTH = new Intl.DateTimeFormat("es-PE", { month: "short", timeZone: "America/Lima" });
+// Los hitos del cronograma se guardan a medianoche UTC; en hora de Lima retrocederían un día.
+const DAY = new Intl.DateTimeFormat("es-PE", { day: "numeric", timeZone: "UTC" });
+const MONTH = new Intl.DateTimeFormat("es-PE", { month: "short", timeZone: "UTC" });
 const LONG = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "America/Lima" });
 
 const STATUS: Record<HomeDeliverable["status"], { label: string; tone: Tone }> = {

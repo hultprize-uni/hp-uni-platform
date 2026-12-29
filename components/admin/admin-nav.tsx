@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartColumn, ChevronDown, FileText, IdCard, LayoutTemplate, Trophy, UserPlus, Users } from "lucide-react";
+import { ChartColumn, ChevronDown, FileText, Gavel, IdCard, LayoutTemplate, Trophy, UserPlus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CMS_GROUPS, CMS_PATH, cmsHref } from "./cms/sections";
 
@@ -14,6 +14,7 @@ const SECTIONS = [
   { href: "/admin/matchmaking", label: "Formar equipos", icon: UserPlus },
   { href: "/admin/entregables", label: "Entregables", icon: FileText },
   { href: "/admin/scoring", label: "Puntajes", icon: Trophy },
+  { href: "/admin/jurados", label: "Jurado", icon: Gavel },
   { href: "/admin/credenciales", label: "Credenciales", icon: IdCard },
 ] as const;
 
