@@ -157,7 +157,7 @@ export async function getStageBoard(stage: Stage): Promise<StageBoard> {
 export type TeamStageScore = { score: number; max: number; criteria: { name: string; value: number | null; max: number }[] };
 
 export type TeamJuryResults = {
-  /** Compite en la semifinal; null mientras la etapa no se abra. */
+  /** Compite en la semifinal; null mientras la etapa no se abra o la postulación siga pendiente de revisión. */
   semifinalist: boolean | null;
   /** Notas publicadas de cada etapa; null mientras la directiva no las publique. */
   semifinal: TeamStageScore | null;
@@ -171,10 +171,13 @@ export type TeamJuryResults = {
  * ni la nota de cada jurado llegan a los participantes.
  */
 export async function getTeamJuryResults(teamId: string): Promise<TeamJuryResults> {
-  const [stages, places] = await Promise.all([
+  const [stages, places, team] = await Promise.all([
     prisma.evaluationStage.findMany({ select: { stage: true, status: true, resultsPublishedAt: true } }),
     prisma.stageTeam.findMany({ select: { stage: true, teamId: true } }),
+    prisma.team.findUnique({ where: { id: teamId }, select: { status: true } }),
   ]);
+  // Una postulación sin revisar no tiene resultado: informar "No clasificado" sería falso.
+  const reviewed = team !== null && team.status !== "PENDIENTE";
   const competes = (stage: Stage) => places.some((row) => row.stage === stage && row.teamId === teamId);
   const opened = stages.some((row) => row.stage === "SEMIFINAL" && row.status !== "BLOQUEADA");
   const isClosed = (stage: Stage) => stages.some((row) => row.stage === stage && row.status === "CERRADA");
@@ -194,9 +197,9 @@ export async function getTeamJuryResults(teamId: string): Promise<TeamJuryResult
   };
   const [semifinal, final] = await Promise.all([scoreOf("SEMIFINAL"), scoreOf("FINAL")]);
   return {
-    semifinalist: opened ? competes("SEMIFINAL") : null,
+    semifinalist: reviewed && opened ? competes("SEMIFINAL") : null,
     semifinal,
     final,
-    finalist: isClosed("SEMIFINAL") && places.some((row) => row.stage === "FINAL") ? competes("FINAL") : null,
+    finalist: reviewed && isClosed("SEMIFINAL") && places.some((row) => row.stage === "FINAL") ? competes("FINAL") : null,
   };
 }
