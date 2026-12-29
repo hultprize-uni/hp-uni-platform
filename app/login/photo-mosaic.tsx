@@ -27,10 +27,13 @@ const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
 export function PhotoMosaic({
   photos = PARTICIPANT_PHOTOS,
   label = "Fotos de la comunidad Hult Prize at UNI",
+  mirrored = false,
 }: {
   /** Debe ser una referencia estable: el lienzo la lee al montarse. */
   photos?: MosaicPhoto[];
   label?: string;
+  /** El formulario está a la derecha de las fotos. */
+  mirrored?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [slide, setSlide] = useState({ current: 0, previous: -1 });
@@ -107,6 +110,7 @@ export function PhotoMosaic({
         width,
         height,
         wide,
+        mirrored,
         current: { image: images[current], focus: photos[current].focus },
         previous: previous >= 0 ? { image: images[previous], focus: photos[previous].focus } : null,
         since: reduced ? TRANSITION_TOTAL_MS : now - startedAt,
@@ -152,7 +156,7 @@ export function PhotoMosaic({
       window.removeEventListener("pointermove", track);
       redrawRef.current = () => {};
     };
-  }, [photos]);
+  }, [photos, mirrored]);
 
   return (
     <div
@@ -166,9 +170,9 @@ export function PhotoMosaic({
       }}
     >
       <canvas ref={canvasRef} role="img" aria-label={photos[slide.current].alt} className="absolute inset-0 size-full" />
-      <div className="absolute inset-x-0 bottom-10 flex flex-col items-end px-5 sm:px-8 lg:bottom-0 lg:px-12 lg:pb-10">
+      <div className={`absolute inset-x-0 bottom-10 flex flex-col items-end px-5 sm:px-8 lg:bottom-0 lg:px-12 lg:pb-10 ${mirrored ? "lg:items-start" : ""}`}>
         <div aria-live={rotating ? "off" : "polite"}>
-          <p key={slide.current} className={`${styles.caption} max-w-[15ch] text-balance text-right text-2xl font-bold leading-[1.08] tracking-tight sm:text-3xl lg:text-5xl xl:text-6xl`}>
+          <p key={slide.current} className={`${styles.caption} max-w-[15ch] text-balance text-right text-2xl font-bold leading-[1.08] tracking-tight sm:text-3xl lg:text-5xl xl:text-6xl ${mirrored ? "lg:text-left" : ""}`}>
             {photos[slide.current].caption}
           </p>
         </div>

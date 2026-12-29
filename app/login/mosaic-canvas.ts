@@ -14,8 +14,10 @@ type Photo = { image: HTMLImageElement; focus: number };
 type Scene = {
   width: number;
   height: number;
-  /** En pantallas anchas el borde queda a la izquierda; en las angostas, abajo. */
+  /** En pantallas anchas el borde queda junto al formulario; en las angostas, abajo. */
   wide: boolean;
+  /** El formulario está a la derecha, así que el borde y el tinte pasan a ese lado. Solo en pantallas anchas. */
+  mirrored: boolean;
   current: Photo;
   previous: Photo | null;
   /** Milisegundos desde el inicio de la transición. */
@@ -45,10 +47,13 @@ function cover({ image, focus }: Photo, width: number, height: number, zoom: num
 }
 
 export function drawMosaic(context: CanvasRenderingContext2D, scene: Scene) {
-  const { width, height, wide, current, previous, since, drift, clock, pointer } = scene;
+  const { width, height, wide, mirrored, current, previous, since, drift, clock, pointer } = scene;
   const cell = wide ? 48 : 32;
   const columns = Math.ceil(width / cell);
   const rows = Math.ceil(height / cell);
+  const flip = wide && mirrored;
+  // La cuadrícula se alinea con el borde que toca el formulario.
+  const left = flip ? width - columns * cell : 0;
   const place = cover(current, width, height, 1.03 + Math.min(drift / 8000, 1) * 0.06);
   const transitioning = since < TRANSITION_TOTAL_MS;
 
@@ -64,12 +69,12 @@ export function drawMosaic(context: CanvasRenderingContext2D, scene: Scene) {
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++) {
         // La ola nace en el borde que toca el formulario.
-        const position = wide ? column / columns : 1 - row / rows;
+        const position = !wide ? 1 - row / rows : flip ? 1 - column / columns : column / columns;
         const progress = clamp((since - position * WAVE_MS - noise(column, row) * JITTER_MS) / CELL_MS);
         if (progress === 0) continue;
         const eased = easeOut(progress);
         const size = cell * (0.35 + 0.65 * eased);
-        const x = column * cell + (cell - size) / 2;
+        const x = left + column * cell + (cell - size) / 2;
         const y = row * cell + (cell - size) / 2;
         context.globalAlpha = eased;
         context.drawImage(
@@ -91,7 +96,9 @@ export function drawMosaic(context: CanvasRenderingContext2D, scene: Scene) {
   }
 
   // Tinte morado hacia el formulario y sombra inferior para que el texto se lea.
-  const tint = wide ? context.createLinearGradient(0, 0, width * 0.5, 0) : context.createLinearGradient(0, height, 0, height * 0.4);
+  const tint = wide
+    ? context.createLinearGradient(flip ? width : 0, 0, width * 0.5, 0)
+    : context.createLinearGradient(0, height, 0, height * 0.4);
   tint.addColorStop(0, "rgba(88, 32, 130, 0.72)");
   tint.addColorStop(1, "rgba(88, 32, 130, 0)");
   context.globalCompositeOperation = "source-atop";
@@ -110,7 +117,7 @@ export function drawMosaic(context: CanvasRenderingContext2D, scene: Scene) {
   for (let along = 0; along < lines; along++) {
     const coast = (wide ? 2.1 : 1.6) + Math.sin(along * 0.72) * 0.85 + (noise(along, 7) - 0.5) * 1.5;
     for (let depth = 0; depth < 7; depth++) {
-      const x = wide ? depth * cell : along * cell;
+      const x = !wide ? along * cell : flip ? width - (depth + 1) * cell : depth * cell;
       const y = wide ? along * cell : height - (depth + 1) * cell;
       const offset = depth - coast;
       edge.push({ x, y, depth, offset, along });
@@ -140,11 +147,11 @@ export function drawMosaic(context: CanvasRenderingContext2D, scene: Scene) {
   const reach = 150;
   if (pointer.x > -reach && pointer.x < width + reach && pointer.y > -reach && pointer.y < height + reach) {
     for (let row = Math.floor((pointer.y - reach) / cell); row <= (pointer.y + reach) / cell; row++) {
-      for (let column = Math.floor((pointer.x - reach) / cell); column <= (pointer.x + reach) / cell; column++) {
-        const distance = Math.hypot((column + 0.5) * cell - pointer.x, (row + 0.5) * cell - pointer.y);
+      for (let column = Math.floor((pointer.x - left - reach) / cell); column <= (pointer.x - left + reach) / cell; column++) {
+        const distance = Math.hypot(left + (column + 0.5) * cell - pointer.x, (row + 0.5) * cell - pointer.y);
         if (distance >= reach) continue;
         context.strokeStyle = `rgba(255, 255, 255, ${(1 - distance / reach) * 0.45})`;
-        context.strokeRect(column * cell + 0.5, row * cell + 0.5, cell, cell);
+        context.strokeRect(left + column * cell + 0.5, row * cell + 0.5, cell, cell);
       }
     }
   }

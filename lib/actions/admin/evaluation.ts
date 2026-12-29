@@ -1,6 +1,6 @@
 "use server";
 
-// Issue #11 — Rúbricas (RF-39), asignación de jurados (RF-30) y revisión de entregables (RF-38).
+// Issue #11 — Rúbricas (RF-39) y revisión de entregables (RF-38).
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +9,6 @@ import type { ActionResult } from "@/lib/actions/types";
 import {
   deliverableReviewSchema,
   fieldErrors,
-  judgeAssignmentSchema,
   rubricSchema,
 } from "@/lib/validations/cms-schema";
 
@@ -78,43 +77,6 @@ export async function saveRubricAction(rubricId: string | null, input: unknown):
     return { success: true, message: "Rúbrica actualizada.", data: { id } };
   } catch (error) {
     return fail(error, "SAVE_RUBRIC_ERROR");
-  }
-}
-
-// ============================================================ Asignación de jurados (RF-30)
-export async function assignJudgeAction(input: unknown): Promise<ActionResult> {
-  await requireRole("ADMIN");
-  const parsed = judgeAssignmentSchema.safeParse(input);
-  if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
-  try {
-    const [judge, team] = await Promise.all([
-      prisma.user.findUnique({ where: { id: parsed.data.judgeId }, select: { role: true } }),
-      prisma.team.findUnique({ where: { id: parsed.data.teamId }, select: { id: true } }),
-    ]);
-    if (judge?.role !== "JURADO") return { success: false, message: "El usuario seleccionado no es jurado." };
-    if (!team) return { success: false, message: "El equipo no existe." };
-    await prisma.judgeAssignment.upsert({
-      where: { judgeId_teamId: parsed.data },
-      create: parsed.data,
-      update: {},
-    });
-    revalidatePath("/jurado", "layout");
-    return { success: true, message: "Equipo asignado al jurado." };
-  } catch (error) {
-    return fail(error, "ASSIGN_JUDGE_ERROR");
-  }
-}
-
-export async function unassignJudgeAction(input: unknown): Promise<ActionResult> {
-  await requireRole("ADMIN");
-  const parsed = judgeAssignmentSchema.safeParse(input);
-  if (!parsed.success) return { success: false, message: INVALID, errors: fieldErrors(parsed.error) };
-  try {
-    await prisma.judgeAssignment.deleteMany({ where: parsed.data });
-    revalidatePath("/jurado", "layout");
-    return { success: true, message: "Asignación retirada." };
-  } catch (error) {
-    return fail(error, "UNASSIGN_JUDGE_ERROR");
   }
 }
 

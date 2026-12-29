@@ -149,7 +149,7 @@ Para probar `ADMIN` y `JURADO` simultáneamente de forma manual, usar perfiles s
 |---|---|
 | `anon` | Lectura de `timeline_events`, `partners` y `site_content` |
 | `POSTULANTE` | Datos propios, equipo propio y entregables del equipo sin campos de revisión |
-| `JURADO` | Rúbricas, equipos asignados y sus entregables, y evaluaciones propias no finalizadas |
+| `JURADO` | Rúbricas, equipos asignados y sus entregables, y evaluaciones propias, editables mientras la etapa está abierta |
 | `ADMIN` | Acceso completo |
 
 Buckets de Storage: `deliverables` (privado, PDF o DOCX de hasta 10 MB) y `partners` (público, imágenes de hasta 2 MB). Solo el servidor escribe en ellos.
@@ -162,7 +162,7 @@ psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f tests/rls/policies.test.sql
 
 ## 9. Datos de ejemplo (desarrollo)
 
-El script `prisma/seed.mjs` carga datos ficticios para probar los paneles: una rúbrica con tres criterios, el bloque del Home, cuatro hitos del cronograma, tres aliados, organizadores, ganadores de 2026 y tres equipos con integrantes y entregables. Los registros usan identificadores con prefijo `seed-` y el script es idempotente.
+El script `prisma/seed.mjs` carga datos ficticios para probar los paneles: el bloque del Home, cuatro hitos del cronograma, tres aliados, organizadores, ganadores de 2026 y tres equipos con integrantes y entregables. Los registros usan identificadores con prefijo `seed-` y el script es idempotente.
 
 ```powershell
 $env:SEED_TARGET = "development"
@@ -170,7 +170,7 @@ npm run db:seed
 ```
 
 - El script se cancela si `SEED_TARGET` no es `development` o si `NODE_ENV` es `production`. No debe ejecutarse contra el proyecto de producción.
-- Para vincular cuentas de Supabase Auth existentes, definir `SEED_ADMIN_USER_ID` y `SEED_ADMIN_EMAIL` (administrador), y `SEED_JUDGE_USER_ID` y `SEED_JUDGE_EMAIL` (jurado). El UUID corresponde al identificador del usuario en Auth. El jurado queda asignado a los tres equipos de ejemplo.
+- Para vincular cuentas de Supabase Auth existentes, definir `SEED_ADMIN_USER_ID` y `SEED_ADMIN_EMAIL` (administrador), y `SEED_JUDGE_USER_ID` y `SEED_JUDGE_EMAIL` (jurado). El UUID corresponde al identificador del usuario en Auth. El jurado queda asignado a los tres equipos de ejemplo en la semifinal, que queda abierta.
 - Los integrantes ficticios no tienen cuenta en Auth y no pueden iniciar sesión.
 - Los archivos PDF de los entregables de ejemplo no existen en Storage; solo la fila de la base de datos.
 

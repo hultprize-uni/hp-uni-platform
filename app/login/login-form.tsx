@@ -1,12 +1,12 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { validateLoginIdentifier, type FieldErrors } from "@/lib/auth/validation";
+import { validateJuryLogin, validateLoginIdentifier, type FieldErrors } from "@/lib/auth/validation";
 import { SessionOverlay } from "@/components/auth/session-overlay";
-import { signIn } from "./actions";
+import { signIn, signInJury } from "./actions";
 
 /** Tiempo para que la pantalla de transición aparezca antes de cambiar de página. */
 const TRANSITION_MS = 350;
@@ -15,6 +15,9 @@ const inputBaseClass =
   "h-12 w-full border border-white/15 bg-white/[0.04] px-3.5 text-base text-white outline-none transition-colors placeholder:text-white/40 hover:border-white/25 focus-visible:bg-white/[0.07] focus-visible:outline-none! disabled:opacity-50 aria-invalid:border-destructive";
 
 type Props = {
+  /** El jurado ingresa con su nombre en lugar del correo. */
+  jury?: boolean;
+  identifierHelp?: string;
   identifierLabel: string;
   identifierPlaceholder: string;
   transitionMessage: string;
@@ -29,6 +32,8 @@ type Props = {
 };
 
 export function LoginForm({
+  jury = false,
+  identifierHelp,
   identifierLabel,
   identifierPlaceholder,
   transitionMessage,
@@ -41,6 +46,7 @@ export function LoginForm({
 }: Props) {
   const inputClassName = `${inputBaseClass} ${inputFocusClass} ${withIcons ? "pl-11" : ""}`;
   const iconClass = "pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-white/55";
+  const IdentifierIcon = jury ? User : Mail;
   const router = useRouter();
   const submittingRef = useRef(false);
   const [email, setEmail] = useState("");
@@ -59,7 +65,7 @@ export function LoginForm({
     if (submittingRef.current) return;
     setFormError("");
 
-    const fieldErrors = validateLoginIdentifier(email.trim(), password);
+    const fieldErrors = (jury ? validateJuryLogin : validateLoginIdentifier)(email.trim(), password);
     setErrors(fieldErrors);
     if (fieldErrors.email) {
       emailRef.current?.focus();
@@ -73,7 +79,7 @@ export function LoginForm({
     setIsSubmitting(true);
     submittingRef.current = true;
     try {
-      const result = await signIn(email.trim(), password);
+      const result = await (jury ? signInJury : signIn)(email.trim(), password);
       if (result.error) setFormError(result.error);
       else if (result.path) {
         // Se conserva el estado de envío y la contraseña hasta que cambie la página, para que el formulario no
@@ -99,14 +105,14 @@ export function LoginForm({
           {identifierLabel}
         </label>
         <div className="relative">
-          {withIcons && <Mail aria-hidden="true" className={iconClass} />}
+          {withIcons && <IdentifierIcon aria-hidden="true" className={iconClass} />}
           <input
             ref={emailRef}
             id="email"
             name="email"
             type="text"
-            inputMode="email"
-            autoCapitalize="none"
+            inputMode={jury ? "text" : "email"}
+            autoCapitalize={jury ? "characters" : "none"}
             spellCheck={false}
             autoComplete="username"
             placeholder={identifierPlaceholder}
@@ -117,14 +123,20 @@ export function LoginForm({
             }}
             disabled={isSubmitting}
             aria-invalid={errors.email ? true : undefined}
-            aria-describedby={errors.email ? "email-error" : undefined}
+            aria-describedby={errors.email ? "email-error" : identifierHelp ? "email-help" : undefined}
             className={inputClassName}
           />
         </div>
-        {errors.email && (
+        {errors.email ? (
           <p id="email-error" className="text-sm text-red-300">
             {errors.email}
           </p>
+        ) : (
+          identifierHelp && (
+            <p id="email-help" className="text-sm leading-6 text-white/60">
+              {identifierHelp}
+            </p>
+          )
         )}
       </div>
 
@@ -167,7 +179,7 @@ export function LoginForm({
             {errors.password}
           </p>
         )}
-        {capsLock && !errors.password && (
+        {capsLock && !jury && !errors.password && (
           <p className="text-sm text-brand-yellow">Las mayúsculas están activadas.</p>
         )}
       </div>

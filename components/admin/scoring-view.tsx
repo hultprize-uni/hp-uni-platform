@@ -1,14 +1,14 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { Download, Filter, TriangleAlert } from "lucide-react";
-import { FINALISTS, GRAND_FINALISTS, type ScoringRow } from "@/lib/admin/scoring";
+import { FINALISTS, type ScoringRow } from "@/lib/admin/scoring";
 import { SLOT_SHORT_TITLES, type DeliverableSlotKey } from "@/lib/deliverables/rules";
 import type { ScoringView as ScoringData } from "@/lib/queries/admin-deliverables";
 import { PageHeader } from "./page-header";
 import { BUTTON, chipClass, PAGE, pillClass, SURFACE, TH } from "./ui";
 import motion from "./motion.module.css";
 
-export type ScoringFilter = "semifinal" | "todos" | "final";
+export type ScoringFilter = "semifinal" | "todos";
 
 /** Equipos que se muestran bajo el corte para ver quiénes quedaron cerca. */
 const BELOW_CUTOFF_SHOWN = 3;
@@ -18,7 +18,6 @@ const average = (value: number | null) =>
   value === null ? "—" : value.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function visibleRows(rows: ScoringRow[], filter: ScoringFilter): ScoringRow[] {
-  if (filter === "final") return rows.filter((row) => row.rank !== null && row.rank <= GRAND_FINALISTS);
   if (filter === "todos") return rows;
   const qualified = rows.filter((row) => row.qualified).length;
   return rows.slice(0, qualified + BELOW_CUTOFF_SHOWN);
@@ -38,7 +37,6 @@ export function ScoringView({ scoring, filter }: { scoring: ScoringData; filter:
   const filters: { value: ScoringFilter; label: string }[] = [
     { value: "semifinal", label: `Top ${FINALISTS} a semifinal` },
     { value: "todos", label: `Todos los equipos (${scoring.teams})` },
-    { value: "final", label: `Top ${GRAND_FINALISTS} a la final` },
   ];
 
   return (
@@ -74,6 +72,9 @@ export function ScoringView({ scoring, filter }: { scoring: ScoringData; filter:
                 {item.label}
               </Link>
             ))}
+            <Link href="/admin/jurados" className={chipClass(false)}>
+              Resultados del jurado
+            </Link>
           </nav>
 
           {!scoring.final && (

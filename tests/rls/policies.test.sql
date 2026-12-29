@@ -48,6 +48,15 @@ SELECT ('00000000-0000-4000-8000-00000000000' || n)::uuid FROM generate_series(1
 
 INSERT INTO public.teams (id, name, "updatedAt") VALUES ('t1', 'Team 1', now()), ('t2', 'Team 2', now());
 
+-- Las migraciones insertan contenido publicado. Se retira dentro de esta transacción, que termina en ROLLBACK, para
+-- que los conteos dependan solo de los datos de la prueba.
+DELETE FROM public.past_winners;
+DELETE FROM public.organizer_profiles;
+DELETE FROM public.partners;
+DELETE FROM public.timeline_events;
+DELETE FROM public.site_content;
+DELETE FROM public.rubrics;
+
 INSERT INTO public.users (id, name, email, "role", "teamId", "isLeader", "updatedAt") VALUES
   ('00000000-0000-4000-8000-000000000001', 'A', 'a@rls.test', 'POSTULANTE', 't1', true, now()),
   ('00000000-0000-4000-8000-000000000002', 'B', 'b@rls.test', 'POSTULANTE', NULL, false, now()),
@@ -64,6 +73,8 @@ INSERT INTO public.rubric_criteria (id, "rubricId", name, "maxScore", "updatedAt
 INSERT INTO public.judge_assignments (id, "judgeId", "teamId") VALUES
   ('a1', '00000000-0000-4000-8000-000000000003', 't1'),
   ('a2', '00000000-0000-4000-8000-000000000006', 't2');
+UPDATE public.evaluation_stages SET status = 'ABIERTA' WHERE stage = 'SEMIFINAL';
+INSERT INTO public.stage_teams (stage, "teamId") VALUES ('SEMIFINAL', 't1'), ('SEMIFINAL', 't2');
 INSERT INTO public.site_content (key, value, "updatedAt") VALUES ('home', '{}'::jsonb, now());
 INSERT INTO public.evaluations (id, "judgeId", "teamId", "rubricId", "updatedAt") VALUES
   ('e1', '00000000-0000-4000-8000-000000000003', 't1', 'r1', now()),
@@ -122,11 +133,23 @@ SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.evaluations (id, 
 UPDATE public.evaluation_scores SET score = 7 WHERE id = 's1';
 SELECT pg_temp.check_that((SELECT score FROM public.evaluation_scores WHERE id = 's1') = 7, 'judge edits a draft score');
 UPDATE public.evaluations SET "isCompleted" = true WHERE id = 'e1';
-SELECT pg_temp.check_that((SELECT "isCompleted" FROM public.evaluations WHERE id = 'e1'), 'judge finalizes own evaluation');
-SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.evaluation_scores SET score = 1 WHERE id = 's1'$q$), 'judge cannot change a finalized score');
-SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.evaluations SET feedback = 'x' WHERE id = 'e1'$q$), 'judge cannot change a finalized evaluation');
+SELECT pg_temp.check_that((SELECT "isCompleted" FROM public.evaluations WHERE id = 'e1'), 'judge submits own evaluation');
+UPDATE public.evaluation_scores SET score = 8 WHERE id = 's1';
+SELECT pg_temp.check_that((SELECT score FROM public.evaluation_scores WHERE id = 's1') = 8, 'judge corrects a submitted score while the stage is open');
+SELECT pg_temp.check_that(pg_temp.denied($q$DELETE FROM public.evaluation_scores WHERE id = 's1'$q$), 'judge cannot delete a submitted score');
+SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.evaluations (id, "judgeId", "teamId", "rubricId", stage, "updatedAt") VALUES ('e5', '00000000-0000-4000-8000-000000000003', 't1', 'r1', 'FINAL', now())$q$), 'judge cannot evaluate a stage without assignment');
+SELECT pg_temp.check_that(pg_temp.visible('stage_teams') = 0, 'judge cannot read stage teams');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.evaluation_stages SET status = 'CERRADA' WHERE stage = 'SEMIFINAL'$q$), 'judge cannot change a stage');
 SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.evaluations (id, "judgeId", "teamId", "rubricId", "updatedAt") VALUES ('e4', '00000000-0000-4000-8000-000000000004', 't2', 'r1', now())$q$), 'judge cannot evaluate on behalf of another user');
 SELECT pg_temp.check_that(pg_temp.denied($q$INSERT INTO public.evaluation_scores (id, "evaluationId", "criterionId", score) VALUES ('s3', 'e2', 'c1', 1)$q$), 'judge cannot score another judge evaluation');
+
+-- Jurado con la etapa cerrada
+RESET ROLE;
+UPDATE public.evaluation_stages SET status = 'CERRADA' WHERE stage = 'SEMIFINAL';
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act_as('00000000-0000-4000-8000-000000000003');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.evaluation_scores SET score = 1 WHERE id = 's1'$q$), 'judge cannot change a score after closing');
+SELECT pg_temp.check_that(pg_temp.denied($q$UPDATE public.evaluations SET feedback = 'x' WHERE id = 'e1'$q$), 'judge cannot change an evaluation after closing');
 
 -- Administrador
 SELECT pg_temp.act_as('00000000-0000-4000-8000-000000000004');
