@@ -4,14 +4,15 @@ import type { IncomingMessage } from "./whatsapp.ts";
 // Decide qué se responde a cada mensaje. Las dependencias se reciben como parámetro para probar las reglas sin red.
 
 export const HOURLY_LIMIT = 20;
-// Protege el presupuesto: al superarse, el bot deja de responder hasta que baje el uso de las últimas 24 horas.
+// Protege el cupo gratuito del modelo: al superarse, el bot deja de responder hasta que baje el uso de las últimas 24 horas.
 export const DAILY_TOTAL_LIMIT = 500;
 export const MAX_QUESTION_LENGTH = 1000;
 
 /** Respuestas fijas, con el correo de contacto vigente en el CMS. */
-export function buildReplies(email: string | null) {
+export function buildReplies(email: string | null, privacyUrl: string) {
   const contact = email ? ` Puedes escribirnos a ${email}.` : "";
   return {
+    privacy: `Soy un asistente con inteligencia artificial de Google, que puede revisar estos mensajes para mejorar sus productos. No me envíes datos personales. Más información: ${privacyUrl}`,
     paused: `Hola, el asistente de Hult Prize at UNI está en pausa por ahora.${contact}`,
     textOnly: "Por ahora solo puedo leer mensajes de texto. ¿Me escribes tu consulta?",
     tooLong: "Tu mensaje es muy largo para mí. ¿Me lo resumes en una consulta más corta?",
@@ -48,14 +49,17 @@ export async function respond(message: IncomingMessage, deps: BotDeps): Promise<
   if (message.text.length > MAX_QUESTION_LENGTH) return deps.send(deps.replies.tooLong);
 
   let reply: BotReply | null = null;
+  let isNewConversation = false;
   try {
     // El indicador de escritura es accesorio: su falla no impide responder.
     const [history] = await Promise.all([deps.getHistory(), deps.showTyping().catch(() => {})]);
+    isNewConversation = history.length === 0;
     reply = await deps.ask(message.text, history);
   } catch (error) {
     console.error("[BOT_ASK_ERROR]", error instanceof Error ? error.name : "error");
   }
   if (!reply) return deps.send(deps.replies.failed);
-  await deps.send(reply.answer);
+  // El aviso de privacidad acompaña la primera respuesta de cada conversación y no se guarda en el historial.
+  await deps.send(isNewConversation ? `${reply.answer}\n\n${deps.replies.privacy}` : reply.answer);
   await deps.save(reply);
 }

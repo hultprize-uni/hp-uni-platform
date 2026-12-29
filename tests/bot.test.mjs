@@ -2,8 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import Anthropic from "@anthropic-ai/sdk";
-import { askModel } from "../lib/bot/answer.ts";
+import { MODELS, askModel } from "../lib/bot/answer.ts";
 import { connectNumber, describeConnectionError, getMissingVariables, getNumberStatus, pinSchema } from "../lib/bot/connection.ts";
 import { DEFAULT_BOT_KNOWLEDGE, botKnowledgeSchema } from "../lib/bot/knowledge.ts";
 import { buildSystemPrompt, formatWebsiteFacts } from "../lib/bot/prompt.ts";
@@ -113,7 +112,7 @@ test("se informan las variables faltantes y el PIN exige seis dígitos", () => {
   assert.equal(pinSchema.safeParse("012345").success, true);
 });
 
-const REPLIES = buildReplies("contacto@example.com");
+const REPLIES = buildReplies("contacto@example.com", "https://ejemplo.test/privacidad");
 
 function setup(overrides = {}) {
   const calls = { sent: [], saved: [], asked: 0 };
@@ -138,8 +137,15 @@ const question = { id: "1", from: { phone: "51" }, text: "¿Cuándo es la final?
 test("responde y guarda la respuesta, aunque falle el indicador de escritura", async () => {
   const { calls, deps } = setup({ showTyping: async () => { throw new Error("caído"); } });
   await respond(question, deps);
+  assert.deepEqual(calls.sent, [`El 6 de febrero.\n\n${REPLIES.privacy}`]);
+  assert.deepEqual(calls.saved, [{ answer: "El 6 de febrero.", covered: true }]);
+});
+
+test("el aviso de privacidad solo acompaña la primera respuesta de la conversación", async () => {
+  const { calls, deps } = setup({ getHistory: async () => [{ question: "Hola", answer: "Hola" }] });
+  await respond(question, deps);
   assert.deepEqual(calls.sent, ["El 6 de febrero."]);
-  assert.equal(calls.saved.length, 1);
+  assert.match(REPLIES.privacy, /https:\/\/ejemplo\.test\/privacidad/);
 });
 
 test("en pausa, sin texto o con texto muy largo no consulta al modelo", async () => {
@@ -177,35 +183,58 @@ test("si el modelo falla o no responde, la persona recibe un aviso", async (t) =
   }
 });
 
-function fakeClient(message) {
-  const requests = [];
-  const client = new Anthropic({
-    apiKey: "prueba",
-    maxRetries: 0,
-    fetch: async (_url, init) => {
-      requests.push(JSON.parse(init.body));
-      return Response.json({ id: "m", type: "message", role: "assistant", model: "x", usage: {}, ...message });
-    },
-  });
-  return { client, requests };
-}
-
-test("la consulta al modelo incluye el historial y devuelve la respuesta", async () => {
-  const { client, requests } = fakeClient({
-    stop_reason: "end_turn",
-    content: [{ type: "text", text: JSON.stringify({ answer: " Aún no está confirmado. ", covered: false }) }],
-  });
-  const reply = await askModel({ system: "S", history: [{ question: "Hola", answer: "Hola" }], question: "¿Y dónde?" }, client);
-  assert.deepEqual(reply, { answer: "Aún no está confirmado.", covered: false });
-  assert.equal(requests[0].model, "claude-haiku-5-5");
-  assert.deepEqual(requests[0].messages.map((m) => m.role), ["user", "assistant", "user"]);
-  assert.equal(requests[0].output_config.format.type, "json_schema");
+const interaction = (reply, status = "completed") => ({
+  status,
+  steps: [
+    { type: "thought", signature: "x" },
+    { type: "model_output", content: [{ type: "text", text: typeof reply === "string" ? reply : JSON.stringify(reply) }] },
+  ],
 });
 
-test("un rechazo del modelo no se envía como respuesta", async (t) => {
+/** Simula la API: cada respuesta de la lista atiende una consulta, en orden. */
+function mockGemini(t, responses) {
+  const requests = [];
   t.mock.method(console, "warn", () => {});
-  const { client } = fakeClient({ stop_reason: "refusal", content: [] });
-  assert.equal(await askModel({ system: "S", history: [], question: "x" }, client), null);
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    requests.push(JSON.parse(init.body));
+    const next = responses.shift();
+    if (next instanceof Error) throw next;
+    return next;
+  });
+  return requests;
+}
+const query = { system: "S", history: [], question: "x" };
+
+test("la consulta al modelo incluye el historial y devuelve la respuesta", async (t) => {
+  const requests = mockGemini(t, [Response.json(interaction({ answer: " Aún no está confirmado. ", covered: false }))]);
+  const reply = await askModel({ system: "S", history: [{ question: "Hola", answer: "Hola" }], question: "¿Y dónde?" });
+  assert.deepEqual(reply, { answer: "Aún no está confirmado.", covered: false });
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].model, MODELS[0]);
+  assert.equal(requests[0].store, false);
+  assert.equal(requests[0].system_instruction, "S");
+  assert.deepEqual(requests[0].input.map((item) => item.type), ["user_input", "model_output", "user_input"]);
+  assert.equal(requests[0].response_format.mime_type, "application/json");
+});
+
+test("si el modelo principal falla o agota su cupo, responde el de respaldo", async (t) => {
+  for (const failure of [
+    Response.json({}, { status: 429 }),
+    new Error("red"),
+    Response.json(interaction("{", "incomplete")),
+    Response.json(interaction("no es json")),
+    Response.json(interaction({ answer: " ", covered: true })),
+  ]) {
+    const requests = mockGemini(t, [failure, Response.json(interaction({ answer: "Hola", covered: true }))]);
+    assert.deepEqual(await askModel(query), { answer: "Hola", covered: true });
+    assert.deepEqual(requests.map(({ model }) => model), [...MODELS]);
+    t.mock.restoreAll();
+  }
+});
+
+test("si ambos modelos fallan no hay respuesta", async (t) => {
+  mockGemini(t, [Response.json({}, { status: 429 }), Response.json({}, { status: 429 })]);
+  assert.equal(await askModel(query), null);
 });
 
 test("las instrucciones reúnen la información, los datos de la web y la fecha de Lima", () => {
@@ -233,6 +262,6 @@ test("la información inicial es válida y mantiene el bot en pausa", () => {
 });
 
 test("las respuestas fijas usan el correo vigente y lo omiten si no hay", () => {
-  assert.match(buildReplies("contacto@example.com").paused, /contacto@example\.com/);
-  assert.doesNotMatch(buildReplies(null).paused, /escribirnos/);
+  assert.match(buildReplies("contacto@example.com", "https://ejemplo.test/privacidad").paused, /contacto@example\.com/);
+  assert.doesNotMatch(buildReplies(null, "https://ejemplo.test/privacidad").paused, /escribirnos/);
 });

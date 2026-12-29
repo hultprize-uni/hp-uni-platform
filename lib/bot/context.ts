@@ -20,12 +20,14 @@ export async function getBotKnowledge() {
   };
 }
 
+export const getSiteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hultprizeuni.org").replace(/\/+$/, "");
+
 /** Datos que el bot toma de la web en cada consulta: un cambio en el CMS se refleja en la siguiente respuesta. */
 export async function getWebsiteFacts(): Promise<string> {
   const [{ details }, home, contact] = await Promise.all([getBootcampDetails(), getHomeContent(), getContactInfo()]);
   const { sessions } = getBootcampProgram(details);
   const events = await listAdditionalTimelineEvents(sessions);
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hultprizeuni.org").replace(/\/+$/, "");
+  const siteUrl = getSiteUrl();
   const href = getRegistrationHref(home);
   return formatWebsiteFacts({
     siteUrl,

@@ -1,7 +1,8 @@
 # Bot de WhatsApp
 
 El bot responde consultas sobre el concurso en un chat individual de WhatsApp. Usa la API oficial de Meta (Cloud API)
-y el modelo Claude Haiku 5.5. No consulta inscripciones, equipos, entregas ni puntajes.
+y el modelo Gemini 3.5 Flash-Lite de Google, con Gemini 3.1 Flash-Lite de respaldo. No consulta inscripciones, equipos,
+entregas ni puntajes.
 
 ## Funcionamiento
 
@@ -61,7 +62,7 @@ repositorio.
 | `WHATSAPP_BUSINESS_ACCOUNT_ID` | Identificador de la cuenta de WhatsApp Business, en el mismo panel |
 | `WHATSAPP_APP_SECRET` | Configuración de la app, sección básica |
 | `WHATSAPP_VERIFY_TOKEN` | Texto aleatorio propio |
-| `ANTHROPIC_API_KEY` | Clave de Claude Console, con saldo disponible |
+| `GEMINI_API_KEY` | Clave de [Google AI Studio](https://aistudio.google.com/api-keys), creada con la cuenta de la organización en un proyecto sin facturación |
 | `CRON_SECRET` | Texto aleatorio propio; lo comparten las demás tareas programadas |
 
 ### 4. Webhook
@@ -93,7 +94,10 @@ no puede usarse a la vez en la aplicación de WhatsApp.
 
 - **WhatsApp:** Meta entrega gratis 1000 respuestas al mes por número y cobra las siguientes. Sin un método de pago en
   la cuenta, deja de entregarlas al superar ese límite.
-- **Claude:** se cobra por consulta. Conviene fijar un límite de gasto en Claude Console.
+- **Gemini:** el nivel gratuito no se cobra. El 29 de diciembre de 2026 admitía, por modelo, 15 consultas por minuto y
+  500 al día. El cupo es por proyecto, se renueva a medianoche del Pacífico y Google puede cambiarlo; el vigente figura
+  en [AI Studio](https://aistudio.google.com/rate-limit). Al agotarse el del modelo principal responde el de respaldo.
+  Activar la facturación del proyecto lo pasa al nivel de pago.
 
 ## Diagnóstico
 
@@ -102,12 +106,15 @@ no puede usarse a la vez en la aplicación de WhatsApp.
 | Meta no acepta la dirección del webhook | Variables definidas y desplegadas; `WHATSAPP_VERIFY_TOKEN` idéntico en ambos lados |
 | No llegan mensajes | App publicada, campo `messages` suscrito y número conectado en `/admin/bot` |
 | El webhook responde 401 | `WHATSAPP_APP_SECRET` corresponde a la misma app |
-| Llegan mensajes sin respuesta | Registros de Vercel: `[BOT_ERROR]`, `[BOT_ASK_ERROR]` o `[BOT_DAILY_LIMIT]` |
+| Llegan mensajes sin respuesta | Registros de Vercel: `[BOT_ERROR]`, `[BOT_ASK_ERROR]`, `[BOT_MODEL_ERROR]` (429 indica cupo agotado; 400 o 403, clave o solicitud no válida) o `[BOT_DAILY_LIMIT]` |
 
 ## Límites y privacidad
 
 - Cada persona puede enviar 20 mensajes por hora. El total es de 500 en 24 horas (`lib/bot/respond.ts`).
 - El número de teléfono no se guarda: se almacena un código derivado (HMAC) para limitar el uso y mantener el hilo.
+- En el nivel gratuito, Google puede usar los mensajes y las respuestas para mejorar sus productos, con revisión humana.
+  Por eso la primera respuesta de cada conversación incluye un aviso, y la política de privacidad lo declara. La
+  consulta se envía con `store: false`, que evita el almacenamiento de la conversación, pero no ese uso.
 - `/api/cron/cleanup-bot-messages` elimina a diario las consultas con más de 30 días. Requiere `CRON_SECRET`.
 - Cambiar `WHATSAPP_APP_SECRET` reinicia los códigos: las conversaciones previas dejan de asociarse a su remitente.
 

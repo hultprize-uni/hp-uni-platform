@@ -73,7 +73,7 @@ export async function testBotAction(input: unknown): Promise<ActionResult<BotRep
   await requireRole("ADMIN");
   const parsed = testSchema.safeParse(input);
   if (!parsed.success) return { success: false, message: "Escribe una consulta y la información del bot." };
-  if (!isAnswerConfigured()) return { success: false, message: "Falta configurar ANTHROPIC_API_KEY en el servidor." };
+  if (!isAnswerConfigured()) return { success: false, message: "Falta configurar GEMINI_API_KEY en el servidor." };
   try {
     const reply = await askBot(parsed.data.question, parsed.data.text);
     return reply ? { success: true, message: "", data: reply } : { success: false, message: "El bot no pudo responder esta consulta." };

@@ -23,7 +23,6 @@
     "db:seed": "node --env-file-if-exists=.env prisma/seed.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^7.0.5",
     "@prisma/client": "^5.22.0",
